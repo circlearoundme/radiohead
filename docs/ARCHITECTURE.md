@@ -102,6 +102,26 @@ seedably upserts the full product line, plus public-read RLS policies.
   the static catalog in `products.ts`, so local dev and CI need no
   infrastructure.
 
+## Design system
+
+The visual language follows the Vaisine Collective site: warm paper palette
+with `#FF6A00` accent, Space Grotesk display type, Space Mono for labels and
+kickers (small caps, wide tracking, 9px accent square), ink-dark contact
+block, and the corner system: buttons, chips and inputs are square, cards use
+16px radius. Motion stays calm: staggered fade-up entrances and framer-motion
+transitions, no looping animations.
+
+## File storage
+
+Print files upload to Supabase Storage (`order-files` bucket, private;
+`0003_order_files_bucket.sql` creates it with policies). Flow: PDF.js opens the
+file in the browser and checks page count and size, the user reviews a
+page-by-page preview, then `uploadOrderFile()` uploads to
+`order-files/{uuid}/{filename}` with the browser client and the order API
+records the storage key on `order_files`. Without Supabase env vars the
+upload is skipped and the order is accepted unstored, so the flow works
+locally.
+
 ## Order flow implementation
 
 - `/` — landing page; product cards link into the configurator.

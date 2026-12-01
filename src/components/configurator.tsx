@@ -1,19 +1,13 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, FileUp, Loader2, Minus, Plus } from "lucide-react";
+import { Check, ChevronLeft, ChevronRight, FileUp, Loader2, Minus, Plus } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
-import {
-  calculatePrice,
-  type Turnaround,
-} from "@/modules/pricing/engine";
-import {
-  getTier,
-  nextTier,
-  quantityNeededForNextTier,
-} from "@/modules/pricing/tiers";
-import { checkPdf, type PdfCheckResult } from "@/modules/files/pdf";
+import { calculatePrice, type Turnaround } from "@/modules/pricing/engine";
+import { getTier, nextTier, quantityNeededForNextTier } from "@/modules/pricing/tiers";
+import { openPdf, type OpenedPdf } from "@/modules/files/pdf";
+import { uploadOrderFile } from "@/modules/files/upload";
 import { formatPrice, cn } from "@/lib/utils";
 import { OrderTimeline } from "@/components/order-timeline";
 
@@ -40,8 +34,10 @@ function Fieldset({
 }) {
   return (
     <fieldset>
-      <legend className="font-medium">{label}</legend>
-      {hint && <p className="mt-0.5 text-sm text-muted-foreground">{hint}</p>}
+      <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+        {label}
+      </legend>
+      {hint && <p className="mt-1 text-sm text-muted-foreground">{hint}</p>}
       <div className="mt-3 flex flex-wrap gap-2">{children}</div>
     </fieldset>
   );
@@ -65,10 +61,10 @@ function Chip({
       aria-pressed={active}
       onClick={onClick}
       className={cn(
-        "rounded-full border px-4 py-2 text-sm transition-all duration-300",
+        "border px-4 py-2 text-sm transition-colors duration-300",
         active
-          ? "border-accent bg-accent-soft text-accent"
-          : "border-border bg-card hover:border-accent",
+          ? "border-foreground bg-foreground text-background"
+          : "border-border bg-surface text-foreground hover:border-foreground",
         disabled && "cursor-not-allowed opacity-40",
       )}
     >
@@ -87,11 +83,15 @@ export function Configurator({ product }: { product: Product }) {
     turnaround: "standard",
   });
   const [file, setFile] = useState<File | null>(null);
-  const [pdfCheck, setPdfCheck] = useState<PdfCheckResult | null>(null);
+  const [pdf, setPdf] = useState<OpenedPdf | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewPage, setPreviewPage] = useState(1);
   const [checking, setChecking] = useState(false);
+  const [uploadPercent, setUploadPercent] = useState<number | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [orderId, setOrderId] = useState<string | null>(null);
+  const [stored, setStored] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const selections = useMemo(() => {
@@ -101,7 +101,7 @@ export function Configurator({ product }: { product: Product }) {
       option: g.options.find((o) => o.value === config.options[g.name])!,
     }));
     return { size, optionList };
-  }, [product, config.size, config.options]);
+  }, [product, config]);
 
   const price = useMemo(() => {
     const modifiers = [
@@ -117,11 +117,7 @@ export function Configurator({ product }: { product: Product }) {
       })),
     ];
     return calculatePrice(
-      {
-        slug: product.slug,
-        basePriceCents: product.basePriceCents,
-        tiers: product.tiers,
-      },
+      { slug: product.slug, basePriceCents: product.basePriceCents, tiers: product.tiers },
       modifiers,
       config.quantity,
       config.turnaround,
@@ -131,6 +127,17 @@ export function Configurator({ product }: { product: Product }) {
   const tier = getTier(product, config.quantity);
   const upcomingTier = nextTier(product, config.quantity);
   const needed = quantityNeededForNextTier(product, config.quantity);
+
+  useEffect(() => {
+    if (!pdf) return;
+    let cancelled = false;
+    pdf.renderPage(previewPage).then((url) => {
+      if (!cancelled) setPreviewUrl(url);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pdf, previewPage]);
 
   function adjustQuantity(delta: number) {
     setConfig((c) => {
@@ -143,15 +150,15 @@ export function Configurator({ product }: { product: Product }) {
   async function onFileSelected(f: File) {
     setError(null);
     setFile(f);
-    setPdfCheck(null);
+    setPdf(null);
+    setPreviewUrl(null);
     setChecking(true);
     try {
-      const result = await checkPdf(f, selections.size);
-      setPdfCheck(result);
+      const opened = await openPdf(f, selections.size);
+      setPdf(opened);
+      setPreviewPage(1);
     } catch {
-      setError(
-        "That file could not be opened as a PDF. Please check it and try again.",
-      );
+      setError("That file could not be opened as a PDF. Please check it and try again.");
     } finally {
       setChecking(false);
     }
@@ -165,6 +172,10 @@ export function Configurator({ product }: { product: Product }) {
     setSubmitting(true);
     setError(null);
     try {
+      setUploadPercent(10);
+      const storageKey = await uploadOrderFile(file, setUploadPercent);
+      setStored(Boolean(storageKey));
+
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -176,10 +187,11 @@ export function Configurator({ product }: { product: Product }) {
           turnaround: config.turnaround,
           file: {
             name: file.name,
-            pageCount: pdfCheck?.pageCount,
-            widthMm: pdfCheck?.widthMm,
-            heightMm: pdfCheck?.heightMm,
+            pageCount: pdf?.pageCount,
+            widthMm: pdf?.widthMm,
+            heightMm: pdf?.heightMm,
           },
+          storageKey,
         }),
       });
       const data = await res.json();
@@ -189,6 +201,7 @@ export function Configurator({ product }: { product: Product }) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
     } finally {
       setSubmitting(false);
+      setUploadPercent(null);
     }
   }
 
@@ -198,14 +211,14 @@ export function Configurator({ product }: { product: Product }) {
         initial={{ opacity: 0, y: 16 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.5 }}
-        className="mt-12 rounded-2xl border border-border bg-card p-8"
+        className="mt-12 rounded-card border border-border bg-surface p-8"
       >
         <div className="flex items-center gap-3">
-          <span className="flex size-10 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <span className="flex size-10 items-center justify-center bg-accent text-white">
             <Check className="size-5" />
           </span>
           <div>
-            <h2 className="font-display text-3xl">Order received</h2>
+            <h2 className="font-display text-3xl font-bold">Order received</h2>
             <p className="text-sm text-muted-foreground">
               Order {orderId}. We emailed you a confirmation with the file
               attached.
@@ -215,9 +228,10 @@ export function Configurator({ product }: { product: Product }) {
         <div className="mt-10">
           <OrderTimeline status="received" />
         </div>
-        <p className="mt-8 text-sm text-muted-foreground">
-          Payment collection goes live with Stripe checkout in the next step
-          of the build. Nothing is charged for this order.
+        <p className="mt-8 font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          {stored
+            ? "Print file stored. Prepress will review it next."
+            : "Running without Supabase storage: file kept in this session only."}
         </p>
       </motion.div>
     );
@@ -263,10 +277,7 @@ export function Configurator({ product }: { product: Product }) {
           </Fieldset>
         ))}
 
-        <Fieldset
-          label="Turnaround"
-          hint="Express multiplies the subtotal by 1.35."
-        >
+        <Fieldset label="Turnaround" hint="Express multiplies the subtotal by 1.35.">
           {product.turnaround.map((t) => (
             <Chip
               key={t}
@@ -288,7 +299,7 @@ export function Configurator({ product }: { product: Product }) {
               aria-label="Decrease quantity"
               onClick={() => adjustQuantity(-1)}
               disabled={config.quantity <= 1}
-              className="flex size-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-accent disabled:opacity-40"
+              className="flex size-10 items-center justify-center border border-border bg-surface transition-colors duration-300 hover:border-foreground disabled:opacity-40"
             >
               <Minus className="size-4" />
             </button>
@@ -303,14 +314,14 @@ export function Configurator({ product }: { product: Product }) {
                   setConfig((c) => ({ ...c, quantity: q }));
                 }
               }}
-              className="w-28 rounded-full border border-border bg-card px-4 py-2 text-center text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+              className="w-28 border border-border bg-surface px-4 py-2 text-center text-sm focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]"
             />
             <button
               type="button"
               aria-label="Increase quantity"
               onClick={() => adjustQuantity(1)}
               disabled={config.quantity >= product.maxQuantity}
-              className="flex size-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-accent disabled:opacity-40"
+              className="flex size-10 items-center justify-center border border-border bg-surface transition-colors duration-300 hover:border-foreground disabled:opacity-40"
             >
               <Plus className="size-4" />
             </button>
@@ -364,7 +375,7 @@ export function Configurator({ product }: { product: Product }) {
           <button
             type="button"
             onClick={() => fileInput.current?.click()}
-            className="flex w-full items-center gap-4 rounded-xl border border-dashed border-border bg-card p-6 text-left transition-colors hover:border-accent"
+            className="flex w-full items-center gap-4 border border-dashed border-border bg-surface p-6 text-left transition-colors duration-300 hover:border-accent"
           >
             <FileUp className="size-6 shrink-0 text-accent" />
             <span>
@@ -374,8 +385,8 @@ export function Configurator({ product }: { product: Product }) {
               <span className="block text-sm text-muted-foreground">
                 {checking
                   ? "Checking page size and count…"
-                  : file && pdfCheck
-                    ? `${pdfCheck.pageCount} page${pdfCheck.pageCount > 1 ? "s" : ""} · ${pdfCheck.widthMm} × ${pdfCheck.heightMm} mm`
+                  : pdf
+                    ? `${pdf.pageCount} page${pdf.pageCount > 1 ? "s" : ""} · ${pdf.widthMm} × ${pdf.heightMm} mm`
                     : "Checked in your browser before upload."}
               </span>
             </span>
@@ -384,33 +395,62 @@ export function Configurator({ product }: { product: Product }) {
         </Fieldset>
 
         <AnimatePresence>
-          {pdfCheck?.thumbnailUrl && (
+          {pdf && previewUrl && (
             <motion.div
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
-              className="flex items-start gap-4"
+              className="rounded-card border border-border bg-surface p-5"
             >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={pdfCheck.thumbnailUrl}
-                alt="First page of the uploaded PDF"
-                className="w-24 rounded-lg border border-border"
-              />
-              {pdfCheck.warnings.length > 0 && (
-                <ul className="space-y-1 text-sm text-muted-foreground">
-                  {pdfCheck.warnings.map((w) => (
-                    <li key={w}>{w}</li>
+              <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                Preview · page {previewPage} of {pdf.pageCount}
+              </p>
+              <div className="mt-4 flex items-start gap-5">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={previewUrl}
+                  alt={`Page ${previewPage} of the uploaded PDF`}
+                  className="w-40 border border-border"
+                />
+                <div className="flex-1 space-y-2">
+                  {pdf.warnings.map((w) => (
+                    <p key={w} className="border-l-2 border-accent bg-accent-soft p-3 text-sm">
+                      {w}
+                    </p>
                   ))}
-                </ul>
-              )}
+                  {pdf.pageCount > 1 && (
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Previous page"
+                        disabled={previewPage <= 1}
+                        onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                        className="flex size-9 items-center justify-center border border-border transition-colors duration-300 hover:border-foreground disabled:opacity-40"
+                      >
+                        <ChevronLeft className="size-4" />
+                      </button>
+                      <button
+                        type="button"
+                        aria-label="Next page"
+                        disabled={previewPage >= pdf.pageCount}
+                        onClick={() =>
+                          setPreviewPage((p) => Math.min(pdf.pageCount, p + 1))
+                        }
+                        className="flex size-9 items-center justify-center border border-border transition-colors duration-300 hover:border-foreground disabled:opacity-40"
+                      >
+                        <ChevronRight className="size-4" />
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
             </motion.div>
           )}
         </AnimatePresence>
       </div>
 
-      <aside className="h-fit rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-6">
-        <h2 className="font-display text-2xl">Your quote</h2>
+      <aside className="h-fit rounded-card border border-border bg-surface p-6 lg:sticky lg:top-24">
+        <h2 className="font-display text-2xl font-bold">Your quote</h2>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">Size</dt>
@@ -452,7 +492,7 @@ export function Configurator({ product }: { product: Product }) {
             initial={{ opacity: 0.4, scale: 0.98 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.25 }}
-            className="font-display text-3xl text-accent"
+            className="font-display text-3xl font-bold text-accent"
           >
             {formatPrice(price.totalCents)}
           </motion.span>
@@ -461,12 +501,20 @@ export function Configurator({ product }: { product: Product }) {
           type="button"
           onClick={submit}
           disabled={submitting}
-          className="mt-6 w-full rounded-full bg-accent px-6 py-3 text-white transition-all duration-300 hover:scale-[1.02] hover:shadow-lg hover:shadow-accent/25 disabled:opacity-50"
+          className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
         >
-          {submitting ? "Placing order…" : "Place order"}
+          {submitting
+            ? uploadPercent !== null
+              ? `Uploading file… ${uploadPercent}%`
+              : "Placing order…"
+            : "Place order"}
         </button>
-        {error && <p className="mt-3 text-sm text-red-600">{error}</p>}
-        <p className="mt-3 text-xs text-muted-foreground">
+        {error && (
+          <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
+            {error}
+          </p>
+        )}
+        <p className="mt-3 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
           Prices include VAT. Nothing is charged yet.
         </p>
       </aside>

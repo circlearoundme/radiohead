@@ -8,7 +8,7 @@ export default function DemoOrderStatusPage() {
       </p>
       <h1 className="mt-2 text-3xl font-medium">A5 flyers, 250 pcs</h1>
       <p className="mt-1 text-muted-foreground">Matte finish · 135g silk · standard turnaround</p>
-      <div className="mt-12 rounded-2xl border border-border bg-card p-6">
+      <div className="mt-12 rounded-card border border-border bg-surface p-6">
         <OrderTimeline status="prepress_check" />
       </div>
     </main>

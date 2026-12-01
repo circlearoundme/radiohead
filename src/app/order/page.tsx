@@ -22,7 +22,7 @@ export default async function OrderIndexPage() {
             <Link
               key={p.slug}
               href={`/order/${p.slug}`}
-              className="group rounded-2xl border border-border bg-card p-8 transition-all duration-300 hover:border-accent hover:shadow-lg hover:shadow-accent/10"
+              className="group rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:border-accent hover:shadow-lg hover:shadow-accent/10"
             >
               <h2 className="font-display text-3xl group-hover:text-accent">
                 {p.name}

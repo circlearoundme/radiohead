@@ -28,23 +28,35 @@ export async function POST(req: Request) {
     if (url && key) {
       const { createClient } = await import("@supabase/supabase-js");
       const supabase = createClient(url, key);
-      const { error: orderError } = await supabase.from("orders").insert({
+      const [{ error: orderError }, itemRes] = await Promise.all([
+        supabase.from("orders").insert({
         id,
         status: "received",
         payment_status: "pending",
         total_cents: price.totalCents,
-      });
+        }),
+        supabase.from("order_items").insert({
+          order_id: id,
+          product_id: product.slug,
+          quantity: price.quantity,
+          specs,
+          price_breakdown: price,
+          unit_price_cents: price.unitPriceCents,
+          line_total_cents: price.totalCents,
+        }).select("id"),
+      ]);
       if (orderError) throw orderError;
-
-      await supabase.from("order_items").insert({
-        order_id: id,
-        product_id: product.slug,
-        quantity: price.quantity,
-        specs,
-        price_breakdown: price,
-        unit_price_cents: price.unitPriceCents,
-        line_total_cents: price.totalCents,
-      });
+      if (parsed.data.storageKey && itemRes.data?.[0]) {
+        await supabase.from("order_files").insert({
+          order_item_id: itemRes.data[0].id,
+          storage_key: parsed.data.storageKey,
+          original_filename: parsed.data.file.name,
+          page_count: parsed.data.file.pageCount,
+          page_size: parsed.data.file.widthMm
+            ? `${parsed.data.file.widthMm} x ${parsed.data.file.heightMm} mm`
+            : null,
+        });
+      }
       await supabase.from("order_events").insert({
         order_id: id,
         status: "received",

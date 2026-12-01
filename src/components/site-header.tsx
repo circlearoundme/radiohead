@@ -8,27 +8,37 @@ const links = [
 
 export function SiteHeader({ className }: { className?: string }) {
   return (
-    <header className={cn("flex items-center justify-between py-6", className)}>
-      <Link href="/" className="font-display text-2xl tracking-tight">
-        Print<span className="text-accent">Hub</span>
-      </Link>
-      <nav className="flex items-center gap-6 text-sm text-muted-foreground">
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className="transition-colors hover:text-foreground"
-          >
-            {l.label}
-          </Link>
-        ))}
+    <header
+      className={cn(
+        "sticky top-0 z-50 -mx-6 border-b border-border bg-background/80 px-6 backdrop-blur-xl",
+        className,
+      )}
+    >
+      <div className="flex h-[68px] items-center justify-between">
         <Link
-          href="/order"
-          className="rounded-full bg-accent px-4 py-1.5 text-white transition-transform duration-300 hover:scale-105"
+          href="/"
+          className="font-display text-lg font-bold tracking-tight"
         >
-          Start an order
+          Print<span className="text-accent">Hub</span>
         </Link>
-      </nav>
+        <nav className="flex items-center gap-7">
+          {links.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+            >
+              {l.label}
+            </Link>
+          ))}
+          <Link
+            href="/order"
+            className="border border-foreground bg-foreground px-4 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+          >
+            Start an order
+          </Link>
+        </nav>
+      </div>
     </header>
   );
 }
