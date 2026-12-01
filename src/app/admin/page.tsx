@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { OrderStatus } from "@/modules/orders/status";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
+import { StatusChip } from "@/components/admin-order-controls";
 import { formatPrice } from "@/lib/utils";
 
 type OrderRow = {
@@ -109,7 +110,9 @@ async function OrdersTable({
               </td>
               <td className="p-4">{o.product ?? "—"}</td>
               <td className="p-4">{o.buyer_email ?? "guest"}</td>
-              <td className="p-4">{ORDER_STATUS_LABELS[o.status]}</td>
+              <td className="p-4">
+                <StatusChip status={o.status} />
+              </td>
               <td className="p-4">
                 {new Date(o.created_at).toLocaleDateString()}
               </td>

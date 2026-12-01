@@ -375,6 +375,19 @@ export default async function Home() {
             </a>
           </div>
         </Reveal>
+        <div className="mt-12 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-[0.12em] text-[#8d8878]">
+          {[
+            ["/samples", "Samples"],
+            ["/templates", "Templates"],
+            ["/legal/imprint", "Imprint"],
+            ["/legal/privacy", "Privacy"],
+            ["/legal/terms", "Terms"],
+          ].map(([href, label]) => (
+            <Link key={href} href={href} className="hover:text-accent">
+              {label}
+            </Link>
+          ))}
+        </div>
       </footer>
     </div>
   );

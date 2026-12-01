@@ -48,12 +48,20 @@ export async function approveAndCapture(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, total_cents")
+    .update({ status: "proof_approved" })
     .eq("id", orderId)
+    .eq("status", "proof_sent")
+    .select("id, total_cents")
     .maybeSingle<OrderRow>();
-  if (!order) return { ok: false, error: "Order not found." };
-  if (order.status !== "proof_sent") {
-    return { ok: false, error: "This order is not waiting for proof approval." };
+  if (!order) {
+    const { data: existing } = await supabase
+      .from("orders")
+      .select("id")
+      .eq("id", orderId)
+      .maybeSingle();
+    return existing
+      ? { ok: false, error: "This order is not waiting for proof approval." }
+      : { ok: false, error: "Order not found." };
   }
 
   const { data: payment } = await supabase
@@ -67,7 +75,14 @@ export async function approveAndCapture(
   if (payment?.provider_ref) {
     const amount = captureAmountCents(order.total_cents, payment.amount_cents);
     const result = await capturePaymentIntent(payment.provider_ref, amount ?? undefined);
-    if (!result.ok) return result;
+    if (!result.ok) {
+      await supabase
+        .from("orders")
+        .update({ status: "proof_sent" })
+        .eq("id", orderId)
+        .eq("status", "proof_approved");
+      return result;
+    }
     await supabase
       .from("payments")
       .update({ status: "paid" })
@@ -76,10 +91,7 @@ export async function approveAndCapture(
 
   await supabase
     .from("orders")
-    .update({
-      status: "proof_approved",
-      payment_status: payment ? "paid" : "authorized",
-    })
+    .update({ payment_status: payment ? "paid" : "authorized" })
     .eq("id", orderId);
   await supabase.from("order_events").insert({
     order_id: orderId,

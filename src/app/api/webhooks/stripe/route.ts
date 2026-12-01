@@ -89,5 +89,76 @@ export async function POST(req: Request) {
     }
   }
 
+  if (event.type === "payment_intent.payment_failed") {
+    const intent = event.data.object as Stripe.PaymentIntent;
+    const orderId = intent.metadata?.orderId;
+    const supabase = await serviceClient();
+    if (orderId && supabase) {
+      const { data: order } = await supabase
+        .from("orders")
+        .select("id, status")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (order && (order.status === "awaiting_payment" || order.status === "payment_failed")) {
+        await supabase
+          .from("orders")
+          .update({ status: "payment_failed", payment_status: "failed" })
+          .eq("id", orderId);
+        await supabase.from("order_events").insert({
+          order_id: orderId,
+          status: "payment_failed",
+          note: `Payment failed: ${intent.last_payment_error?.message ?? "declined by the bank"} (event ${event.id}).`,
+        });
+      }
+    }
+  }
+
+  if (event.type === "checkout.session.expired") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const orderId = session.metadata?.orderId;
+    const supabase = await serviceClient();
+    if (orderId && supabase) {
+      const { data: order } = await supabase
+        .from("orders")
+        .select("id, status")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (order && order.status === "awaiting_payment") {
+        await supabase
+          .from("orders")
+          .update({ status: "payment_expired" })
+          .eq("id", orderId);
+        await supabase.from("order_events").insert({
+          order_id: orderId,
+          status: "payment_expired",
+          note: `Checkout session expired before payment (event ${event.id}). You can place the order again.`,
+        });
+      }
+    }
+  }
+
+  if (event.type === "charge.refunded") {
+    const charge = event.data.object as Stripe.Charge;
+    const supabase = await serviceClient();
+    if (supabase) {
+      const { data: payment } = await supabase
+        .from("payments")
+        .select("order_id")
+        .eq("provider_ref", charge.payment_intent as string)
+        .maybeSingle();
+      if (payment) {
+        await supabase
+          .from("payments")
+          .update({ status: "refunded" })
+          .eq("order_id", payment.order_id);
+        await supabase.from("order_events").insert({
+          order_id: payment.order_id,
+          status: "ready",
+          note: `Refund issued (event ${event.id}).`,
+        });
+      }
+    }
+  }
+
   return NextResponse.json({ received: true });
 }

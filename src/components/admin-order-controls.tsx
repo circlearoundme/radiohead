@@ -1,7 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { canTransition, type OrderStatus } from "@/modules/orders/status";
+import {
+  ORDER_STATUS_LABELS,
+  canTransition,
+  type OrderStatus,
+} from "@/modules/orders/status";
 
 const ALL_STATUSES: OrderStatus[] = [
   "paid_on_hold",
@@ -11,6 +15,31 @@ const ALL_STATUSES: OrderStatus[] = [
   "printing",
   "ready",
 ];
+
+const CHIP_COLOR: Record<string, string> = {
+  awaiting_payment: "bg-warning-soft text-warning",
+  paid_on_hold: "bg-info-soft text-info",
+  proof_sent: "bg-violet-soft text-violet",
+  proof_approved: "bg-violet-soft text-violet",
+  prepress_check: "bg-accent-soft text-accent",
+  printing: "bg-accent-soft text-accent",
+  ready: "bg-success-soft text-success",
+  payment_failed: "bg-red-50 text-red-600",
+  payment_expired: "bg-warning-soft text-warning",
+  canceled: "bg-muted text-muted-foreground",
+};
+
+export function StatusChip({ status }: { status: string }) {
+  return (
+    <span
+      className={`inline-block px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] ${
+        CHIP_COLOR[status] ?? "bg-muted text-muted-foreground"
+      }`}
+    >
+      {ORDER_STATUS_LABELS[status as OrderStatus] ?? status.replace(/_/g, " ")}
+    </span>
+  );
+}
 
 export function AdminOrderControls({
   orderId,
@@ -22,10 +51,13 @@ export function AdminOrderControls({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [proofFile, setProofFile] = useState<File | null>(null);
+  const [cancelOpen, setCancelOpen] = useState(false);
+  const [reason, setReason] = useState("");
 
   const transitions = ALL_STATUSES.filter((to) =>
     canTransition(status as OrderStatus, to),
   );
+  const cancellable = canTransition(status as OrderStatus, "canceled");
 
   async function post(path: string, body?: unknown) {
     setBusy(true);
@@ -105,9 +137,55 @@ export function AdminOrderControls({
               onClick={() => post(`/api/admin/orders/${orderId}/transition`, { to })}
               className="border border-border px-3 py-1.5 transition-colors hover:border-foreground disabled:opacity-40"
             >
-              → {to.replace(/_/g, " ")}
+              → {ORDER_STATUS_LABELS[to]}
             </button>
           ))}
+        </div>
+      )}
+
+      {cancellable && (
+        <div className="border-t border-border pt-4">
+          {cancelOpen ? (
+            <div className="space-y-2">
+              <input
+                type="text"
+                value={reason}
+                onChange={(e) => setReason(e.target.value)}
+                placeholder="Why is this order canceled?"
+                className="w-full max-w-md border border-border bg-surface px-3 py-2 focus-visible:border-accent focus-visible:outline-none"
+              />
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  disabled={busy || reason.trim().length < 3}
+                  onClick={() =>
+                    post(`/api/admin/orders/${orderId}/transition`, {
+                      to: "canceled",
+                      reason: reason.trim(),
+                    })
+                  }
+                  className="border border-red-600 px-3 py-1.5 text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
+                >
+                  Confirm cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCancelOpen(false)}
+                  className="border border-border px-3 py-1.5 transition-colors hover:border-foreground"
+                >
+                  Keep order
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setCancelOpen(true)}
+              className="border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-red-600 hover:text-red-600"
+            >
+              Cancel order…
+            </button>
+          )}
         </div>
       )}
 

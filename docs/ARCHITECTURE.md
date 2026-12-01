@@ -111,6 +111,20 @@ block, and the corner system: buttons, chips and inputs are square, cards use
 16px radius. Motion stays calm: staggered fade-up entrances and framer-motion
 transitions, no looping animations.
 
+### Product imagery decision
+
+`products.image_url` exists and the catalog renders it when present, but the
+line art SVGs (`ProductArt`) are the deliberate brand identity for product
+cards. Uploading real photography is optional and per-product: set
+`image_url` in Supabase and it takes precedence over the SVG. No placeholder
+stock photos will be added.
+
+### Language decision (i18n)
+
+The site is English-only for now. If a DACH launch is confirmed, the copy is
+small enough to extract to `next-intl` message catalogs in one pass — all
+user-facing strings live in components, not in the database.
+
 ## File storage
 
 Print files upload to Supabase Storage (`order-files` bucket, private;
@@ -240,3 +254,26 @@ awaiting_payment → paid_on_hold → proof_sent → proof_approved → prepress
 
 See `.env.example`. Required for local dev: Supabase URL + anon key,
 S3-compatible endpoint/bucket/keys, Stripe keys.
+
+Optional (all degrade gracefully when unset):
+
+- `NEXT_PUBLIC_VAT_RATE` (default 20) — VAT shown in the order summary
+  breakdown; `NEXT_PUBLIC_DELIVERY_FEE_CENTS` (default 900) — courier fee.
+- `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` + `SENTRY_ORG`/`SENTRY_PROJECT`/
+  `SENTRY_AUTH_TOKEN` — error tracking and source maps; without a DSN the
+  SDK is not initialized.
+- `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` — shared rate-limit
+  buckets across instances; falls back to in-memory per-instance buckets.
+
+## Testing
+
+- Unit: `npx vitest run` (36 tests) — pricing engine, catalog mapping, magic
+  bytes, tiers.
+- E2E: `npm run test:e2e` — Playwright suite in `tests/e2e/` covering
+  landing, catalog, configurator (upload gate, estimate, custom size,
+  review/terms), auth pages and order status. Runs against the unconfigured
+  local mode; CI runs it in `.github/workflows/ci.yml`.
+- Performance: Lighthouse baselines in `docs/PERFORMANCE.md`; CI guardrails
+  in `lighthouserc.json`.
+- RLS: `supabase/tests/rls_test.sql` against a live project; the CI `rls`
+  job runs it when `SUPABASE_DB_URL` is configured.

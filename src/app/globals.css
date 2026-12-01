@@ -21,6 +21,30 @@
   --radius: 16px;
 }
 
+.dark {
+  --background: #14120e;
+  --foreground: #f3f0e9;
+  --surface: #1c1913;
+  --muted: #26221b;
+  --muted-foreground: #a29d90;
+  --card: #1c1913;
+  --border: #2e2a21;
+  --accent: #ff6a00;
+  --accent-soft: #33200f;
+  --success: #4ade9d;
+  --success-soft: #12281e;
+  --info: #7cb0ff;
+  --info-soft: #16233c;
+  --warning: #facc15;
+  --warning-soft: #33280d;
+  --violet: #b49aff;
+  --violet-soft: #241c3a;
+}
+
+html.color-scheme-dark {
+  color-scheme: dark;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -50,6 +74,21 @@ body {
   color: var(--foreground);
   font-size: 17px;
   line-height: 1.6;
+}
+
+body,
+body * {
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    color 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body,
+  body * {
+    transition: none;
+  }
 }
 
 ::selection {

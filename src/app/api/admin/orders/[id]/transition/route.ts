@@ -14,7 +14,9 @@ const transitionSchema = z.object({
     "proof_approval",
     "printing",
     "ready",
+    "canceled",
   ]),
+  reason: z.string().min(3).max(500).optional(),
 });
 
 async function serviceClient() {
@@ -70,7 +72,10 @@ export async function POST(
   await supabase.from("order_events").insert({
     order_id: id,
     status: parsed.data.to,
-    note: `Status set by staff.`,
+    note:
+      parsed.data.to === "canceled"
+        ? `Canceled by staff: ${parsed.data.reason ?? "no reason given"}`
+        : "Status set by staff.",
   });
 
   return NextResponse.json({ ok: true });

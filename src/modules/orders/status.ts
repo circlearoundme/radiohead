@@ -7,7 +7,10 @@ export type OrderStatus =
   | "prepress_check"
   | "proof_approval"
   | "printing"
-  | "ready";
+  | "ready"
+  | "payment_failed"
+  | "payment_expired"
+  | "canceled";
 
 export const ORDER_STATUS_FLOW: OrderStatus[] = [
   "awaiting_payment",
@@ -29,9 +32,15 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   proof_approval: "Proof approval",
   printing: "Printing",
   ready: "Ready",
+  payment_failed: "Payment failed",
+  payment_expired: "Checkout expired",
+  canceled: "Canceled",
 };
 
+const TERMINAL: OrderStatus[] = ["ready", "canceled"];
+
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
+  if (to === "canceled" && !TERMINAL.includes(from)) return true;
   const allowed: Record<OrderStatus, OrderStatus[]> = {
     awaiting_payment: ["paid_on_hold"],
     paid_on_hold: ["proof_sent"],
@@ -42,6 +51,9 @@ export function canTransition(from: OrderStatus, to: OrderStatus): boolean {
     proof_approval: ["printing"],
     printing: ["ready"],
     ready: [],
+    payment_failed: ["awaiting_payment"],
+    payment_expired: ["awaiting_payment"],
+    canceled: [],
   };
   return allowed[from]?.includes(to) ?? false;
 }
