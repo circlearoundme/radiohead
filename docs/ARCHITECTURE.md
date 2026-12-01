@@ -160,6 +160,26 @@ landing, catalog, both configurators, login, signup, order status and the
 paid-order confirmation. Re-shoot with the production server running via
 `node shots.mjs`-style scripts or `npx playwright screenshot`.
 
+## Product order page (`/products/[slug]/order`)
+
+A client component with all state in one `useState` object (size, custom
+size dims, options, quantity, turnaround):
+
+- Radio groups render from the product's option groups; size offers presets
+  plus a free "custom size" entry (width/height mm). Custom sizes multiply
+  the tier unit price by area tiers (1× up to 5×).
+- Quantity tiers are shown as hints ("100+ = €0.10/unit").
+- The summary card lists every selection and an **estimate** that comes from
+  `POST /api/price` (debounced 400 ms). Pricing data is read only from the
+catalog repo on the server, never trusted from the request.
+- "Upload artwork" stays disabled until every required option is chosen and
+  the size is valid.
+- Artwork uploads to the private `artwork` bucket via TUS (`tus-js-client`),
+  resumable with pause/resume, real progress from TUS events, accepting PDF,
+  TIFF, PNG, JPEG, AI/EPS/PS, up to `NEXT_PUBLIC_MAX_FILE_MB` (default 500).
+  On success the metadata is registered via `POST /api/orders/files` into
+  `order_files`. The old `/order/[slug]` route redirects here.
+
 ## Order flow implementation
 
 - `/` — landing page; product cards link into the configurator.

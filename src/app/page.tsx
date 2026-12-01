@@ -150,7 +150,7 @@ export default async function Home() {
               </AccentHeading>
               <div className="mt-12 grid gap-4 sm:grid-cols-2">
                 <Link
-                  href={`/order/${featured.slug}`}
+                  href={`/products/${featured.slug}/order`}
                   className="animate-fade-up group flex flex-col rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5 hover:border-foreground"
                 >
                   <span className="font-mono text-xs text-accent">/01</span>
@@ -169,7 +169,7 @@ export default async function Home() {
                 {rest.map((p, i) => (
                   <Link
                     key={p.slug}
-                    href={`/order/${p.slug}`}
+                    href={`/products/${p.slug}/order`}
                     className="animate-fade-up group flex flex-col rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5 hover:border-foreground"
                     style={{ animationDelay: `${0.05 * (i + 1)}s` }}
                   >
