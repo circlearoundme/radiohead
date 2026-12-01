@@ -1,0 +1,188 @@
+import { Suspense } from "react";
+import Link from "next/link";
+import type { OrderStatus } from "@/modules/orders/status";
+import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
+import { formatPrice } from "@/lib/utils";
+
+type OrderRow = {
+  id: string;
+  status: OrderStatus;
+  payment_status: string;
+  total_cents: number;
+  created_at: string;
+  buyer_email: string | null;
+  product: string | null;
+};
+
+async function serviceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(url, key);
+}
+
+async function OrdersTable({
+  status,
+  date,
+}: {
+  status: string;
+  date: string;
+}) {
+  const supabase = await serviceClient();
+
+  if (!supabase) {
+    return (
+      <p className="mt-8 max-w-[52ch] text-muted-foreground">
+        The database is not configured, so there are no orders to show. Set
+        the Supabase environment variables to use the admin panel.
+      </p>
+    );
+  }
+
+  let query = supabase
+    .from("orders")
+    .select("id, status, payment_status, total_cents, created_at")
+    .order("created_at", { ascending: false })
+    .limit(100);
+  if (status) query = query.eq("status", status);
+  if (date) query = query.gte("created_at", `${date}T00:00:00`).lt("created_at", `${date}T23:59:59`);
+
+  const { data: orders } = await query;
+
+  const withDetails: OrderRow[] = [];
+  for (const o of orders ?? []) {
+    const { data: item } = await supabase
+      .from("order_items")
+      .select("product_id")
+      .eq("order_id", o.id)
+      .limit(1)
+      .maybeSingle();
+    const { data: buyerRow } = await supabase
+      .from("orders")
+      .select("buyer_id")
+      .eq("id", o.id)
+      .maybeSingle();
+    let buyerEmail: string | null = null;
+    if (buyerRow?.buyer_id) {
+      const { data } = await supabase.auth.admin.getUserById(buyerRow.buyer_id);
+      buyerEmail = data?.user?.email ?? null;
+    }
+    withDetails.push({
+      id: o.id,
+      status: o.status,
+      payment_status: o.payment_status,
+      total_cents: o.total_cents,
+      created_at: o.created_at,
+      buyer_email: buyerEmail,
+      product: item?.product_id ?? null,
+    });
+  }
+
+  if (withDetails.length === 0) {
+    return <p className="mt-8 text-muted-foreground">No orders match.</p>;
+  }
+
+  return (
+    <div className="mt-8 rounded-card border border-border bg-surface">
+      <table className="w-full text-sm">
+        <thead>
+          <tr className="border-b border-border font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
+            <th className="p-4 text-left">Order</th>
+            <th className="p-4 text-left">Product</th>
+            <th className="p-4 text-left">Customer</th>
+            <th className="p-4 text-left">Status</th>
+            <th className="p-4 text-left">Placed</th>
+            <th className="p-4 text-right">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {withDetails.map((o) => (
+            <tr key={o.id} className="border-b border-border last:border-b-0">
+              <td className="p-4">
+                <Link
+                  href={`/admin/orders/${o.id}`}
+                  className="font-mono text-accent"
+                >
+                  {o.id.slice(0, 8)}
+                </Link>
+              </td>
+              <td className="p-4">{o.product ?? "—"}</td>
+              <td className="p-4">{o.buyer_email ?? "guest"}</td>
+              <td className="p-4">{ORDER_STATUS_LABELS[o.status]}</td>
+              <td className="p-4">
+                {new Date(o.created_at).toLocaleDateString()}
+              </td>
+              <td className="p-4 text-right">{formatPrice(o.total_cents)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+async function AdminContent({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; date?: string }>;
+}) {
+  const { status = "", date = "" } = await searchParams;
+
+  return (
+    <main className="py-8">
+      <h1 className="font-display text-4xl font-bold tracking-tight">
+        Orders<span className="text-accent">.</span>
+      </h1>
+      <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
+        <label className="block">
+          <span className="block font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+            Status
+          </span>
+          <select
+            name="status"
+            defaultValue={status}
+            className="mt-1 border border-border bg-surface px-3 py-2 text-sm"
+          >
+            <option value="">All</option>
+            {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className="block font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+            Date
+          </span>
+          <input
+            type="date"
+            name="date"
+            defaultValue={date}
+            className="mt-1 border border-border bg-surface px-3 py-2 text-sm"
+          />
+        </label>
+        <button
+          type="submit"
+          className="border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-white"
+        >
+          Filter
+        </button>
+      </form>
+      <OrdersTable status={status} date={date} />
+    </main>
+  );
+}
+
+export default function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ status?: string; date?: string }>;
+}) {
+  return (
+    <Suspense fallback={<main className="py-16" />}>
+      <AdminContent searchParams={searchParams} />
+    </Suspense>
+  );
+}

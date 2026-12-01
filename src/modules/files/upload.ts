@@ -16,7 +16,7 @@ export async function uploadOrderFile(
   onProgress?.(20);
 
   const { error } = await supabase.storage
-    .from("order-files")
+    .from("artwork")
     .upload(key, file, {
       contentType: "application/pdf",
       cacheControl: "3600",

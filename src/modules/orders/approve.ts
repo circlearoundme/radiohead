@@ -1,5 +1,20 @@
 import { captureAmountCents } from "./capture";
 import { capturePaymentIntent } from "@/modules/payments/gateway";
+import {
+  buyerEmail,
+  sendTransactionalEmail,
+} from "@/modules/emails/send";
+import { ConfirmationEmail } from "@/modules/emails/templates/proof-email";
+
+async function orderProductName(supabase: NonNullable<Awaited<ReturnType<typeof serviceClient>>>, orderId: string): Promise<string> {
+  const { data } = await supabase
+    .from("order_items")
+    .select("product_id")
+    .eq("order_id", orderId)
+    .limit(1)
+    .maybeSingle();
+  return data?.product_id ?? "your order";
+}
 
 type OrderRow = {
   id: string;
@@ -71,6 +86,18 @@ export async function approveAndCapture(
     status: "proof_approved",
     note: "Proof approved by customer; payment captured.",
   });
+
+  const email = await buyerEmail(orderId);
+  if (email) {
+    await sendTransactionalEmail({
+      to: email,
+      subject: `Proof approved for order ${orderId.slice(0, 8)}`,
+      react: ConfirmationEmail({
+        orderId,
+        productName: await orderProductName(supabase, orderId),
+      }),
+    });
+  }
 
   return { ok: true };
 }

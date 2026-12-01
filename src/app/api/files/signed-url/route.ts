@@ -1,11 +1,32 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { isSignedInAdmin } from "@/modules/auth/admin";
 
 const signedUrlSchema = z.object({
   storageKey: z
     .string()
     .regex(/^[A-Za-z0-9-]{1,100}\/[A-Za-z0-9._%-]{1,150}$/),
 });
+
+async function callerOwnsFile(userId: string, storageKey: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return false;
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabase = createClient(url, key);
+  const { data } = await supabase
+    .from("order_files")
+    .select("order_id, role, orders(buyer_id)")
+    .eq("storage_key", storageKey)
+    .maybeSingle();
+  const row = data as
+    | { order_id: string | null; role: string; orders?: { buyer_id: string | null }[] }
+    | null;
+  if (!row) return false;
+  const buyers = (row.orders as unknown as { buyer_id: string | null }[] | null) ?? null;
+  const buyerId = Array.isArray(buyers) ? buyers[0]?.buyer_id : null;
+  return buyerId === userId;
+}
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -29,9 +50,32 @@ export async function POST(req: Request) {
     );
   }
 
+  const { getSupabaseServerClient } = await import("@/lib/supabase/server");
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) {
+    return NextResponse.json(
+      { error: "Storage is not configured." },
+      { status: 503 },
+    );
+  }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  const isAdmin = user ? await isSignedInAdmin() : false;
+  const owns = user ? await callerOwnsFile(user.id, parsed.data.storageKey) : false;
+
+  if (!isAdmin && !owns) {
+    return NextResponse.json(
+      { error: "Not authorized for this file." },
+      { status: 403 },
+    );
+  }
+
   const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
-  const { data, error } = await supabase.storage
+  const serviceClient = createClient(url, key);
+  const { data, error } = await serviceClient.storage
     .from("artwork")
     .createSignedUrl(parsed.data.storageKey, 300);
 
