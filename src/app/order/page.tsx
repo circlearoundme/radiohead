@@ -21,7 +21,7 @@ export default async function OrderIndexPage() {
           {products.map((p) => (
             <Link
               key={p.slug}
-              href={`/order/${p.slug}`}
+              href={`/products/${p.slug}/order`}
               className="group rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:border-accent hover:shadow-lg hover:shadow-accent/10"
             >
               <h2 className="font-display text-3xl group-hover:text-accent">

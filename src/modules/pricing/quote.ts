@@ -1,0 +1,81 @@
+import type { Product } from "@/modules/catalog/products";
+import { getTier } from "./tiers";
+import { TURNAROUND_MULTIPLIER, type Turnaround } from "./engine";
+
+export type CustomSize = { widthMm: number; heightMm: number };
+
+export type QuoteInput = {
+  quantity: number;
+  options: Record<string, string>;
+  customSize?: CustomSize | null;
+  turnaround?: Turnaround;
+};
+
+export type Quote = {
+  unitPriceCents: number;
+  subtotalCents: number;
+  totalCents: number;
+  sizeMultiplier: number;
+  turnaroundMultiplier: number;
+  tierLabel: string | null;
+};
+
+const SIZE_TIERS_MM2: { maxAreaMm2: number; multiplier: number }[] = [
+  { maxAreaMm2: 10_000, multiplier: 1 },
+  { maxAreaMm2: 62_500, multiplier: 1.5 },
+  { maxAreaMm2: 250_000, multiplier: 2 },
+  { maxAreaMm2: 1_000_000, multiplier: 3 },
+  { maxAreaMm2: 6_000_000, multiplier: 4 },
+];
+
+export function customSizeMultiplier(widthMm: number, heightMm: number): number {
+  const area = Math.abs(widthMm) * Math.abs(heightMm);
+  const tier = SIZE_TIERS_MM2.find((t) => area <= t.maxAreaMm2);
+  return tier?.multiplier ?? 5;
+}
+
+export function quoteProduct(product: Product, input: QuoteInput): Quote {
+  const tier = getTier(product, input.quantity);
+  const missing: string[] = [];
+  const optionList = product.optionGroups.map((g) => {
+    const value = input.options[g.name];
+    if (!value) {
+      missing.push(g.name);
+      return null;
+    }
+    return g.options.find((o) => o.value === value) ?? null;
+  });
+
+  if (tier === null || missing.length || optionList.some((o) => o === null)) {
+    throw new Error(
+      tier === null
+        ? "Quantity is outside the available pricing tiers."
+        : "Every option must be chosen before a price can be calculated.",
+    );
+  }
+
+  const baseUnit = tier.unitPriceCents;
+  const optionDelta = optionList.reduce(
+    (sum, o) => sum + o!.priceModifierCents,
+    0,
+  );
+  const multiplier =
+    input.customSize && input.customSize.widthMm > 0 && input.customSize.heightMm > 0
+      ? customSizeMultiplier(input.customSize.widthMm, input.customSize.heightMm)
+      : 1;
+
+  const unitPriceCents = Math.round(baseUnit * multiplier) + optionDelta;
+  const turnaround = input.turnaround ?? "standard";
+  const turnaroundMultiplier = TURNAROUND_MULTIPLIER[turnaround];
+  const subtotalCents = unitPriceCents * input.quantity;
+  const totalCents = Math.round(subtotalCents * turnaroundMultiplier);
+
+  return {
+    unitPriceCents,
+    subtotalCents,
+    totalCents,
+    sizeMultiplier: multiplier,
+    turnaroundMultiplier,
+    tierLabel: `${tier.min}+ tier`,
+  };
+}
