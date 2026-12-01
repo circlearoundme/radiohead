@@ -36,8 +36,8 @@ const upstashBucket = async (
     ]),
     cache: "no-store",
   });
-  const data = (await result.json()) as { result?: [number, number] }[];
-  const count = data?.[0]?.result ?? 1;
+  const data = (await result.json()) as { result?: number | [number, number] }[];
+  const count = Number(data?.[0]?.result ?? 1);
   return { allowed: count <= limit, remaining: Math.max(0, limit - count) };
 };
 
