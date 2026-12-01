@@ -1,0 +1,51 @@
+import { Resend } from "resend";
+import type { ReactElement } from "react";
+
+let resend: Resend | null = null;
+
+function client(): Resend | null {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return null;
+  if (!resend) resend = new Resend(key);
+  return resend;
+}
+
+export async function sendTransactionalEmail(input: {
+  to: string;
+  subject: string;
+  react: ReactElement;
+}): Promise<{ sent: boolean }> {
+  const resendClient = client();
+  if (!resendClient || !input.to) return { sent: false };
+
+  try {
+    await resendClient.emails.send({
+      from: process.env.EMAIL_FROM ?? "PrintHub <onboarding@resend.dev>",
+      to: input.to,
+      subject: input.subject,
+      react: input.react,
+    });
+    return { sent: true };
+  } catch {
+    return { sent: false };
+  }
+}
+
+export async function buyerEmail(orderId: string): Promise<string | null> {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabase = createClient(url, key);
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("buyer_id")
+    .eq("id", orderId)
+    .maybeSingle<{ buyer_id: string | null }>();
+  if (!order?.buyer_id) return null;
+
+  const { data } = await supabase.auth.admin.getUserById(order.buyer_id);
+  return data?.user?.email ?? null;
+}

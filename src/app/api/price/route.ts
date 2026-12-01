@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { quoteProduct } from "@/modules/pricing/quote";
+import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 const priceRequestSchema = z.object({
   product_id: z.string().min(1).max(100),
@@ -18,6 +19,14 @@ const priceRequestSchema = z.object({
 });
 
 export async function POST(req: Request) {
+  const { allowed } = rateLimit(`price:${clientKeyFromRequest(req)}`, 30, 60_000);
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many price requests. Try again shortly." },
+      { status: 429 },
+    );
+  }
+
   let body: unknown;
   try {
     body = await req.json();

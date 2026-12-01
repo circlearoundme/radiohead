@@ -7,6 +7,7 @@ import type { Product } from "@/modules/catalog/products";
 import type { Turnaround } from "@/modules/pricing/engine";
 import { openPdf, type OpenedPdf } from "@/modules/files/pdf";
 import { placeOrder } from "@/modules/orders/place-order";
+import { fileMatchesMagicBytes } from "@/modules/files/magic";
 import {
   ACCEPT_ATTRIBUTE,
   createArtworkUpload,
@@ -223,6 +224,17 @@ export function OrderPage({ product }: { product: Product }) {
       });
       return;
     }
+    const magicOk = await fileMatchesMagicBytes(file);
+    if (magicOk === false) {
+      setUpload({
+        status: "error",
+        percent: 0,
+        storageKey: null,
+        error: `${file.name}: the file content does not match its ${file.name.split(".").pop()?.toUpperCase()} extension. Please export the file again.`,
+      });
+      return;
+    }
+
     if (file.size > maxFileSizeMb() * 1024 * 1024) {
       setUpload({
         status: "error",

@@ -13,6 +13,7 @@ type OrderData = {
   productSlug: string;
   quantity: number;
   fileName: string | null;
+  proofUrl: string | null;
 };
 
 async function loadOrder(id: string): Promise<OrderData | null> {
@@ -33,10 +34,32 @@ async function loadOrder(id: string): Promise<OrderData | null> {
     .limit(1)
     .maybeSingle();
 
+  let proofUrl: string | null = null;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (url && serviceKey) {
+    const { createClient } = await import("@supabase/supabase-js");
+    const service = createClient(url, serviceKey);
+    const { data: proof } = await service
+      .from("order_files")
+      .select("storage_key, original_filename")
+      .eq("order_id", id)
+      .eq("role", "proof")
+      .limit(1)
+      .maybeSingle();
+    if (proof) {
+      const { data } = await service.storage
+        .from("artwork")
+        .createSignedUrl(proof.storage_key, 300);
+      proofUrl = data?.signedUrl ?? null;
+    }
+  }
+
   const { data: file } = await supabase
     .from("order_files")
     .select("original_filename")
     .eq("order_id", id)
+    .eq("role", "artwork")
     .limit(1)
     .maybeSingle();
 
@@ -47,6 +70,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
     productSlug: item?.product_id ?? "",
     quantity: item?.quantity ?? 0,
     fileName: file?.original_filename ?? null,
+    proofUrl,
   };
 }
 
@@ -97,6 +121,16 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
           until you approve the production proof. Approved jobs capture
           immediately; re-quoted jobs capture the lower amount and the rest is
           released automatically.
+        </p>
+      )}
+      {order?.proofUrl && order?.status === "proof_sent" && (
+        <p className="mt-8">
+          <a
+            href={order.proofUrl}
+            className="border-l-2 border-accent bg-accent-soft p-4 text-sm underline"
+          >
+            View your production proof (link valid for 5 minutes)
+          </a>
         </p>
       )}
       {order?.status === "proof_sent" && (

@@ -1,5 +1,22 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
+import {
+  buyerEmail,
+  sendTransactionalEmail,
+} from "@/modules/emails/send";
+import { ProofEmail } from "@/modules/emails/templates/proof-email";
+
+async function orderProductName(orderId: string): Promise<string | null> {
+  const supabase = await serviceClient();
+  if (!supabase) return null;
+  const { data } = await supabase
+    .from("order_items")
+    .select("product_id")
+    .eq("order_id", orderId)
+    .limit(1)
+    .maybeSingle();
+  return data?.product_id ?? null;
+}
 
 const proofSchema = z.object({
   storageKey: z
@@ -94,6 +111,19 @@ export async function POST(
       ? `Proof uploaded; re-quoted to ${(parsed.data.requotedTotalCents / 100).toFixed(2)} EUR.`
       : "Proof uploaded.",
   });
+
+  const email = await buyerEmail(id);
+  if (email) {
+    await sendTransactionalEmail({
+      to: email,
+      subject: `Proof ready for order ${id.slice(0, 8)}`,
+      react: ProofEmail({
+        orderId: id,
+        productName: (await orderProductName(id)) ?? "your order",
+        approveUrl: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/account/orders/${id}`,
+      }),
+    });
+  }
 
   return NextResponse.json({ ok: true });
 }
