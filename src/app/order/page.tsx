@@ -1,42 +1,59 @@
 import { SiteHeader } from "@/components/site-header";
+import { Reveal } from "@/components/reveal";
 import Link from "next/link";
 import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
+import { familyColor } from "@/modules/catalog/family";
 import { formatPrice } from "@/lib/utils";
-
 
 export default async function OrderIndexPage() {
   const products = await getProducts();
 
   return (
-    <div className="mx-auto max-w-5xl px-6">
+    <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
       <SiteHeader />
       <main className="py-8">
-        <h1 className="font-display text-5xl">Configure a print job</h1>
+        <h1 className="font-display text-5xl font-bold tracking-tight">
+          Configure a print job<span className="text-accent">.</span>
+        </h1>
         <p className="mt-2 text-muted-foreground">
           Pick a product. The price updates as you choose size, quantity and
           turnaround.
         </p>
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          {products.map((p) => (
-            <Link
-              key={p.slug}
-              href={`/products/${p.slug}/order`}
-              className="group rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:border-accent hover:shadow-lg hover:shadow-accent/10"
-            >
-              <h2 className="font-display text-3xl group-hover:text-accent">
-                {p.name}
-              </h2>
-              <p className="mt-2 text-muted-foreground">{p.tagline}</p>
-              <p className="mt-4 text-sm text-muted-foreground">
-                from{" "}
-                <span className="font-medium text-foreground">
-                  {formatPrice(fromPrice(p))}
-                </span>{" "}
-                per piece
-              </p>
-            </Link>
-          ))}
+          {products.map((p, i) => {
+            const family = familyColor(p.slug);
+            return (
+              <Reveal key={p.slug} delay={0.05 * i}>
+                <Link
+                  href={`/products/${p.slug}/order`}
+                  className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5"
+                >
+                  <span
+                    className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+                    style={{ background: family.fg }}
+                  />
+                  <span
+                    className="font-mono text-xs uppercase tracking-[0.14em]"
+                    style={{ color: family.fg }}
+                  >
+                    /{String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h2 className="mt-1 font-display text-3xl font-bold tracking-tight">
+                    {p.name}
+                  </h2>
+                  <p className="mt-2 text-muted-foreground">{p.tagline}</p>
+                  <p className="mt-auto pt-6 text-sm text-muted-foreground">
+                    from{" "}
+                    <span className="font-semibold text-foreground">
+                      {formatPrice(fromPrice(p))}
+                    </span>{" "}
+                    per piece
+                  </p>
+                </Link>
+              </Reveal>
+            );
+          })}
         </div>
       </main>
     </div>

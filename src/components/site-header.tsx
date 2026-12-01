@@ -11,7 +11,7 @@ export function SiteHeader({ className }: { className?: string }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 -mx-6 border-b border-border bg-background/80 px-6 backdrop-blur-xl",
+        "sticky top-0 z-50 -mx-5 border-b border-border bg-background/80 px-5 backdrop-blur-xl sm:-mx-6 sm:px-6",
         className,
       )}
     >
@@ -23,15 +23,17 @@ export function SiteHeader({ className }: { className?: string }) {
           Print<span className="text-accent">Hub</span>
         </Link>
         <nav className="flex items-center gap-7">
-          {links.map((l) => (
-            <Link
-              key={l.href}
-              href={l.href}
-              className="font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
-            >
-              {l.label}
-            </Link>
-          ))}
+          <div className="hidden items-center gap-7 sm:flex">
+            {links.map((l) => (
+              <Link
+                key={l.href}
+                href={l.href}
+                className="font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
           <AccountLink />
           <Link
             href="/order"
