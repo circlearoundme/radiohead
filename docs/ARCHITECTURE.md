@@ -1,0 +1,90 @@
+# PrintHub Architecture
+
+PrintHub is a B2B-first (B2C-friendly) online printing order website.
+Customers configure a print product, get an instant quote, upload print files,
+pay, and follow the order through production.
+
+## Guiding principles
+
+1. **Modular monolith** — one Next.js deployable, strict module boundaries so
+   parts can be extracted later without a rewrite.
+2. **SQL by default** — Supabase Postgres for structured business data,
+   transactions, and Row Level Security as the tenant-isolation layer.
+3. **Pricing is a pure function** — shared client/server so quotes are instant
+   and re-validated server-side on submit.
+4. **Direct-to-storage uploads** — files go straight from the browser to
+   S3-compatible storage via presigned URLs; app servers never relay bytes.
+5. **Adapters at the edges** — payment gateway and file storage sit behind
+   small interfaces so providers can be swapped.
+6. **Keep code as simple as possible.**
+
+## Stack
+
+| Concern | Choice |
+|---|---|
+| Frontend | Next.js (App Router) + TypeScript + Tailwind CSS + shadcn/ui |
+| Animation | framer-motion (calm, subtle page/step transitions) |
+| Database / Auth | Supabase (Postgres, Auth with httpOnly session cookies via `@supabase/ssr`) |
+| Storage | S3-compatible object storage, presigned uploads |
+| Files | PDF.js in-browser validation (page count, sizes, thumbnails) |
+| Payments | Stripe Checkout + webhooks behind a `PaymentGateway` adapter |
+
+## Modules (`src/modules/`)
+
+```
+pricing/    pure calculation, no I/O — shared by client and server
+catalog/    products, options, quantity tiers, turnaround multipliers
+orders/     order state machine + audit trail
+files/      presigning, PDF.js validation results
+payments/   Stripe adapter
+auth/       Supabase client factories, org helpers
+```
+
+## Data model
+
+- `organizations` — B2B accounts (billing, VAT, payment terms)
+- `profiles` — 1:1 with `auth.users`; role: `admin | buyer | staff`
+- `org_members` — user ↔ organization
+- `products`, `product_options` — catalog; option price modifiers
+- `pricing_rules` — quantity tiers, turnaround multipliers, margin
+- `orders`, `order_items` — items snapshot the calculated price so quotes
+  never drift when rules change later
+- `order_files` — S3 key + PDF.js validation results (JSONB)
+- `order_events` — append-only audit/status trail
+- `payments` — Stripe session/intent status
+
+Row Level Security: members see only their organization's orders; `staff`
+sees everything. Enforced in Postgres, not in app code.
+
+## Order state machine
+
+```
+received → prepress_check → proof_approval → printing → ready
+```
+
+- Transitions validated against the machine; invalid ones rejected.
+- Every transition appends to `order_events` (source of truth for the status
+  timeline UI and transactional email triggers).
+- Proof approval: staff uploads proof PDF, customer approves or requests
+  changes; approval is required before `printing`.
+
+## Pricing engine
+
+`calculatePrice(product, options, quantity, turnaround) → PriceBreakdown`
+
+Deterministic, side-effect free. Runs in the browser for instant feedback and
+again on the server when an order is placed. Inputs and the full breakdown are
+snapshotted onto `order_items`.
+
+## Scaling notes
+
+- Stateless app servers → horizontal scaling behind a CDN.
+- Uploads bypass app servers entirely.
+- ISR/edge caching for marketing and catalog pages.
+- Extraction seams: pricing engine (pure), file validation (worker),
+  notifications (event consumers on `order_events`).
+
+## Environment
+
+See `.env.example`. Required for local dev: Supabase URL + anon key,
+S3-compatible endpoint/bucket/keys, Stripe keys.
