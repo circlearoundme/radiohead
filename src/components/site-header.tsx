@@ -11,14 +11,14 @@ export function SiteHeader({ className }: { className?: string }) {
   return (
     <header
       className={cn(
-        "sticky top-0 z-50 -mx-5 border-b border-border bg-background/80 px-5 backdrop-blur-xl sm:-mx-6 sm:px-6",
+        "sticky top-0 z-50 -mx-5 border-b border-border bg-background/80 px-5 backdrop-blur-xl",
         className,
       )}
     >
       <div className="flex h-[68px] items-center justify-between">
         <Link
           href="/"
-          className="font-display text-lg font-bold tracking-tight"
+          className="flex min-h-11 items-center font-display text-lg font-bold tracking-tight"
         >
           Print<span className="text-accent">Hub</span>
         </Link>
@@ -28,7 +28,7 @@ export function SiteHeader({ className }: { className?: string }) {
               <Link
                 key={l.href}
                 href={l.href}
-                className="font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+                className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
               >
                 {l.label}
               </Link>
@@ -37,7 +37,7 @@ export function SiteHeader({ className }: { className?: string }) {
           <AccountLink />
           <Link
             href="/order"
-            className="border border-foreground bg-foreground px-4 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+            className="flex min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
           >
             Start an order
           </Link>

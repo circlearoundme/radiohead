@@ -25,7 +25,7 @@ export function AccountLink() {
   return (
     <Link
       href={signedIn ? "/account" : "/login"}
-      className="font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+      className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
     >
       {signedIn === null ? "Account" : signedIn ? "My orders" : "Sign in"}
     </Link>
