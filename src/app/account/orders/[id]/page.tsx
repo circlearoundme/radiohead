@@ -1,0 +1,116 @@
+import { Suspense } from "react";
+import { SiteHeader } from "@/components/site-header";
+import { OrderTimeline } from "@/components/order-timeline";
+import { getSupabaseServerClient } from "@/lib/supabase/server";
+import type { OrderStatus } from "@/modules/orders/status";
+import { formatPrice } from "@/lib/utils";
+
+type OrderData = {
+  id: string;
+  status: OrderStatus;
+  totalCents: number;
+  productSlug: string;
+  quantity: number;
+  fileName: string | null;
+};
+
+async function loadOrder(id: string): Promise<OrderData | null> {
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, status, total_cents")
+    .eq("id", id)
+    .maybeSingle();
+  if (!order) return null;
+
+  const { data: item } = await supabase
+    .from("order_items")
+    .select("product_id, quantity")
+    .eq("order_id", id)
+    .limit(1)
+    .maybeSingle();
+
+  const { data: file } = await supabase
+    .from("order_files")
+    .select("original_filename")
+    .eq("order_id", id)
+    .limit(1)
+    .maybeSingle();
+
+  return {
+    id: order.id,
+    status: order.status as OrderStatus,
+    totalCents: order.total_cents,
+    productSlug: item?.product_id ?? "",
+    quantity: item?.quantity ?? 0,
+    fileName: file?.original_filename ?? null,
+  };
+}
+
+async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const order = await loadOrder(id);
+
+  return (
+    <main className="py-16">
+      <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+        <span className="inline-block size-[9px] bg-accent" />
+        Order
+      </p>
+
+      {order ? (
+        <>
+          <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
+            Order {order.id.slice(0, 8)}
+            <span className="text-accent">.</span>
+          </h1>
+          <p className="mt-2 text-muted-foreground">
+            {order.quantity.toLocaleString()} × {order.productSlug}
+            {order.fileName ? ` · ${order.fileName}` : ""} ·{" "}
+            {formatPrice(order.totalCents)}
+          </p>
+        </>
+      ) : (
+        <>
+          <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
+            Order {id.slice(0, 8)}
+            <span className="text-accent">.</span>
+          </h1>
+          <p className="mt-4 max-w-[52ch] text-muted-foreground">
+            {order === null && id === "local"
+              ? ""
+              : "This order was placed without a database connection, so it is not stored. In production this page shows the live production status and payment."}
+          </p>
+        </>
+      )}
+
+      <div className="mt-12 rounded-card border border-border bg-surface p-8">
+        <OrderTimeline status={order?.status ?? "awaiting_payment"} />
+      </div>
+
+      {(!order || order.status === "awaiting_payment") && (
+        <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
+          Payment (Stripe checkout) completes the order. Until then the status
+          stays on awaiting payment.
+        </p>
+      )}
+    </main>
+  );
+}
+
+export default async function AccountOrderPage({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  return (
+    <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
+      <SiteHeader />
+      <Suspense fallback={<main className="py-16" />}>
+        <OrderContent params={params} />
+      </Suspense>
+    </div>
+  );
+}

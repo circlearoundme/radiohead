@@ -1,0 +1,82 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { z } from "zod";
+import { randomUUID } from "crypto";
+import { getProductBySlug } from "@/modules/catalog/repo";
+import { quoteProduct } from "@/modules/pricing/quote";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+
+const placeOrderSchema = z.object({
+  product_id: z.string().min(1).max(100),
+  qty: z.number().int().min(1).max(100000),
+  options: z.record(z.string().min(1).max(100), z.string().min(1).max(100)),
+  customSize: z
+    .object({
+      widthMm: z.number().min(1).max(10000),
+      heightMm: z.number().min(1).max(10000),
+    })
+    .nullable()
+    .optional(),
+  turnaround: z.enum(["standard", "express"]),
+  sizeLabel: z.string().min(1).max(200),
+  fileIds: z.array(z.string().uuid()).max(10),
+  termsAccepted: z.literal(true),
+});
+
+export async function placeOrder(input: unknown): Promise<{ error?: string }> {
+  const parsed = placeOrderSchema.safeParse(input);
+  if (!parsed.success) {
+    return { error: "Invalid order." };
+  }
+
+  const product = await getProductBySlug(parsed.data.product_id);
+  if (!product) return { error: "Unknown product." };
+
+  let quote;
+  try {
+    quote = quoteProduct(product, {
+      quantity: parsed.data.qty,
+      options: parsed.data.options,
+      customSize: parsed.data.customSize ?? null,
+      turnaround: parsed.data.turnaround,
+    });
+  } catch (e) {
+    return {
+      error: e instanceof Error ? e.message : "Could not price this order.",
+    };
+  }
+
+  const specs = {
+    size: parsed.data.sizeLabel,
+    options: parsed.data.options,
+    turnaround: parsed.data.turnaround,
+  };
+
+  let orderId: string;
+
+  if (isSupabaseConfigured()) {
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+    if (!key) return { error: "Database is not configured." };
+    const { createClient } = await import("@supabase/supabase-js");
+    const supabase = createClient(url, key);
+    const { data, error } = await supabase.rpc("place_order", {
+      p_product_id: product.slug,
+      p_specs: specs,
+      p_quantity: parsed.data.qty,
+      p_unit_price_cents: quote.unitPriceCents,
+      p_total_cents: quote.totalCents,
+      p_price_breakdown: quote,
+      p_file_ids: parsed.data.fileIds,
+    });
+    if (error || !data) {
+      return { error: error?.message ?? "Could not place the order." };
+    }
+    orderId = data as string;
+  } else {
+    orderId = randomUUID();
+  }
+
+  redirect(`/account/orders/${orderId}`);
+}

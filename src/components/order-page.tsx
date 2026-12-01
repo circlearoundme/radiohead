@@ -2,9 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { FileUp, Loader2, Pause, Play, RotateCcw, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, FileUp, Loader2, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
 import type { Turnaround } from "@/modules/pricing/engine";
+import { openPdf, type OpenedPdf } from "@/modules/files/pdf";
+import { placeOrder } from "@/modules/orders/place-order";
 import {
   ACCEPT_ATTRIBUTE,
   createArtworkUpload,
@@ -106,6 +108,17 @@ export function OrderPage({ product }: { product: Product }) {
   const [uploaded, setUploaded] = useState<UploadedFile | null>(null);
   const uploader = useRef<ReturnType<typeof createArtworkUpload> | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
+  const selectedFile = useRef<File | null>(null);
+
+  const [previewPdf, setPreviewPdf] = useState<OpenedPdf | null>(null);
+  const [previewPage, setPreviewPage] = useState(1);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
+  const [previewError, setPreviewError] = useState<string | null>(null);
+
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [placeError, setPlaceError] = useState<string | null>(null);
 
   const missingOptions = product.optionGroups.filter(
     (g) => !order.options[g.name],
@@ -176,7 +189,31 @@ export function OrderPage({ product }: { product: Product }) {
 
   const shownEstimate = configurationValid ? estimate : null;
 
+  async function submitOrder() {
+    if (!uploaded || !termsAccepted || !shownEstimate) return;
+    setPlacing(true);
+    setPlaceError(null);
+    try {
+      const result = await placeOrder({
+        product_id: product.slug,
+        qty: order.quantity,
+        options: order.options,
+        customSize: order.size === "custom" ? customSize : null,
+        turnaround: order.turnaround,
+        sizeLabel: selectedSizeLabel,
+        fileIds: [uploaded.recordId],
+        termsAccepted: true,
+      });
+      if (result?.error) setPlaceError(result.error);
+    } catch (e) {
+      setPlaceError(e instanceof Error ? e.message : "Could not place the order.");
+    } finally {
+      setPlacing(false);
+    }
+  }
+
   async function onFileSelected(file: File) {
+    selectedFile.current = file;
     if (!hasAcceptedExtension(file.name)) {
       setUpload({
         status: "error",
@@ -197,6 +234,24 @@ export function OrderPage({ product }: { product: Product }) {
     }
 
     const key = artworkStorageKey(file);
+
+    if (!tusConfigured()) {
+      setUpload({
+        status: "uploading",
+        percent: 30,
+        storageKey: key,
+        error: null,
+      });
+      registerFile(file, key);
+      setUpload({
+        status: "done",
+        percent: 100,
+        storageKey: key,
+        error: null,
+      });
+      return;
+    }
+
     const handle = createArtworkUpload(file, key, (state) => {
       setUpload(state);
       if (state.status === "done" && state.storageKey) {
@@ -249,6 +304,63 @@ export function OrderPage({ product }: { product: Product }) {
     order.size === "custom"
       ? `Custom ${order.customWidth || "?"} × ${order.customHeight || "?"} mm`
       : product.sizes.find((s) => s.value === order.size)?.label ?? "";
+
+  useEffect(() => {
+    let cancelled = false;
+    async function loadPreview() {
+      if (!uploaded || !selectedFile.current) return;
+      setPreviewError(null);
+      setPreviewPdf(null);
+      setPreviewUrl(null);
+      setPreviewLoading(true);
+      setPreviewPage(1);
+
+      const file = selectedFile.current;
+      const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
+      const isImage = file.type.startsWith("image/");
+
+      let remoteUrl: string | null = null;
+      try {
+        const res = await fetch("/api/files/signed-url", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ storageKey: uploaded.storageKey }),
+        });
+        if (res.ok) {
+          const data = await res.json();
+          remoteUrl = data.url;
+        }
+      } catch {
+        remoteUrl = null;
+      }
+
+      if (cancelled) return;
+
+      try {
+        if (isPdf) {
+          const source = remoteUrl ?? file;
+          const pdf = await openPdf(source);
+          if (cancelled) {
+            await pdf.destroy();
+            return;
+          }
+          setPreviewPdf(pdf);
+        } else if (isImage) {
+          setPreviewUrl(remoteUrl ?? URL.createObjectURL(file));
+        } else {
+          setPreviewError("No inline preview for this file type. Prepress will check it after ordering.");
+        }
+      } catch {
+        setPreviewError("The preview could not be loaded. The file itself is fine; you can continue.");
+      } finally {
+        if (!cancelled) setPreviewLoading(false);
+      }
+    }
+    loadPreview();
+    return () => {
+      cancelled = true;
+    };
+  }, [uploaded]);
 
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
@@ -527,6 +639,136 @@ export function OrderPage({ product }: { product: Product }) {
             </div>
           )}
         </fieldset>
+
+        {uploaded && (
+          <section>
+            <h3 className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+              Preview
+            </h3>
+            <div className="mt-3 rounded-card border border-border bg-surface p-5">
+              {previewLoading && (
+                <p className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="size-4 animate-spin text-accent" />
+                  Loading preview…
+                </p>
+              )}
+              {previewError && !previewLoading && (
+                <p className="border-l-2 border-accent bg-accent-soft p-3 text-sm">
+                  {previewError}
+                </p>
+              )}
+              {previewPdf && !previewLoading && (
+                <>
+                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                    {previewPdf.pageCount} page{previewPdf.pageCount > 1 ? "s" : ""} ·{" "}
+                    {previewPdf.widthMm} × {previewPdf.heightMm} mm
+                  </p>
+                  <PdfPreview pdf={previewPdf} page={previewPage} />
+                  {previewPdf.pageCount > 1 && (
+                    <div className="mt-4 flex items-center gap-2">
+                      <button
+                        type="button"
+                        aria-label="Previous page"
+                        disabled={previewPage <= 1}
+                        onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
+                        className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground disabled:opacity-40"
+                      >
+                        <ChevronLeft className="size-4" />
+                      </button>
+                      <span className="font-mono text-xs text-muted-foreground">
+                        Page {previewPage} of {previewPdf.pageCount}
+                      </span>
+                      <button
+                        type="button"
+                        aria-label="Next page"
+                        disabled={previewPage >= previewPdf.pageCount}
+                        onClick={() =>
+                          setPreviewPage((p) => Math.min(previewPdf.pageCount, p + 1))
+                        }
+                        className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground disabled:opacity-40"
+                      >
+                        <ChevronRight className="size-4" />
+                      </button>
+                    </div>
+                  )}
+                </>
+              )}
+              {previewUrl && !previewLoading && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={previewUrl}
+                  alt={uploaded.name}
+                  className="max-h-96 w-auto border border-border"
+                />
+              )}
+            </div>
+          </section>
+        )}
+
+        {uploaded && (
+          <section className="rounded-card border border-border bg-surface p-6">
+            <h3 className="font-display text-2xl font-bold">Review</h3>
+            <dl className="mt-4 space-y-2 text-sm">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Size</dt>
+                <dd className="text-right">{selectedSizeLabel}</dd>
+              </div>
+              {product.optionGroups.map((g) => (
+                <div key={g.name} className="flex justify-between gap-4">
+                  <dt className="text-muted-foreground">{g.label}</dt>
+                  <dd className="text-right">
+                    {g.options.find((o) => o.value === order.options[g.name])?.label ?? "—"}
+                  </dd>
+                </div>
+              ))}
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Quantity</dt>
+                <dd>{order.quantity.toLocaleString()}</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-muted-foreground">Turnaround</dt>
+                <dd className="capitalize">{order.turnaround}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Artwork</dt>
+                <dd className="text-right">{uploaded.name}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Price (server)</dt>
+                <dd className="text-right font-medium">
+                  {shownEstimate ? formatPrice(shownEstimate.totalCents) : "—"}
+                </dd>
+              </div>
+            </dl>
+
+            <label className="mt-6 flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                checked={termsAccepted}
+                onChange={(e) => setTermsAccepted(e.target.checked)}
+                className="mt-1 size-4 accent-accent"
+              />
+              <span className="text-muted-foreground">
+                I confirm the configuration is correct and accept the production
+                and cancellation terms.
+              </span>
+            </label>
+
+            <button
+              type="button"
+              onClick={submitOrder}
+              disabled={!termsAccepted || placing}
+              className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
+            >
+              {placing ? "Placing order…" : "Place order"}
+            </button>
+            {placeError && (
+              <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
+                {placeError}
+              </p>
+            )}
+          </section>
+        )}
       </div>
 
       <aside className="h-fit rounded-card border border-border bg-surface p-6 lg:sticky lg:top-24">
@@ -591,5 +833,32 @@ export function OrderPage({ product }: { product: Product }) {
         </p>
       </aside>
     </div>
+  );
+}
+
+function PdfPreview({ pdf, page }: { pdf: OpenedPdf; page: number }) {
+  const [url, setUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    pdf.renderPage(page).then((u) => {
+      if (!cancelled) setUrl(u);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pdf, page]);
+
+  if (!url) {
+    return (
+      <div className="mt-3 flex h-48 w-32 items-center justify-center border border-border bg-muted">
+        <Loader2 className="size-5 animate-spin text-accent" />
+      </div>
+    );
+  }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt={`Page ${page} of the artwork`} className="mt-3 w-40 border border-border" />
   );
 }
