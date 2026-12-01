@@ -10,6 +10,7 @@ export async function uploadOrderFile(
     import("@/lib/supabase/client"),
   ]);
   const supabase = getSupabaseBrowserClient();
+  if (!supabase) return null;
 
   const key = `${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
   onProgress?.(20);
