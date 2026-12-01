@@ -1,14 +1,5 @@
 import type { ProductSize } from "@/modules/catalog/products";
 
-export type PdfCheckResult = {
-  pageCount: number;
-  widthMm: number;
-  heightMm: number;
-  matchesSize: boolean | null;
-  warnings: string[];
-  thumbnailUrl: string | null;
-};
-
 const MM_PER_PT = 25.4 / 72;
 const SIZE_TOLERANCE_MM = 3;
 
@@ -18,10 +9,20 @@ async function loadPdfjs() {
   return pdfjs;
 }
 
-export async function checkPdf(
+export type OpenedPdf = {
+  pageCount: number;
+  widthMm: number;
+  heightMm: number;
+  matchesSize: boolean | null;
+  warnings: string[];
+  renderPage: (pageNo: number) => Promise<string>;
+  destroy: () => Promise<void>;
+};
+
+export async function openPdf(
   file: File,
   size: ProductSize,
-): Promise<PdfCheckResult> {
+): Promise<OpenedPdf> {
   const pdfjs = await loadPdfjs();
   const buffer = await file.arrayBuffer();
   const loadingTask = pdfjs.getDocument({ data: buffer });
@@ -32,7 +33,6 @@ export async function checkPdf(
   const widthMm = Math.round(viewport.width * MM_PER_PT);
   const heightMm = Math.round(viewport.height * MM_PER_PT);
 
-  const warnings: string[] = [];
   const widthOk = Math.abs(widthMm - size.widthMm) <= SIZE_TOLERANCE_MM;
   const heightOk = Math.abs(heightMm - size.heightMm) <= SIZE_TOLERANCE_MM;
   const rotatedHeightOk = Math.abs(heightMm - size.widthMm) <= SIZE_TOLERANCE_MM;
@@ -40,32 +40,35 @@ export async function checkPdf(
   const matchesSize =
     (widthOk && heightOk) || (rotatedWidthOk && rotatedHeightOk);
 
+  const warnings: string[] = [];
   if (!matchesSize) {
     warnings.push(
       `Page 1 measures ${widthMm} × ${heightMm} mm, but you selected ${size.label}. We can scale it, or you can fix the file.`,
     );
   }
 
-  let thumbnailUrl: string | null = null;
-  const renderViewport = page.getViewport({ scale: 200 / viewport.width });
-  const canvas = document.createElement("canvas");
-  canvas.width = renderViewport.width;
-  canvas.height = renderViewport.height;
-  await page.render({
-    canvas,
-    canvasContext: canvas.getContext("2d")!,
-    viewport: renderViewport,
-  } as Parameters<typeof page.render>[0]);
-  thumbnailUrl = canvas.toDataURL("image/png");
+  async function renderPage(pageNo: number): Promise<string> {
+    const target = await doc.getPage(Math.min(Math.max(pageNo, 1), doc.numPages));
+    const v1 = target.getViewport({ scale: 1 });
+    const renderViewport = target.getViewport({ scale: 200 / v1.width });
+    const canvas = document.createElement("canvas");
+    canvas.width = renderViewport.width;
+    canvas.height = renderViewport.height;
+    await target.render({
+      canvas,
+      canvasContext: canvas.getContext("2d")!,
+      viewport: renderViewport,
+    } as Parameters<typeof target.render>[0]);
+    return canvas.toDataURL("image/png");
+  }
 
-  await loadingTask.destroy();
-  const pageCount = doc.numPages;
   return {
-    pageCount,
+    pageCount: doc.numPages,
     widthMm,
     heightMm,
     matchesSize,
     warnings,
-    thumbnailUrl,
+    renderPage,
+    destroy: () => loadingTask.destroy(),
   };
 }

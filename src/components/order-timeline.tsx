@@ -24,10 +24,10 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
               animate={{ scale: 1, opacity: 1 }}
               transition={{ delay: i * 0.15, duration: 0.4, ease: "easeOut" }}
               className={cn(
-                "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
+                "flex size-8 shrink-0 items-center justify-center rounded-none border text-xs font-medium",
                 done && "border-accent bg-accent text-white",
                 active && "border-accent bg-accent-soft text-accent",
-                !done && !active && "border-border bg-card text-muted-foreground",
+                !done && !active && "border-border bg-surface text-muted-foreground",
               )}
             >
               {done ? <Check className="size-4" /> : i + 1}

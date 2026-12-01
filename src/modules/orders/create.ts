@@ -14,6 +14,7 @@ export const createOrderSchema = z.object({
     widthMm: z.number().optional(),
     heightMm: z.number().optional(),
   }),
+  storageKey: z.string().optional().nullable(),
 });
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
