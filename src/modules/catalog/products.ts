@@ -27,6 +27,7 @@ export type Product = {
   optionGroups: OptionGroup[];
   turnaround: Turnaround[];
   fileHint: string;
+  imageUrl: string | null;
 };
 
 const standardTiers = [
@@ -78,6 +79,7 @@ export const products: Product[] = [
     ],
     turnaround: ["standard", "express"],
     fileHint: "One PDF, single or multiple pages, one page per side.",
+    imageUrl: null,
   },
   {
     slug: "business-cards",
@@ -113,6 +115,7 @@ export const products: Product[] = [
     ],
     turnaround: ["standard", "express"],
     fileHint: "Front and back on separate pages of the same PDF.",
+    imageUrl: null,
   },
   {
     slug: "stickers",
@@ -150,6 +153,7 @@ export const products: Product[] = [
     ],
     turnaround: ["standard", "express"],
     fileHint: "Single page PDF. Keep important details 3 mm inside the cut line.",
+    imageUrl: null,
   },
   {
     slug: "banners",
@@ -178,6 +182,7 @@ export const products: Product[] = [
     ],
     turnaround: ["standard", "express"],
     fileHint: "Single page PDF, 1:1 scale. Add 5 mm bleed on all sides.",
+    imageUrl: null,
   },
   {
     slug: "posters",
@@ -206,6 +211,107 @@ export const products: Product[] = [
     ],
     turnaround: ["standard", "express"],
     fileHint: "Single page PDF at final size, with 3 mm bleed.",
+    imageUrl: null,
+  },
+  {
+    slug: "folder",
+    name: "Folder",
+    tagline: "The folded flyer that reads like a small brochure",
+    description:
+      "Four-page folded flyers: one fold, double the room for your story.",
+    basePriceCents: 28,
+    tiers: tiers([28, 20, 13, 10]),
+    defaultQuantity: 250,
+    maxQuantity: 5000,
+    sizes: [
+      { value: "a5-fold", label: "A5 folded (A4 open)", widthMm: 148, heightMm: 210, priceModifierCents: 0 },
+      { value: "a4-fold", label: "A4 folded (A3 open)", widthMm: 210, heightMm: 297, priceModifierCents: 8 },
+    ],
+    optionGroups: [
+      {
+        name: "stock",
+        label: "Paper stock",
+        options: [
+          { value: "135g-silk", label: "135 g silk", priceModifierCents: 0 },
+          { value: "170g-silk", label: "170 g silk", priceModifierCents: 3 },
+        ],
+      },
+      {
+        name: "finish",
+        label: "Finish",
+        options: [
+          { value: "none", label: "Uncoated", priceModifierCents: 0 },
+          { value: "matte", label: "Matte lamination", priceModifierCents: 2 },
+        ],
+      },
+    ],
+    turnaround: ["standard", "express"],
+    fileHint: "Single PDF with all four pages in reading order.",
+    imageUrl: null,
+  },
+  {
+    slug: "letterheads",
+    name: "Letterheads",
+    tagline: "The paper your invoices are printed on",
+    description:
+      "A4 letterheads, offset quality, run through any office printer.",
+    basePriceCents: 14,
+    tiers: tiers([14, 11, 8, 6]),
+    defaultQuantity: 500,
+    maxQuantity: 5000,
+    sizes: [
+      { value: "a4", label: "A4 · 210 × 297 mm", widthMm: 210, heightMm: 297, priceModifierCents: 0 },
+    ],
+    optionGroups: [
+      {
+        name: "stock",
+        label: "Paper stock",
+        options: [
+          { value: "80g", label: "80 g offset", priceModifierCents: 0 },
+          { value: "90g", label: "90 g offset", priceModifierCents: 1 },
+          { value: "100g", label: "100 g premium white", priceModifierCents: 2 },
+        ],
+      },
+    ],
+    turnaround: ["standard", "express"],
+    fileHint: "Single page PDF at A4, with 3 mm bleed.",
+    imageUrl: null,
+  },
+  {
+    slug: "postcards",
+    name: "Postcards",
+    tagline: "Stamped, written on, kept on the fridge",
+    description:
+      "Thick postcards, printed both sides, rounded corners optional.",
+    basePriceCents: 24,
+    tiers: tiers([24, 18, 12, 9]),
+    defaultQuantity: 100,
+    maxQuantity: 5000,
+    sizes: [
+      { value: "a6", label: "A6 · 105 × 148 mm", widthMm: 105, heightMm: 148, priceModifierCents: 0 },
+      { value: "a5", label: "A5 · 148 × 210 mm", widthMm: 148, heightMm: 210, priceModifierCents: 5 },
+    ],
+    optionGroups: [
+      {
+        name: "stock",
+        label: "Card stock",
+        options: [
+          { value: "250g", label: "250 g silk", priceModifierCents: 0 },
+          { value: "350g", label: "350 g silk", priceModifierCents: 3 },
+        ],
+      },
+      {
+        name: "corners",
+        label: "Corners",
+        options: [
+          { value: "square", label: "Square", priceModifierCents: 0 },
+          { value: "rounded", label: "Rounded", priceModifierCents: 1 },
+        ],
+      },
+    ],
+    turnaround: ["standard", "express"],
+    fileHint: "Front and back on separate pages of the same PDF.",
+    imageUrl: null,
   },
 ];
 

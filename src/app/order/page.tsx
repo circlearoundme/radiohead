@@ -4,6 +4,7 @@ import Link from "next/link";
 import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
+import { ProductArt } from "@/components/product-art";
 import { formatPrice } from "@/lib/utils";
 
 export default async function OrderIndexPage() {
@@ -34,7 +35,18 @@ export default async function OrderIndexPage() {
                     style={{ background: family.fg }}
                   />
                   <span
-                    className="font-mono text-xs uppercase tracking-[0.14em]"
+                    className="flex h-28 items-center justify-center border-b border-border"
+                    style={{ background: family.soft }}
+                  >
+                    {p.imageUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
+                    ) : (
+                      <ProductArt slug={p.slug} className="h-24 w-24 transition-transform duration-300 group-hover:scale-110" />
+                    )}
+                  </span>
+                  <span
+                    className="mt-5 font-mono text-xs uppercase tracking-[0.14em]"
                     style={{ color: family.fg }}
                   >
                     /{String(i + 1).padStart(2, "0")}

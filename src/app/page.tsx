@@ -2,6 +2,9 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
+import { QuickEstimate } from "@/components/quick-estimate";
+import { Faq } from "@/components/faq";
+import { ProductArt } from "@/components/product-art";
 import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
@@ -77,6 +80,7 @@ function ProductCard({
   price,
   featured,
   index,
+  imageUrl,
 }: {
   slug: string;
   name: string;
@@ -84,6 +88,7 @@ function ProductCard({
   price: number;
   featured?: boolean;
   index: number;
+  imageUrl?: string | null;
 }) {
   const family = familyColor(slug);
   return (
@@ -96,8 +101,16 @@ function ProductCard({
         className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
         style={{ background: family.fg }}
       />
+      <span className="flex h-28 items-center justify-center border-b border-border bg-muted/40" style={{ background: family.soft }}>
+        {imageUrl ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={imageUrl} alt={name} className="h-full w-full object-cover" />
+        ) : (
+          <ProductArt slug={slug} className="h-24 w-24 transition-transform duration-300 group-hover:scale-110" />
+        )}
+      </span>
       <span
-        className="font-mono text-xs uppercase tracking-[0.14em]"
+        className="mt-5 font-mono text-xs uppercase tracking-[0.14em]"
         style={{ color: family.fg }}
       >
         /{String(index + 1).padStart(2, "0")}
@@ -196,8 +209,10 @@ export default async function Home() {
                 className="animate-fade-up mt-7 max-w-[56ch] text-lg text-muted-foreground"
                 style={{ animationDelay: "0.2s" }}
               >
-                Configure a product, see the price while you pick, upload your
-                PDF, and follow the order through the press yourself.
+                You already know what you want printed. Pick a product,
+                watch the price update as you choose, upload your file, and
+                follow the job to your door. Nothing is charged until you
+                approve the proof.
               </p>
               <div
                 className="animate-fade-up mt-10 flex flex-wrap gap-3"
@@ -224,11 +239,25 @@ export default async function Home() {
 
         <Ticker items={products.map((p) => p.name)} />
 
+        <section className="border-b border-border py-20">
+          <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
+            <Reveal>
+              <div>
+                <span className="font-mono text-sm text-accent">/02</span>
+                <Kicker>Instant estimate</Kicker>
+              </div>
+            </Reveal>
+            <Reveal>
+              <QuickEstimate products={products} />
+            </Reveal>
+          </div>
+        </section>
+
         <section className="border-b border-border py-24">
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent">/01</span>
+                <span className="font-mono text-sm text-accent">/03</span>
                 <Kicker>Products</Kicker>
               </div>
             </Reveal>
@@ -247,6 +276,7 @@ export default async function Home() {
                     price={fromPrice(featured)}
                     featured
                     index={0}
+                    imageUrl={featured.imageUrl}
                   />
                 </Reveal>
                 {rest.map((p, i) => (
@@ -257,6 +287,7 @@ export default async function Home() {
                       tagline={p.tagline}
                       price={fromPrice(p)}
                       index={i + 1}
+                      imageUrl={p.imageUrl}
                     />
                   </Reveal>
                 ))}
@@ -269,7 +300,7 @@ export default async function Home() {
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent">/02</span>
+                <span className="font-mono text-sm text-accent">/04</span>
                 <Kicker>Process</Kicker>
               </div>
             </Reveal>
@@ -298,6 +329,28 @@ export default async function Home() {
                   </Reveal>
                 ))}
               </ol>
+            </div>
+          </div>
+        </section>
+        <section className="border-b border-border py-24">
+          <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
+            <Reveal>
+              <div>
+                <span className="font-mono text-sm text-accent">/05</span>
+                <Kicker>Questions</Kicker>
+              </div>
+            </Reveal>
+            <div>
+              <Reveal>
+                <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
+                  Everything people ask before their first order
+                </AccentHeading>
+              </Reveal>
+              <Reveal delay={0.1}>
+                <div className="mt-10">
+                  <Faq />
+                </div>
+              </Reveal>
             </div>
           </div>
         </section>

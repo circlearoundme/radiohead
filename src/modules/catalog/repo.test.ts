@@ -13,6 +13,7 @@ const rows = {
       default_quantity: 250,
       max_quantity: 5000,
       file_hint: "One PDF.",
+      image_url: null,
       turnaround: ["standard", "express"],
     },
   ],

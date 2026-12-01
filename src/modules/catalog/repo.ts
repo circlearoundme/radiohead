@@ -11,6 +11,7 @@ type ProductRow = {
   default_quantity: number;
   max_quantity: number;
   file_hint: string | null;
+  image_url: string | null;
   turnaround: string[];
 };
 
@@ -101,6 +102,7 @@ export function mapCatalog(rows: CatalogRows): Product[] {
       optionGroups,
       turnaround,
       fileHint: p.file_hint ?? "",
+      imageUrl: p.image_url ?? null,
     };
   });
 }
