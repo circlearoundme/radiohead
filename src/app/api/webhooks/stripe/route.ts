@@ -2,6 +2,14 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/modules/payments/gateway";
 
+async function serviceClient() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return null;
+  const { createClient } = await import("@supabase/supabase-js");
+  return createClient(url, key);
+}
+
 export async function POST(req: Request) {
   const stripe = getStripe();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
@@ -28,23 +36,56 @@ export async function POST(req: Request) {
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const orderId = session.metadata?.orderId;
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    const supabase = await serviceClient();
 
-    if (orderId && url && key && session.payment_status === "paid") {
-      const { createClient } = await import("@supabase/supabase-js");
-      const supabase = createClient(url, key);
-      await supabase
+    if (orderId && supabase) {
+      const { data: order } = await supabase
         .from("orders")
-        .update({ payment_status: "paid" })
-        .eq("id", orderId);
-      await supabase.from("payments").insert({
-        order_id: orderId,
-        provider: "stripe",
-        provider_ref: session.id,
-        amount_cents: session.amount_total ?? 0,
-        status: "paid",
-      });
+        .select("id, status")
+        .eq("id", orderId)
+        .maybeSingle();
+
+      if (order && order.status === "awaiting_payment") {
+        const { data: payment } = await supabase
+          .from("payments")
+          .select("provider_ref")
+          .eq("order_id", orderId)
+          .maybeSingle();
+
+        const intentRef =
+          typeof session.payment_intent === "string"
+            ? session.payment_intent
+            : (session.payment_intent?.id ?? null);
+
+        if (payment) {
+          await supabase
+            .from("payments")
+            .update({
+              provider_ref: intentRef ?? payment.provider_ref,
+              amount_cents: session.amount_total ?? 0,
+              status: "authorized",
+            })
+            .eq("provider_ref", payment.provider_ref);
+        } else {
+          await supabase.from("payments").insert({
+            order_id: orderId,
+            provider: "stripe",
+            provider_ref: intentRef ?? session.id,
+            amount_cents: session.amount_total ?? 0,
+            status: "authorized",
+          });
+        }
+
+        await supabase
+          .from("orders")
+          .update({ status: "paid_on_hold", payment_status: "authorized" })
+          .eq("id", orderId);
+        await supabase.from("order_events").insert({
+          order_id: orderId,
+          status: "paid_on_hold",
+          note: `Payment authorized (event ${event.id}), held until proof approval.`,
+        });
+      }
     }
   }
 

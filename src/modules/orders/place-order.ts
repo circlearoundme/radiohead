@@ -56,6 +56,14 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
   let orderId: string;
 
   if (isSupabaseConfigured()) {
+    const { getSupabaseServerClient } = await import("@/lib/supabase/server");
+    const userClient = await getSupabaseServerClient();
+    const {
+      data: { user },
+    } = userClient
+      ? await userClient.auth.getUser()
+      : { data: { user: null } };
+
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
     if (!key) return { error: "Database is not configured." };
@@ -69,6 +77,7 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
       p_total_cents: quote.totalCents,
       p_price_breakdown: quote,
       p_file_ids: parsed.data.fileIds,
+      p_buyer: user?.id ?? null,
     });
     if (error || !data) {
       return { error: error?.message ?? "Could not place the order." };

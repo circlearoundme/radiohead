@@ -5,9 +5,10 @@ import { fromPrice } from "@/modules/catalog/products";
 import { formatPrice, cn } from "@/lib/utils";
 
 const statuses = [
-  { name: "Received", text: "We confirm your order and file by email." },
+  { name: "Paid, on hold", text: "Your card is authorized, not charged yet." },
+  { name: "Proof sent", text: "We upload a proof of your job for review." },
+  { name: "Proof approved", text: "You approve, and only then the payment is captured." },
   { name: "Prepress check", text: "A human checks bleed, resolution and colour." },
-  { name: "Proof approval", text: "You approve a proof before anything prints." },
   { name: "Printing", text: "The presses run. You get no surprises here." },
   { name: "Ready", text: "Collected from us, or shipped to your door." },
 ];
