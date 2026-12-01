@@ -1,9 +1,13 @@
 import { SiteHeader } from "@/components/site-header";
 import Link from "next/link";
-import { products, fromPrice } from "@/modules/catalog/products";
+import { getProducts } from "@/modules/catalog/repo";
+import { fromPrice } from "@/modules/catalog/products";
 import { formatPrice } from "@/lib/utils";
 
-export default function OrderIndexPage() {
+
+export default async function OrderIndexPage() {
+  const products = await getProducts();
+
   return (
     <div className="mx-auto max-w-5xl px-6">
       <SiteHeader />

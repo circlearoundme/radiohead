@@ -1,4 +1,4 @@
-import { getProduct } from "@/modules/catalog/products";
+import { getProductBySlug } from "@/modules/catalog/repo";
 import { calculatePrice, type Turnaround } from "@/modules/pricing/engine";
 import { z } from "zod";
 
@@ -18,8 +18,8 @@ export const createOrderSchema = z.object({
 
 export type CreateOrderInput = z.infer<typeof createOrderSchema>;
 
-export function quoteOrder(input: CreateOrderInput) {
-  const product = getProduct(input.slug);
+export async function quoteOrder(input: CreateOrderInput) {
+  const product = await getProductBySlug(input.slug);
   if (!product) throw new Error("Unknown product");
 
   const size = product.sizes.find((s) => s.value === input.size);
