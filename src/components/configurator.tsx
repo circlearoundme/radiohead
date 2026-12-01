@@ -196,6 +196,10 @@ export function Configurator({ product }: { product: Product }) {
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
+      if (data.checkoutUrl) {
+        window.location.assign(data.checkoutUrl);
+        return;
+      }
       setOrderId(data.id);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Something went wrong.");
@@ -481,7 +485,7 @@ export function Configurator({ product }: { product: Product }) {
           {config.turnaround === "express" && (
             <div className="flex justify-between">
               <span className="text-muted-foreground">Express</span>
-              <dd>+35%</dd>
+              <span>+35%</span>
             </div>
           )}
         </div>
@@ -515,7 +519,7 @@ export function Configurator({ product }: { product: Product }) {
           </p>
         )}
         <p className="mt-3 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
-          Prices include VAT. Nothing is charged yet.
+          {"Prices include VAT. You pay securely by card after placing the order."}
         </p>
       </aside>
     </div>

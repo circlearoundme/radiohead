@@ -21,14 +21,24 @@ describe("quoteOrder", () => {
   });
 
   it("rejects unknown products", async () => {
-    await expect(quoteOrder({ ...baseOrder, slug: "nope" })).rejects.toThrow("Unknown product");
+    await expect(quoteOrder({ ...baseOrder, slug: "nope" })).rejects.toThrow(
+      "Unknown product",
+    );
   });
 
   it("rejects unknown sizes and options", async () => {
-    await expect(quoteOrder({ ...baseOrder, size: "a0" })).rejects.toThrow("Unknown size");
+    await expect(quoteOrder({ ...baseOrder, size: "a0" })).rejects.toThrow(
+      "Unknown size",
+    );
     await expect(
       quoteOrder({ ...baseOrder, options: { stock: "gold", finish: "none" } }),
     ).rejects.toThrow();
+  });
+
+  it("rejects quantities above the product maximum", async () => {
+    await expect(
+      quoteOrder({ ...baseOrder, slug: "banners", size: "100x150", quantity: 999 }),
+    ).rejects.toThrow("Maximum quantity");
   });
 });
 
@@ -40,5 +50,18 @@ describe("createOrderSchema", () => {
   it("rejects bad quantities", () => {
     const bad = { ...baseOrder, quantity: 0 };
     expect(createOrderSchema.safeParse(bad).success).toBe(false);
+  });
+
+  it("rejects malformed storage keys", () => {
+    expect(
+      createOrderSchema.safeParse({ ...baseOrder, storageKey: "../../etc/passwd" })
+        .success,
+    ).toBe(false);
+    expect(
+      createOrderSchema.safeParse({
+        ...baseOrder,
+        storageKey: "a1b2c3/flyer.pdf",
+      }).success,
+    ).toBe(true);
   });
 });

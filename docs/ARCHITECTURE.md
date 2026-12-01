@@ -122,6 +122,22 @@ records the storage key on `order_files`. Without Supabase env vars the
 upload is skipped and the order is accepted unstored, so the flow works
 locally.
 
+## Payments
+
+Stripe Checkout, behind the small `src/modules/payments/gateway.ts`
+adapter:
+
+- `POST /api/orders` re-prices server-side, then, when `STRIPE_SECRET_KEY`
+  is set, creates a Checkout Session (line item per piece plus a separate
+  express-surcharge item) and returns `checkoutUrl`; the browser redirects.
+- `success_url` is `/orders/{id}?paid=1` (status page), `cancel_url` returns
+  to the configurator.
+- `/api/webhooks/stripe` verifies the signature with
+  `STRIPE_WEBHOOK_SECRET`; on `checkout.session.completed` it marks the order
+  `paid` and records the payment.
+- Without Stripe keys the order is accepted with no checkout URL and the UI
+  explains that payment is not configured.
+
 ## Order flow implementation
 
 - `/` — landing page; product cards link into the configurator.
