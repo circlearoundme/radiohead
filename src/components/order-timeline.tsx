@@ -3,11 +3,8 @@
 import { motion, useReducedMotion } from "framer-motion";
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import {
-  ORDER_STATUS_FLOW,
-  ORDER_STATUS_LABELS,
-  type OrderStatus,
-} from "@/modules/orders/status";
+import { ORDER_STATUS_FLOW, type OrderStatus } from "@/modules/orders/status";
+import { useDict } from "@/i18n/context";
 
 const STATUS_COLOR: Record<OrderStatus, { fg: string; soft: string }> = {
   awaiting_payment: { fg: "var(--warning)", soft: "var(--warning-soft)" },
@@ -25,6 +22,7 @@ const STATUS_COLOR: Record<OrderStatus, { fg: string; soft: string }> = {
 };
 
 export function OrderTimeline({ status }: { status: OrderStatus }) {
+  const { dict } = useDict();
   const reduced = useReducedMotion();
   const currentIndex = ORDER_STATUS_FLOW.indexOf(status);
   const offFlow = currentIndex === -1;
@@ -36,8 +34,8 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
           className="mb-4 border-l-2 p-3 text-sm"
           style={{ borderColor: STATUS_COLOR[status].fg, backgroundColor: STATUS_COLOR[status].soft }}
         >
-          <span className="font-medium">{ORDER_STATUS_LABELS[status]}.</span> You
-          can place the order again whenever you are ready.
+          <span className="font-medium">{dict.orders.status[status]}.</span>{" "}
+          {dict.orders.offFlow}
         </p>
       )}
     <ol className="flex flex-col gap-0 sm:flex-row sm:items-start sm:gap-2">
@@ -72,7 +70,7 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
                 "sm:mt-2 sm:text-center",
               )}
             >
-              {ORDER_STATUS_LABELS[s]}
+              {dict.orders.status[s]}
             </span>
           </li>
         );

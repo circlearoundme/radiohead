@@ -4,8 +4,10 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { useDict } from "@/i18n/context";
 
 export function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const { dict } = useDict();
   const router = useRouter();
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
@@ -78,26 +80,24 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <div className="mx-auto max-w-sm">
       <h1 className="font-display text-4xl font-bold tracking-tight">
-        {mode === "login" ? "Sign in" : "Create account"}
+        {mode === "login" ? dict.auth.loginTitle : dict.auth.signupTitle}
         <span className="text-accent">.</span>
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        {mode === "login"
-          ? "Access your order history and live production status."
-          : "One account for quotes, orders and tracking."}
+        {mode === "login" ? dict.auth.loginSub : dict.auth.signupSub}
       </p>
 
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         {mode === "signup" && (
           <label className="block">
             <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-              Name
+              {dict.auth.name}
             </span>
             <input
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]"
-              placeholder="Your name"
+              placeholder={dict.auth.namePlaceholder}
             />
           </label>
         )}
@@ -111,7 +111,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]"
-            placeholder="email@example.com"
+            placeholder={dict.auth.emailPlaceholder}
           />
         </label>
         <label className="block">
@@ -133,13 +133,13 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           disabled={busy}
           className="w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
         >
-          {busy ? "Working…" : mode === "login" ? "Sign in" : "Create account"}
+          {busy ? dict.auth.working : mode === "login" ? dict.auth.signIn : dict.auth.createAccount}
         </button>
       </form>
 
       {magicSent && (
         <p className="mt-4 border-l-2 border-accent bg-accent-soft p-3 text-sm">
-          Check your inbox for the sign-in link.
+          {dict.auth.magicSent}
         </p>
       )}
       {error && (
@@ -150,21 +150,21 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
 
       <div className="mt-6 space-y-2 text-sm text-muted-foreground">
         <button type="button" onClick={magicLink} disabled={busy || !email} className="inline-block min-h-11 py-2 underline disabled:no-underline disabled:opacity-50">
-          Email me a sign-in link instead
+          {dict.auth.magicLink}
         </button>
         <p className="flex min-h-11 items-center">
           {mode === "login" ? (
             <>
-              No account yet?{" "}
+              {dict.auth.noAccount}{" "}
               <Link href="/signup" className="inline-flex min-h-11 items-center text-accent">
-                Create one
+                {dict.auth.createOne}
               </Link>
             </>
           ) : (
             <>
-              Already registered?{" "}
+              {dict.auth.alreadyRegistered}{" "}
               <Link href="/login" className="inline-flex min-h-11 items-center text-accent">
-                Sign in
+                {dict.auth.signInLink}
               </Link>
             </>
           )}

@@ -19,6 +19,7 @@ import {
   type UploadState,
 } from "@/modules/files/tus-upload";
 import { formatPrice, cn } from "@/lib/utils";
+import { useDict } from "@/i18n/context";
 
 type OptionState = Record<string, string>;
 
@@ -94,6 +95,7 @@ function formatBytes(bytes: number): string {
 }
 
 export function OrderPage({ product }: { product: Product }) {
+  const { dict } = useDict();
   const [order, setOrder] = useState<OrderState>({
     size: product.sizes[0]?.value ?? "custom",
     customWidth: "",
@@ -196,7 +198,7 @@ export function OrderPage({ product }: { product: Product }) {
       setPricing(false);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product.slug, order]);
+  }, [product.slug, order, dict]);
 
   const shownEstimate = configurationValid ? estimate : null;
 
@@ -232,7 +234,7 @@ export function OrderPage({ product }: { product: Product }) {
         status: "error",
         percent: 0,
         storageKey: null,
-        error: `${file.name}: we accept PDF, TIFF, PNG, JPEG, AI and EPS files.`,
+        error: dict.configurator.uploadError.extension.replace("{name}", file.name),
       });
       return;
     }
@@ -242,7 +244,9 @@ export function OrderPage({ product }: { product: Product }) {
         status: "error",
         percent: 0,
         storageKey: null,
-        error: `${file.name}: the file content does not match its ${file.name.split(".").pop()?.toUpperCase()} extension. Please export the file again.`,
+        error: dict.configurator.uploadError.magic
+          .replace("{name}", file.name)
+          .replace("{ext}", file.name.split(".").pop()?.toUpperCase() ?? ""),
       });
       return;
     }
@@ -252,7 +256,10 @@ export function OrderPage({ product }: { product: Product }) {
         status: "error",
         percent: 0,
         storageKey: null,
-        error: `${file.name} is ${formatBytes(file.size)}. The limit is ${maxFileSizeMb()} MB.`,
+        error: dict.configurator.uploadError.size
+          .replace("{name}", file.name)
+          .replace("{size}", formatBytes(file.size))
+          .replace("{max}", String(maxFileSizeMb())),
       });
       return;
     }
@@ -372,10 +379,10 @@ export function OrderPage({ product }: { product: Product }) {
         } else if (isImage) {
           setPreviewUrl(remoteUrl ?? URL.createObjectURL(file));
         } else {
-          setPreviewError("No inline preview for this file type. Prepress will check it after ordering.");
+          setPreviewError(dict.configurator.previewUnavailable);
         }
       } catch {
-        setPreviewError("The preview could not be loaded. The file itself is fine; you can continue.");
+        setPreviewError(dict.configurator.previewError);
       } finally {
         if (!cancelled) setPreviewLoading(false);
       }
@@ -391,7 +398,7 @@ export function OrderPage({ product }: { product: Product }) {
       <div className="space-y-8">
         <fieldset>
           <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Size
+            {dict.configurator.size}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
             {product.sizes.map((s) => (
@@ -411,7 +418,7 @@ export function OrderPage({ product }: { product: Product }) {
               checked={order.size === "custom"}
               onChange={() => setOrder((o) => ({ ...o, size: "custom" }))}
             >
-              Custom size
+              {dict.configurator.customSize}
             </RadioChip>
           </div>
           {order.size === "custom" && (
@@ -424,7 +431,7 @@ export function OrderPage({ product }: { product: Product }) {
                 onChange={(e) =>
                   setOrder((o) => ({ ...o, customWidth: e.target.value }))
                 }
-                placeholder="Width (mm)"
+                placeholder={dict.configurator.width}
                 className="w-32 border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
               />
               <span className="text-muted-foreground">×</span>
@@ -436,12 +443,11 @@ export function OrderPage({ product }: { product: Product }) {
                 onChange={(e) =>
                   setOrder((o) => ({ ...o, customHeight: e.target.value }))
                 }
-                placeholder="Height (mm)"
+                placeholder={dict.configurator.height}
                 className="w-32 border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
               />
               <p className="w-full text-sm text-muted-foreground">
-                Custom sizes are priced by area, from 1× up to 5× the base unit
-                price.
+                {dict.configurator.customHint}
               </p>
             </div>
           )}
@@ -484,7 +490,7 @@ export function OrderPage({ product }: { product: Product }) {
 
         <fieldset>
           <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Quantity
+            {dict.configurator.quantity}
           </legend>
           <input
             type="number"
@@ -519,7 +525,7 @@ export function OrderPage({ product }: { product: Product }) {
 
         <fieldset>
           <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Turnaround
+            {dict.configurator.turnaround}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Turnaround">
             {product.turnaround.map((t) => (
@@ -530,7 +536,7 @@ export function OrderPage({ product }: { product: Product }) {
                 checked={order.turnaround === t}
                 onChange={() => setOrder((o) => ({ ...o, turnaround: t }))}
               >
-                {t === "standard" ? "Standard" : "Express (+35%)"}
+                {t === "standard" ? dict.configurator.standard : dict.configurator.express}
               </RadioChip>
             ))}
           </div>
@@ -538,7 +544,7 @@ export function OrderPage({ product }: { product: Product }) {
 
         <fieldset>
           <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Delivery
+            {dict.configurator.delivery}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Delivery">
             {(Object.keys(DELIVERY) as DeliveryMethod[]).map((d) => (
@@ -549,10 +555,10 @@ export function OrderPage({ product }: { product: Product }) {
                 checked={order.delivery === d}
                 onChange={() => setOrder((o) => ({ ...o, delivery: d }))}
               >
-                {DELIVERY[d].label}
+                {d === "pickup" ? dict.configurator.pickup : dict.configurator.courier}
                 <span className="ml-2 text-xs text-muted-foreground">
                   {DELIVERY[d].feeCents === 0
-                    ? "free"
+                    ? dict.configurator.free
                     : `+ ${formatPrice(DELIVERY[d].feeCents)}`}
                 </span>
               </RadioChip>
@@ -562,20 +568,19 @@ export function OrderPage({ product }: { product: Product }) {
 
         <fieldset>
           <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Artwork
+            {dict.configurator.artwork}
           </legend>
           {missingOptions.length > 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              Choose{" "}
+              {dict.configurator.choose}{" "}
               <span className="text-accent">
                 {missingOptions.map((g) => g.label).join(", ")}
               </span>{" "}
-              to enable the artwork upload.
+              {dict.configurator.chooseMissing}
             </p>
           ) : !customSizeValid ? (
             <p className="mt-3 text-sm text-muted-foreground">
-              Enter a valid custom size (1–10000 mm) to enable the artwork
-              upload.
+              {dict.configurator.invalidCustom}
             </p>
           ) : uploaded ? (
             <div className="mt-3 flex flex-wrap items-center gap-4 border border-border bg-surface p-5">
@@ -583,7 +588,7 @@ export function OrderPage({ product }: { product: Product }) {
               <div className="flex-1">
                 <p className="text-sm font-medium">{uploaded.name}</p>
                 <p className="text-sm text-muted-foreground">
-                  {formatBytes(uploaded.sizeBytes)} · uploaded ·{" "}
+                  {formatBytes(uploaded.sizeBytes)} · {dict.configurator.uploaded} ·{" "}
                   {uploaded.recordId.slice(0, 8)}
                 </p>
               </div>
@@ -593,7 +598,7 @@ export function OrderPage({ product }: { product: Product }) {
                 className="flex items-center gap-1 border border-border px-3 py-1.5 text-sm transition-colors hover:border-foreground"
               >
                 <RotateCcw className="size-4" />
-                Replace
+                {dict.configurator.replace}
               </button>
               <button
                 type="button"
@@ -601,7 +606,7 @@ export function OrderPage({ product }: { product: Product }) {
                 className="flex items-center gap-1 border border-border px-3 py-1.5 text-sm transition-colors hover:border-red-600 hover:text-red-600"
               >
                 <X className="size-4" />
-                Remove
+                {dict.configurator.remove}
               </button>
             </div>
           ) : (
@@ -625,13 +630,13 @@ export function OrderPage({ product }: { product: Product }) {
                 <FileUp className="size-6 shrink-0 text-accent" />
                 <span>
                   <span className="block text-sm font-medium">
-                    Drop artwork here or click to browse
+                    {dict.configurator.dropHere}
                   </span>
                   <span className="block text-sm text-muted-foreground">
-                    PDF, TIFF, PNG, JPEG, AI or EPS · up to {maxFileSizeMb()} MB
+                    PDF, TIFF, PNG, JPEG, AI, EPS · ≤ {maxFileSizeMb()} MB
                     {tusConfigured()
-                      ? " · resumable upload with pause support"
-                      : " · resumable upload requires Supabase configuration"}
+                      ? dict.configurator.uploadHintTus
+                      : dict.configurator.uploadHintLocal}
                   </span>
                 </span>
               </button>
@@ -658,7 +663,7 @@ export function OrderPage({ product }: { product: Product }) {
                         {upload.status === "uploading" ? (
                           <button
                             type="button"
-                            aria-label="Pause upload"
+                            aria-label={dict.configurator.pause}
                             onClick={() => uploader.current?.pause()}
                             className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground"
                           >
@@ -667,7 +672,7 @@ export function OrderPage({ product }: { product: Product }) {
                         ) : (
                           <button
                             type="button"
-                            aria-label="Resume upload"
+                            aria-label={dict.configurator.resume}
                             onClick={() => uploader.current?.resume()}
                             className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground"
                           >
@@ -716,7 +721,7 @@ export function OrderPage({ product }: { product: Product }) {
                     <div className="mt-4 flex items-center gap-2">
                       <button
                         type="button"
-                        aria-label="Previous page"
+                        aria-label={dict.configurator.prevPage}
                         disabled={previewPage <= 1}
                         onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
                         className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground disabled:opacity-40"
@@ -728,7 +733,7 @@ export function OrderPage({ product }: { product: Product }) {
                       </span>
                       <button
                         type="button"
-                        aria-label="Next page"
+                        aria-label={dict.configurator.nextPage}
                         disabled={previewPage >= previewPdf.pageCount}
                         onClick={() =>
                           setPreviewPage((p) => Math.min(previewPdf.pageCount, p + 1))
@@ -755,10 +760,10 @@ export function OrderPage({ product }: { product: Product }) {
 
         {uploaded && (
           <section className="rounded-card border border-border bg-surface p-6">
-            <h3 className="font-display text-2xl font-bold">Review</h3>
+            <h3 className="font-display text-2xl font-bold">{dict.configurator.review.title}</h3>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Size</dt>
+                <dt className="text-muted-foreground">{dict.configurator.review.size}</dt>
                 <dd className="text-right">{selectedSizeLabel}</dd>
               </div>
               {product.optionGroups.map((g) => (
@@ -774,15 +779,15 @@ export function OrderPage({ product }: { product: Product }) {
                 <dd>{order.quantity.toLocaleString()}</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Turnaround</dt>
-                <dd className="capitalize">{order.turnaround}</dd>
+                <dt className="text-muted-foreground">{dict.configurator.review.turnaround}</dt>
+                <dd className="capitalize">{order.turnaround === "standard" ? dict.configurator.standard : dict.configurator.express}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Artwork</dt>
+                <dt className="text-muted-foreground">{dict.configurator.review.artwork}</dt>
                 <dd className="text-right">{uploaded.name}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Price (server)</dt>
+                <dt className="text-muted-foreground">{dict.configurator.review.price}</dt>
                 <dd className="text-right font-medium">
                   {shownEstimate ? formatPrice(shownEstimate.totalCents) : "—"}
                 </dd>
@@ -792,22 +797,22 @@ export function OrderPage({ product }: { product: Product }) {
             {shownEstimate && (
               <dl className="mt-4 space-y-1 border-t border-border pt-4 text-xs text-muted-foreground">
                 <div className="flex justify-between">
-                  <dt>Delivery</dt>
+                  <dt>{dict.configurator.delivery}</dt>
                   <dd>
                     {order.delivery === "courier"
-                      ? `Courier + ${formatPrice(shownEstimate.deliveryCents)}`
-                      : "Pickup · free"}
+                      ? `${dict.configurator.courier} + ${formatPrice(shownEstimate.deliveryCents)}`
+                      : `${dict.configurator.pickup} · ${dict.configurator.free}`}
                   </dd>
                 </div>
                 <div className="flex justify-between">
-                  <dt>Net (excl. VAT)</dt>
+                  <dt>{dict.configurator.net}</dt>
                   <dd>
                     {formatPrice(shownEstimate.netCents ?? shownEstimate.totalCents)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>
-                    VAT ({shownEstimate.vatRate ?? vatRate()}%)
+                    {dict.configurator.vat} ({shownEstimate.vatRate ?? vatRate()}%)
                   </dt>
                   <dd>{formatPrice(shownEstimate.vatCents ?? 0)}</dd>
                 </div>
@@ -816,7 +821,7 @@ export function OrderPage({ product }: { product: Product }) {
 
             <label className="mt-4 block">
               <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-                VAT ID (optional, for business invoices)
+                {dict.configurator.vatIdLabel}
               </span>
               <input
                 type="text"
@@ -824,7 +829,7 @@ export function OrderPage({ product }: { product: Product }) {
                 onChange={(e) =>
                   setOrder((o) => ({ ...o, vatId: e.target.value }))
                 }
-                placeholder="e.g. ATU12345678"
+                placeholder={dict.configurator.vatIdPlaceholder}
                 className="mt-2 w-full border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
               />
             </label>
@@ -837,8 +842,7 @@ export function OrderPage({ product }: { product: Product }) {
                 className="mt-1 size-4 accent-accent"
               />
               <span className="text-muted-foreground">
-                I confirm the configuration is correct and accept the production
-                and cancellation terms.
+                {dict.configurator.terms}
               </span>
             </label>
 
@@ -848,7 +852,7 @@ export function OrderPage({ product }: { product: Product }) {
               disabled={!termsAccepted || placing}
               className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
             >
-              {placing ? "Placing order…" : "Place order"}
+              {placing ? dict.configurator.placing : dict.configurator.placeOrder}
             </button>
             {placeError && (
               <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
@@ -860,10 +864,10 @@ export function OrderPage({ product }: { product: Product }) {
       </div>
 
       <aside className="h-fit rounded-card border border-border bg-surface p-6 lg:sticky lg:top-24">
-        <h2 className="font-display text-2xl font-bold">Order summary</h2>
+        <h2 className="font-display text-2xl font-bold">{dict.configurator.orderSummary}</h2>
         <dl className="mt-4 space-y-2 text-sm">
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">Size</dt>
+            <dt className="text-muted-foreground">{dict.configurator.review.size}</dt>
             <dd className="text-right">{selectedSizeLabel}</dd>
           </div>
           {product.optionGroups.map((g) => (
@@ -882,12 +886,12 @@ export function OrderPage({ product }: { product: Product }) {
             <dd>{order.quantity.toLocaleString()}</dd>
           </div>
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Turnaround</dt>
-            <dd className="capitalize">{order.turnaround}</dd>
+            <dt className="text-muted-foreground">{dict.configurator.review.turnaround}</dt>
+            <dd className="capitalize">{order.turnaround === "standard" ? dict.configurator.standard : dict.configurator.express}</dd>
           </div>
         </dl>
         <div className="mt-4 flex items-baseline justify-between border-t border-border pt-4">
-          <span className="font-medium">Estimate</span>
+          <span className="font-medium">{dict.configurator.priceEstimate}</span>
           {pricing && !estimate ? (
             <Loader2 className="size-5 animate-spin text-accent" />
           ) : estimate ? (

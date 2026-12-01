@@ -1,16 +1,18 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
+import { getServerDict } from "@/i18n/server";
 import { Reveal } from "@/components/reveal";
 
-const footerLinks = [
-  { href: "/samples", label: "Samples" },
-  { href: "/templates", label: "Templates" },
-  { href: "/legal/imprint", label: "Imprint" },
-  { href: "/legal/privacy", label: "Privacy" },
-  { href: "/legal/terms", label: "Terms" },
-];
 
-export function ContentPage({
+const footerLinkHrefs = [
+  ["/samples", "samples"],
+  ["/templates", "templates"],
+  ["/legal/imprint", "imprint"],
+  ["/legal/privacy", "privacy"],
+  ["/legal/terms", "terms"],
+] as const;
+
+export async function ContentPage({
   kicker,
   title,
   children,
@@ -19,9 +21,10 @@ export function ContentPage({
   title: string;
   children: React.ReactNode;
 }) {
+  const { locale, dict } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader />
+      <SiteHeader dict={dict.header} locale={locale} />
       <main className="py-14 sm:py-20">
         <Reveal>
           <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
@@ -40,9 +43,9 @@ export function ContentPage({
         </Reveal>
       </main>
       <footer className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border py-8 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
-        {footerLinks.map((l) => (
-          <Link key={l.href} href={l.href} className="min-h-11 flex items-center hover:text-foreground">
-            {l.label}
+        {footerLinkHrefs.map(([href, key]) => (
+          <Link key={href} href={href} className="min-h-11 flex items-center hover:text-foreground">
+            {dict.content.footer[key]}
           </Link>
         ))}
       </footer>

@@ -1,10 +1,13 @@
 import { ContentPage } from "@/components/content-page";
+import { getServerDict } from "@/i18n/server";
+
 
 export const metadata = { title: "Imprint — PrintHub" };
 
-export default function ImprintPage() {
+export default async function ImprintPage() {
+  const { dict } = await getServerDict();
   return (
-    <ContentPage kicker="Legal" title="Imprint">
+    <ContentPage kicker={dict.content.legal.imprint.kicker} title={dict.content.legal.imprint.title}>
       <p>PrintHub GmbH (placeholder)</p>
       <p>
         Example Street 1<br />
