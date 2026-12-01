@@ -2,6 +2,8 @@
 
 A prioritized list of what is missing or unfinished, analyzed with the workspace skills (e-2-e-testing-playwright, performance-testing-lighthouse, sentry-error-tracking, dark-mode-implementation, plus the previously loaded webhooks, code-review, and antislop family). Each item is sized so it can be implemented in a small, single-PR chunk.
 
+## Status: all items implemented (2025-12-01)
+
 ## Priority 1 — Quality gates (ship blockers)
 
 ### 1. E2E test suite (skill: e-2-e-testing-playwright)
@@ -65,3 +67,21 @@ A prioritized list of what is missing or unfinished, analyzed with the workspace
 
 ## Done in this PR
 - Screenshot set refreshed on merged main (desktop + mobile) in `docs/screenshots/`.
+
+## Implementation log (2025-12-01)
+
+All 13 items were implemented on `vibe/printhub-gap-impl-b0b3ac`, in the order above:
+
+1. E2E suite — `tests/e2e/` (17 tests) + `playwright.config.ts` + `npm run test:e2e`
+2. Lighthouse baseline — `docs/PERFORMANCE.md` (99/100/97) + `lighthouserc.json` guardrails
+3. Sentry — `sentry.*.config.ts`, `instrumentation*.ts`, conditional `withSentryConfig`
+4. Webhook hardening — `payment_failed`/`payment_expired` statuses (migration `0010`), refund event, off-flow timeline note
+5. Dark mode — `.dark` token set, header toggle, localStorage persistence, FOUC-prevention script
+6. Shipping/VAT — delivery picker (pickup/courier), VAT breakdown in summary, VAT-ID field, `NEXT_PUBLIC_VAT_RATE`
+7. Imagery — decision documented in ARCHITECTURE.md (SVG art is the identity; `image_url` takes precedence when set)
+8. Content — `/samples`, `/templates`, `/legal/{imprint,privacy,terms}` + footer links
+9. i18n — English-only decision documented; extraction path noted
+10. Rate limiting — Upstash Redis REST pipeline with in-memory fallback
+11. Admin — cancel-with-reason (`canceled` status, migration `0011`), semantic status chips, labeled transitions
+12. CI — `.github/workflows/ci.yml` (lint, tsc, vitest, build, E2E, conditional RLS job)
+13. Cron idempotency — compare-and-swap claim in `approveAndCapture` prevents double capture
