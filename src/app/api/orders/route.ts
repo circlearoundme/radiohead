@@ -1,7 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 import { randomUUID } from "crypto";
 import { createOrderSchema, quoteOrder } from "@/modules/orders/create";
 import { createCheckoutSession } from "@/modules/payments/gateway";
+import { getSupabaseRouteClient } from "@/lib/supabase/route";
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -27,11 +28,19 @@ export async function POST(req: Request) {
     const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
     if (url && key) {
+      const { supabase: routeSupabase } = getSupabaseRouteClient(
+        new NextRequest(req.url, req),
+      );
+      const {
+        data: { user },
+      } = await routeSupabase.auth.getUser();
+
       const { createClient } = await import("@supabase/supabase-js");
       const supabase = createClient(url, key);
       const [{ error: orderError }, itemRes] = await Promise.all([
         supabase.from("orders").insert({
           id,
+          buyer_id: user?.id ?? null,
           status: "received",
           payment_status: "pending",
           total_cents: price.totalCents,

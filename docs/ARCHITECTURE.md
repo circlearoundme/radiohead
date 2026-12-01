@@ -138,6 +138,28 @@ adapter:
 - Without Stripe keys the order is accepted with no checkout URL and the UI
   explains that payment is not configured.
 
+## Accounts
+
+Supabase Auth with httpOnly session cookies (`@supabase/ssr`):
+
+- `/signup` and `/login`: email/password plus an optional magic link; a
+  database trigger (`0004_profiles_trigger.sql`) creates the `profiles` row
+  on signup.
+- `src/middleware.ts` refreshes the session cookie and redirects signed-out
+  visitors away from `/account`.
+- `/account` lists the signed-in user's orders (Row Level Security scopes
+  reads to the buyer); `POST /api/orders` attaches `buyer_id` from the
+  session when one exists. Guest checkout still works.
+- Every client factory is guarded by `isSupabaseConfigured()` so the whole
+  site runs, renders and screenshots without Supabase env vars.
+
+## Screenshots
+
+`docs/screenshots/` holds real page captures (Playwright Chromium):
+landing, catalog, both configurators, login, signup, order status and the
+paid-order confirmation. Re-shoot with the production server running via
+`node shots.mjs`-style scripts or `npx playwright screenshot`.
+
 ## Order flow implementation
 
 - `/` — landing page; product cards link into the configurator.
