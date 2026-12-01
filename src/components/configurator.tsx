@@ -2,12 +2,17 @@
 
 import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import { Check, FileUp, Loader2 } from "lucide-react";
+import { Check, FileUp, Loader2, Minus, Plus } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
 import {
   calculatePrice,
   type Turnaround,
 } from "@/modules/pricing/engine";
+import {
+  getTier,
+  nextTier,
+  quantityNeededForNextTier,
+} from "@/modules/pricing/tiers";
 import { checkPdf, type PdfCheckResult } from "@/modules/files/pdf";
 import { formatPrice, cn } from "@/lib/utils";
 import { OrderTimeline } from "@/components/order-timeline";
@@ -18,6 +23,11 @@ type Config = {
   quantity: number;
   turnaround: Turnaround;
 };
+
+function modifierLabel(cents: number) {
+  if (cents === 0) return "included";
+  return `+ ${formatPrice(cents)}`;
+}
 
 function Fieldset({
   label,
@@ -52,6 +62,7 @@ function Chip({
     <button
       type="button"
       disabled={disabled}
+      aria-pressed={active}
       onClick={onClick}
       className={cn(
         "rounded-full border px-4 py-2 text-sm transition-all duration-300",
@@ -83,25 +94,51 @@ export function Configurator({ product }: { product: Product }) {
   const [orderId, setOrderId] = useState<string | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
-  const price = useMemo(() => {
+  const selections = useMemo(() => {
     const size = product.sizes.find((s) => s.value === config.size)!;
-    const optionList = product.optionGroups
-      .map((g) =>
-        g.options.find((o) => o.value === config.options[g.name]),
-      )
-      .filter(Boolean)
-      .map((o) => ({
-        name: o!.value,
-        value: o!.label,
-        priceModifierCents: o!.priceModifierCents,
-      }));
+    const optionList = product.optionGroups.map((g) => ({
+      group: g.label,
+      option: g.options.find((o) => o.value === config.options[g.name])!,
+    }));
+    return { size, optionList };
+  }, [product, config.size, config.options]);
+
+  const price = useMemo(() => {
+    const modifiers = [
+      {
+        name: "size",
+        value: selections.size.label,
+        priceModifierCents: selections.size.priceModifierCents,
+      },
+      ...selections.optionList.map(({ option }) => ({
+        name: option.value,
+        value: option.label,
+        priceModifierCents: option.priceModifierCents,
+      })),
+    ];
     return calculatePrice(
-      { slug: product.slug, basePriceCents: product.basePriceCents, tiers: product.tiers },
-      [{ name: "size", value: size.label, priceModifierCents: size.priceModifierCents }, ...optionList],
+      {
+        slug: product.slug,
+        basePriceCents: product.basePriceCents,
+        tiers: product.tiers,
+      },
+      modifiers,
       config.quantity,
       config.turnaround,
     );
-  }, [product, config]);
+  }, [product, selections, config.quantity, config.turnaround]);
+
+  const tier = getTier(product, config.quantity);
+  const upcomingTier = nextTier(product, config.quantity);
+  const needed = quantityNeededForNextTier(product, config.quantity);
+
+  function adjustQuantity(delta: number) {
+    setConfig((c) => {
+      const q = c.quantity + delta;
+      if (q < 1 || q > product.maxQuantity) return c;
+      return { ...c, quantity: q };
+    });
+  }
 
   async function onFileSelected(f: File) {
     setError(null);
@@ -109,11 +146,12 @@ export function Configurator({ product }: { product: Product }) {
     setPdfCheck(null);
     setChecking(true);
     try {
-      const size = product.sizes.find((s) => s.value === config.size)!;
-      const result = await checkPdf(f, size);
+      const result = await checkPdf(f, selections.size);
       setPdfCheck(result);
     } catch {
-      setError("That file could not be opened as a PDF. Please check it and try again.");
+      setError(
+        "That file could not be opened as a PDF. Please check it and try again.",
+      );
     } finally {
       setChecking(false);
     }
@@ -188,7 +226,7 @@ export function Configurator({ product }: { product: Product }) {
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-8">
-        <Fieldset label="Size">
+        <Fieldset label="Size" hint="Price per piece shown for each size.">
           {product.sizes.map((s) => (
             <Chip
               key={s.value}
@@ -196,12 +234,15 @@ export function Configurator({ product }: { product: Product }) {
               onClick={() => setConfig((c) => ({ ...c, size: s.value }))}
             >
               {s.label}
+              <span className="ml-2 text-xs text-muted-foreground">
+                {modifierLabel(s.priceModifierCents)}
+              </span>
             </Chip>
           ))}
         </Fieldset>
 
         {product.optionGroups.map((g) => (
-          <Fieldset key={g.name} label={g.label}>
+          <Fieldset key={g.name} label={g.label} hint="Extra cost per piece.">
             {g.options.map((o) => (
               <Chip
                 key={o.value}
@@ -214,12 +255,18 @@ export function Configurator({ product }: { product: Product }) {
                 }
               >
                 {o.label}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {modifierLabel(o.priceModifierCents)}
+                </span>
               </Chip>
             ))}
           </Fieldset>
         ))}
 
-        <Fieldset label="Turnaround">
+        <Fieldset
+          label="Turnaround"
+          hint="Express multiplies the subtotal by 1.35."
+        >
           {product.turnaround.map((t) => (
             <Chip
               key={t}
@@ -233,31 +280,74 @@ export function Configurator({ product }: { product: Product }) {
 
         <Fieldset
           label="Quantity"
-          hint={`Up to ${product.maxQuantity.toLocaleString()}.`}
+          hint={`Up to ${product.maxQuantity.toLocaleString()}. Larger runs cost less per piece.`}
         >
-          <input
-            type="number"
-            min={1}
-            max={product.maxQuantity}
-            value={config.quantity}
-            onChange={(e) => {
-              const q = Number(e.target.value);
-              if (q >= 1 && q <= product.maxQuantity) {
-                setConfig((c) => ({ ...c, quantity: q }));
-              }
-            }}
-            className="w-32 rounded-full border border-border bg-card px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
-          />
-          {[25, 100, 500].map((q) => (
-            <Chip
-              key={q}
-              disabled={q > product.maxQuantity}
-              active={config.quantity === q}
-              onClick={() => setConfig((c) => ({ ...c, quantity: q }))}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              aria-label="Decrease quantity"
+              onClick={() => adjustQuantity(-1)}
+              disabled={config.quantity <= 1}
+              className="flex size-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-accent disabled:opacity-40"
             >
-              {q}
-            </Chip>
-          ))}
+              <Minus className="size-4" />
+            </button>
+            <input
+              type="number"
+              min={1}
+              max={product.maxQuantity}
+              value={config.quantity}
+              onChange={(e) => {
+                const q = Number(e.target.value);
+                if (q >= 1 && q <= product.maxQuantity) {
+                  setConfig((c) => ({ ...c, quantity: q }));
+                }
+              }}
+              className="w-28 rounded-full border border-border bg-card px-4 py-2 text-center text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent/50"
+            />
+            <button
+              type="button"
+              aria-label="Increase quantity"
+              onClick={() => adjustQuantity(1)}
+              disabled={config.quantity >= product.maxQuantity}
+              className="flex size-10 items-center justify-center rounded-full border border-border bg-card transition-colors hover:border-accent disabled:opacity-40"
+            >
+              <Plus className="size-4" />
+            </button>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {product.tiers.map((t) => (
+              <Chip
+                key={t.min}
+                disabled={t.min > product.maxQuantity}
+                active={config.quantity === t.min}
+                onClick={() => setConfig((c) => ({ ...c, quantity: t.min }))}
+              >
+                {t.min}+
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {formatPrice(t.unitPriceCents)}/pc
+                </span>
+              </Chip>
+            ))}
+          </div>
+          <AnimatePresence>
+            {tier && upcomingTier && needed && (
+              <motion.p
+                key={upcomingTier.min}
+                initial={{ opacity: 0, y: 4 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0 }}
+                className="text-sm text-muted-foreground"
+              >
+                Add {needed} more and pay{" "}
+                <span className="text-accent">
+                  {formatPrice(upcomingTier.unitPriceCents)}
+                </span>{" "}
+                per piece instead of{" "}
+                <span>{formatPrice(tier.unitPriceCents)}</span>.
+              </motion.p>
+            )}
+          </AnimatePresence>
         </Fieldset>
 
         <Fieldset label="Print file" hint={product.fileHint}>
@@ -322,10 +412,16 @@ export function Configurator({ product }: { product: Product }) {
       <aside className="h-fit rounded-2xl border border-border bg-card p-6 lg:sticky lg:top-6">
         <h2 className="font-display text-2xl">Your quote</h2>
         <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">Unit price</dt>
-            <dd>{formatPrice(price.unitPriceCents)}</dd>
+          <div className="flex justify-between gap-4">
+            <dt className="text-muted-foreground">Size</dt>
+            <dd className="text-right">{selections.size.label}</dd>
           </div>
+          {selections.optionList.map(({ group, option }) => (
+            <div key={group} className="flex justify-between gap-4">
+              <dt className="text-muted-foreground">{group}</dt>
+              <dd className="text-right">{option.label}</dd>
+            </div>
+          ))}
           <div className="flex justify-between">
             <dt className="text-muted-foreground">Quantity</dt>
             <dd>{config.quantity.toLocaleString()}</dd>
@@ -334,19 +430,28 @@ export function Configurator({ product }: { product: Product }) {
             <dt className="text-muted-foreground">Turnaround</dt>
             <dd className="capitalize">{config.turnaround}</dd>
           </div>
+        </dl>
+        <div className="mt-4 space-y-2 border-t border-border pt-4 text-sm">
+          <div className="flex justify-between">
+            <span className="text-muted-foreground">Per piece</span>
+            <motion.span key={price.unitPriceCents} initial={{ opacity: 0.4 }} animate={{ opacity: 1 }}>
+              {formatPrice(price.unitPriceCents)}
+            </motion.span>
+          </div>
           {config.turnaround === "express" && (
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Express</dt>
+              <span className="text-muted-foreground">Express</span>
               <dd>+35%</dd>
             </div>
           )}
-        </dl>
+        </div>
         <div className="mt-4 flex items-baseline justify-between border-t border-border pt-4">
           <span className="font-medium">Total</span>
           <motion.span
             key={price.totalCents}
-            initial={{ opacity: 0.4 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0.4, scale: 0.98 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.25 }}
             className="font-display text-3xl text-accent"
           >
             {formatPrice(price.totalCents)}
