@@ -149,21 +149,21 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       )}
 
       <div className="mt-6 space-y-2 text-sm text-muted-foreground">
-        <button type="button" onClick={magicLink} disabled={busy || !email} className="underline disabled:no-underline disabled:opacity-50">
+        <button type="button" onClick={magicLink} disabled={busy || !email} className="inline-block min-h-11 py-2 underline disabled:no-underline disabled:opacity-50">
           Email me a sign-in link instead
         </button>
-        <p>
+        <p className="flex min-h-11 items-center">
           {mode === "login" ? (
             <>
               No account yet?{" "}
-              <Link href="/signup" className="text-accent">
+              <Link href="/signup" className="inline-flex min-h-11 items-center text-accent">
                 Create one
               </Link>
             </>
           ) : (
             <>
               Already registered?{" "}
-              <Link href="/login" className="text-accent">
+              <Link href="/login" className="inline-flex min-h-11 items-center text-accent">
                 Sign in
               </Link>
             </>

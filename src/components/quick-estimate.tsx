@@ -66,7 +66,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
               aria-pressed={active}
               onClick={() => setSlug(p.slug)}
               className={cn(
-                "border px-3.5 py-2 text-sm transition-colors duration-300",
+                "flex min-h-11 items-center border px-3.5 text-sm transition-colors duration-300",
                 active
                   ? "border-transparent text-background"
                   : "border-border bg-surface hover:border-foreground",
@@ -86,7 +86,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
             aria-pressed={quantity === q}
             onClick={() => setQuantity(q)}
             className={cn(
-              "border px-3.5 py-2 font-mono text-xs uppercase tracking-[0.1em] transition-colors duration-300",
+              "flex min-h-11 items-center border px-3.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors duration-300",
               quantity === q
                 ? "border-foreground bg-foreground text-background"
                 : "border-border bg-surface text-muted-foreground hover:border-foreground",

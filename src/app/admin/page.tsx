@@ -84,7 +84,7 @@ async function OrdersTable({
   }
 
   return (
-    <div className="mt-8 rounded-card border border-border bg-surface">
+    <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">

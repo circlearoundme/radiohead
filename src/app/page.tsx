@@ -193,7 +193,7 @@ export default async function Home() {
       <main>
         <section className="relative overflow-hidden border-b border-border">
           <div className="hero-grid absolute inset-0" aria-hidden />
-          <div className="relative grid items-center gap-12 py-28 sm:grid-cols-[1.2fr_1fr] sm:py-36">
+          <div className="relative grid items-center gap-12 py-16 sm:grid-cols-[1.2fr_1fr] sm:py-36">
             <div>
               <div className="animate-fade-up">
                 <Kicker>Incubator for print jobs</Kicker>
@@ -239,8 +239,8 @@ export default async function Home() {
 
         <Ticker items={products.map((p) => p.name)} />
 
-        <section className="border-b border-border py-20">
-          <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
+        <section className="border-b border-border py-12 sm:py-20">
+          <div className="grid gap-8 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent">/02</span>
@@ -253,7 +253,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="border-b border-border py-24">
+        <section className="border-b border-border py-14 sm:py-24">
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
@@ -296,7 +296,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section className="border-b border-border py-24">
+        <section className="border-b border-border py-14 sm:py-24">
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
@@ -332,7 +332,7 @@ export default async function Home() {
             </div>
           </div>
         </section>
-        <section className="border-b border-border py-24">
+        <section className="border-b border-border py-14 sm:py-24">
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
@@ -356,7 +356,7 @@ export default async function Home() {
         </section>
       </main>
 
-      <footer className="-mx-2 rounded-card bg-foreground px-8 py-20 text-background sm:px-12 sm:py-24">
+      <footer className="-mx-2 rounded-card bg-foreground px-6 py-14 text-background sm:px-12 sm:py-24">
         <Reveal>
           <div>
             <Kicker dark>Contact</Kicker>
@@ -369,7 +369,7 @@ export default async function Home() {
             </p>
             <a
               href="mailto:hello@printhub.example"
-              className="mt-8 inline-block border-b-2 border-transparent font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent transition-colors duration-300 hover:border-accent hover:text-white"
+              className="mt-8 inline-block border-b-2 border-transparent py-2 font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent transition-colors duration-300 hover:border-accent hover:text-white"
             >
               hello@printhub.example
             </a>

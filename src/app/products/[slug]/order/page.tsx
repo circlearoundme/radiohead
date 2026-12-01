@@ -25,7 +25,7 @@ export default async function ProductOrderPage({
       <main className="py-8">
         <Link
           href="/order"
-          className="text-sm text-muted-foreground transition-colors hover:text-accent"
+          className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-accent"
         >
           ← All products
         </Link>
