@@ -19,13 +19,26 @@ const STATUS_COLOR: Record<OrderStatus, { fg: string; soft: string }> = {
   proof_approval: { fg: "var(--accent)", soft: "var(--accent-soft)" },
   printing: { fg: "var(--accent)", soft: "var(--accent-soft)" },
   ready: { fg: "var(--success)", soft: "var(--success-soft)" },
+  payment_failed: { fg: "#dc2626", soft: "#fee2e2" },
+  payment_expired: { fg: "var(--warning)", soft: "var(--warning-soft)" },
 };
 
 export function OrderTimeline({ status }: { status: OrderStatus }) {
   const reduced = useReducedMotion();
   const currentIndex = ORDER_STATUS_FLOW.indexOf(status);
+  const offFlow = currentIndex === -1;
 
   return (
+    <div>
+      {offFlow && (
+        <p
+          className="mb-4 border-l-2 p-3 text-sm"
+          style={{ borderColor: STATUS_COLOR[status].fg, backgroundColor: STATUS_COLOR[status].soft }}
+        >
+          <span className="font-medium">{ORDER_STATUS_LABELS[status]}.</span> You
+          can place the order again whenever you are ready.
+        </p>
+      )}
     <ol className="flex flex-col gap-0 sm:flex-row sm:items-start sm:gap-2">
       {ORDER_STATUS_FLOW.map((s, i) => {
         const done = i < currentIndex;
@@ -64,5 +77,6 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
         );
       })}
     </ol>
+    </div>
   );
 }
