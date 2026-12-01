@@ -1,14 +1,40 @@
-export default function OrderPage() {
+import { SiteHeader } from "@/components/site-header";
+import Link from "next/link";
+import { products, fromPrice } from "@/modules/catalog/products";
+import { formatPrice } from "@/lib/utils";
+
+export default function OrderIndexPage() {
   return (
-    <main className="mx-auto max-w-3xl px-6 py-16">
-      <p className="text-sm tracking-widest text-muted-foreground uppercase">
-        New order
-      </p>
-      <h1 className="mt-2 text-3xl font-medium">Configure your print</h1>
-      <p className="mt-4 text-muted-foreground">
-        The product configurator with live pricing, PDF.js upload and validation,
-        and Stripe checkout lands in the next step of the build.
-      </p>
-    </main>
+    <div className="mx-auto max-w-5xl px-6">
+      <SiteHeader />
+      <main className="py-8">
+        <h1 className="font-display text-5xl">Configure a print job</h1>
+        <p className="mt-2 text-muted-foreground">
+          Pick a product. The price updates as you choose size, quantity and
+          turnaround.
+        </p>
+        <div className="mt-10 grid gap-4 sm:grid-cols-2">
+          {products.map((p) => (
+            <Link
+              key={p.slug}
+              href={`/order/${p.slug}`}
+              className="group rounded-2xl border border-border bg-card p-8 transition-all duration-300 hover:border-accent hover:shadow-lg hover:shadow-accent/10"
+            >
+              <h2 className="font-display text-3xl group-hover:text-accent">
+                {p.name}
+              </h2>
+              <p className="mt-2 text-muted-foreground">{p.tagline}</p>
+              <p className="mt-4 text-sm text-muted-foreground">
+                from{" "}
+                <span className="font-medium text-foreground">
+                  {formatPrice(fromPrice(p))}
+                </span>{" "}
+                per piece
+              </p>
+            </Link>
+          ))}
+        </div>
+      </main>
+    </div>
   );
 }
