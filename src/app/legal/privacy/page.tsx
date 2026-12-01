@@ -1,10 +1,13 @@
 import { ContentPage } from "@/components/content-page";
+import { getServerDict } from "@/i18n/server";
+
 
 export const metadata = { title: "Privacy — PrintHub" };
 
-export default function PrivacyPage() {
+export default async function PrivacyPage() {
+  const { dict } = await getServerDict();
   return (
-    <ContentPage kicker="Legal" title="Privacy policy">
+    <ContentPage kicker={dict.content.legal.privacy.kicker} title={dict.content.legal.privacy.title}>
       <p>
         We process only the data needed to produce and ship your order: contact
         data, the artwork you upload, and payment references from Stripe.

@@ -5,6 +5,9 @@ import { OrderActions } from "@/components/order-actions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
+import { getServerDict } from "@/i18n/server";
+import type { Dict } from "@/i18n/en";
+
 
 type OrderData = {
   id: string;
@@ -74,7 +77,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
   };
 }
 
-async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
+async function OrderContent({ params, dict }: { params: Promise<{ id: string }>; dict: Dict }) {
   const { id } = await params;
   const order = await loadOrder(id);
 
@@ -82,7 +85,7 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
     <main className="py-16">
       <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
         <span className="inline-block size-[9px] bg-accent" />
-        Order
+        {dict.orders.order}
       </p>
 
       {order ? (
@@ -106,7 +109,7 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-4 max-w-[52ch] text-muted-foreground">
             {order === null && id === "local"
               ? ""
-              : "This order was placed without a database connection, so it is not stored. In production this page shows the live production status and payment."}
+              : dict.orders.notStored}
           </p>
         </>
       )}
@@ -117,10 +120,7 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
 
       {(!order || order.status === "awaiting_payment") && (
         <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
-          Payment authorizes the amount on your card but holds the capture
-          until you approve the production proof. Approved jobs capture
-          immediately; re-quoted jobs capture the lower amount and the rest is
-          released automatically.
+          {dict.orders.holdNote}
         </p>
       )}
       {order?.proofUrl && order?.status === "proof_sent" && (
@@ -129,15 +129,13 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
             href={order.proofUrl}
             className="border-l-2 border-accent bg-accent-soft p-4 text-sm underline"
           >
-            View your production proof (link valid for 5 minutes)
+            {dict.orders.proofLink}
           </a>
         </p>
       )}
       {order?.status === "proof_sent" && (
         <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
-          Review the proof above. Approve to capture the held payment and start
-          production. If you do not respond within a few days, the proof is
-          auto-approved.
+          {dict.orders.proofNote}
         </p>
       )}
       <OrderActions
@@ -153,11 +151,12 @@ export default async function AccountOrderPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
+  const { locale, dict } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader />
+      <SiteHeader dict={dict.header} locale={locale} />
       <Suspense fallback={<main className="py-16" />}>
-        <OrderContent params={params} />
+        <OrderContent params={params} dict={dict} />
       </Suspense>
     </div>
   );

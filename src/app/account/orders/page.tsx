@@ -3,19 +3,21 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/utils";
-import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
+import type { OrderStatus } from "@/modules/orders/status";
+import { getServerDict } from "@/i18n/server";
+import type { Dict } from "@/i18n/en";
 
-async function OrdersList() {
+
+async function OrdersList({ dict }: { dict: Dict }) {
   const supabase = await getSupabaseServerClient();
   if (!supabase) {
     return (
       <main className="py-16">
         <h1 className="font-display text-4xl font-bold tracking-tight">
-          Orders<span className="text-accent">.</span>
+          {dict.orders.yourOrders}
         </h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
-          Accounts are not configured in this environment. Set the Supabase
-          environment variables to see your order history.
+          {dict.orders.notConfigured}
         </p>
       </main>
     );
@@ -28,9 +30,7 @@ async function OrdersList() {
   if (!user) {
     return (
       <main className="py-16">
-        <p className="text-muted-foreground">
-          Sign in to see your orders.
-        </p>
+        <p className="text-muted-foreground">{dict.orders.signToSee}</p>
       </main>
     );
   }
@@ -45,10 +45,10 @@ async function OrdersList() {
     <main className="py-16">
       <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
         <span className="inline-block size-[9px] bg-accent" />
-        Account
+        {dict.header.account}
       </p>
       <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
-        Your orders<span className="text-accent">.</span>
+        {dict.orders.yourOrders}
       </h1>
 
       <div className="mt-10">
@@ -65,7 +65,7 @@ async function OrdersList() {
                   {new Date(o.created_at).toLocaleDateString()}
                 </span>
                 <span className="hidden text-sm sm:block">
-                  {ORDER_STATUS_LABELS[o.status as OrderStatus]}
+                  {dict.orders.status[o.status as OrderStatus]}
                 </span>
                 <span className="text-right font-medium">
                   {formatPrice(o.total_cents)}
@@ -75,16 +75,14 @@ async function OrdersList() {
           </div>
         ) : (
           <div className="rounded-card border border-border bg-surface p-8">
-            <h2 className="font-display text-2xl font-bold">No orders yet</h2>
-            <p className="mt-1 text-muted-foreground">
-              Your first print job will appear here with its live production
-              status.
-            </p>
+            <h2 className="font-display text-2xl font-bold">
+              {dict.orders.noOrders}
+            </h2>
             <Link
               href="/order"
               className="mt-6 inline-block border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
             >
-              Configure a print job
+              {dict.landing.ctaPrimary}
             </Link>
           </div>
         )}
@@ -93,12 +91,13 @@ async function OrdersList() {
   );
 }
 
-export default function AccountOrdersPage() {
+export default async function AccountOrdersPage() {
+  const { locale, dict } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader />
+      <SiteHeader dict={dict.header} locale={locale} />
       <Suspense fallback={<main className="py-16" />}>
-        <OrdersList />
+        <OrdersList dict={dict} />
       </Suspense>
     </div>
   );

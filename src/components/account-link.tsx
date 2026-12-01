@@ -4,8 +4,10 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { useDict } from "@/i18n/context";
 
 export function AccountLink() {
+  const { dict } = useDict();
   const [signedIn, setSignedIn] = useState<boolean | null>(() =>
     isSupabaseConfigured() ? null : false,
   );
@@ -22,12 +24,19 @@ export function AccountLink() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
+  const label =
+    signedIn === null
+      ? dict.header.account
+      : signedIn
+        ? dict.header.myOrders
+        : dict.header.signIn;
+
   return (
     <Link
       href={signedIn ? "/account" : "/login"}
-      className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+      className="hidden min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground sm:flex"
     >
-      {signedIn === null ? "Account" : signedIn ? "My orders" : "Sign in"}
+      {label}
     </Link>
   );
 }

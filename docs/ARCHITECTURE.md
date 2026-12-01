@@ -119,11 +119,27 @@ cards. Uploading real photography is optional and per-product: set
 `image_url` in Supabase and it takes precedence over the SVG. No placeholder
 stock photos will be added.
 
-### Language decision (i18n)
+### Languages (i18n)
 
-The site is English-only for now. If a DACH launch is confirmed, the copy is
-small enough to extract to `next-intl` message catalogs in one pass — all
-user-facing strings live in components, not in the database.
+The site ships English and Lithuanian, structured so more locales are one
+file each:
+
+- `src/i18n/en.ts` defines the `Dict` type (source of truth); `lt.ts` satisfies
+  it. `Dict = typeof en` means a missing or extra key is a type error.
+- Locale is chosen from the `locale` cookie, falling back to
+  `Accept-Language`, defaulting to English (`src/i18n/server.ts`).
+- The header switcher POSTs to `/api/locale` (sets a year-long cookie) and
+  refreshes, so server components re-render in the new language.
+- The root layout reads the locale, sets `<html lang>` and provides the dict
+  to client components via `DictProvider`/`useDict` (`src/i18n/context.tsx`).
+- Cookie access makes routes dynamic; `cacheComponents` is disabled for this
+  reason (see next.config.ts).
+- Catalog product names translate via `dict.products[slug]`; option labels
+  (paper stock, finish) come from the database and are English — localized
+  catalog columns are a follow-up. Admin panel and transactional emails stay
+  English (staff-facing).
+- Interpolated strings (upload errors) use `{name}`-style patterns instead
+  of functions, because functions cannot cross the server/client boundary.
 
 ## File storage
 

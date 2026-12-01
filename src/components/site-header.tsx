@@ -2,13 +2,19 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AccountLink } from "@/components/account-link";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageSwitcher } from "@/components/language-switcher";
+import type { Dict } from "@/i18n/en";
+import type { Locale } from "@/i18n/index";
 
-const links = [
-  { href: "/order", label: "Products" },
-  { href: "/orders/demo", label: "Track an order" },
-];
-
-export function SiteHeader({ className }: { className?: string }) {
+export function SiteHeader({
+  dict,
+  locale,
+  className,
+}: {
+  dict: Pick<Dict["header"], "products" | "trackAnOrder" | "startAnOrder">;
+  locale: Locale;
+  className?: string;
+}) {
   return (
     <header
       className={cn(
@@ -16,32 +22,36 @@ export function SiteHeader({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="flex h-[68px] items-center justify-between">
+      <div className="flex h-[68px] items-center justify-between gap-4">
         <Link
           href="/"
           className="flex min-h-11 items-center font-display text-lg font-bold tracking-tight"
         >
           Print<span className="text-accent">Hub</span>
         </Link>
-        <nav className="flex items-center gap-7">
+        <nav className="flex items-center gap-5 lg:gap-7">
           <div className="hidden items-center gap-7 sm:flex">
-            {links.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
-              >
-                {l.label}
-              </Link>
-            ))}
+            <Link
+              href="/order"
+              className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+            >
+              {dict.products}
+            </Link>
+            <Link
+              href="/orders/demo"
+              className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+            >
+              {dict.trackAnOrder}
+            </Link>
           </div>
           <AccountLink />
           <ThemeToggle />
+          <LanguageSwitcher locale={locale} />
           <Link
             href="/order"
             className="flex min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
           >
-            Start an order
+            {dict.startAnOrder}
           </Link>
         </nav>
       </div>

@@ -6,20 +6,23 @@ import { fromPrice } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
 import { ProductArt } from "@/components/product-art";
 import { formatPrice } from "@/lib/utils";
+import { getServerDict } from "@/i18n/server";
+
+
 
 export default async function OrderIndexPage() {
+  const { locale, dict } = await getServerDict();
   const products = await getProducts();
 
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader />
+      <SiteHeader dict={dict.header} locale={locale} />
       <main className="py-8">
         <h1 className="font-display text-5xl font-bold tracking-tight">
-          Configure a print job<span className="text-accent">.</span>
+          {dict.catalog.title.replace(".", "")}<span className="text-accent">.</span>
         </h1>
         <p className="mt-2 text-muted-foreground">
-          Pick a product. The price updates as you choose size, quantity and
-          turnaround.
+          {dict.catalog.sub}
         </p>
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
           {products.map((p, i) => {
@@ -52,15 +55,15 @@ export default async function OrderIndexPage() {
                     /{String(i + 1).padStart(2, "0")}
                   </span>
                   <h2 className="mt-1 font-display text-3xl font-bold tracking-tight">
-                    {p.name}
+                    {(dict.products as Record<string, string | undefined>)[p.slug] ?? p.name}
                   </h2>
                   <p className="mt-2 text-muted-foreground">{p.tagline}</p>
                   <p className="mt-auto pt-6 text-sm text-muted-foreground">
-                    from{" "}
+                    {dict.catalog.from}{" "}
                     <span className="font-semibold text-foreground">
                       {formatPrice(fromPrice(p))}
                     </span>{" "}
-                    per piece
+                    {dict.landing.perPiece}
                   </p>
                 </Link>
               </Reveal>

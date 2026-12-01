@@ -2,7 +2,10 @@ import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { OrderTimeline } from "@/components/order-timeline";
 import type { OrderStatus } from "@/modules/orders/status";
+import { getServerDict } from "@/i18n/server";
+import type { Dict } from "@/i18n/en";
 import { formatPrice } from "@/lib/utils";
+
 
 type OrderData = {
   id: string;
@@ -46,9 +49,11 @@ async function loadOrder(id: string): Promise<OrderData | null> {
 async function OrderContent({
   params,
   searchParams,
+  dict,
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ paid?: string }>;
+  dict: Dict;
 }) {
   const { id } = await params;
   const { paid } = await searchParams;
@@ -58,12 +63,12 @@ async function OrderContent({
     <main className="py-16">
       <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
         <span className="inline-block size-[9px] bg-accent" />
-        Order
+        {dict.orders.order}
       </p>
 
       {paid === "1" && (
         <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
-          Payment received. Thank you.
+          {dict.orders.paymentReceived}
         </p>
       )}
 
@@ -88,9 +93,7 @@ async function OrderContent({
             <span className="text-accent">.</span>
           </h1>
           <p className="mt-4 max-w-[52ch] text-muted-foreground">
-            This checkout ran without Supabase configured, so the order was
-            accepted but not stored. In production this page shows the live
-            production status, from received to ready.
+            {dict.orders.notStored}
           </p>
           <div className="mt-12 rounded-card border border-border bg-surface p-8">
             <OrderTimeline status="received" />
@@ -108,11 +111,12 @@ export default async function OrderStatusPage({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ paid?: string }>;
 }) {
+  const { locale, dict } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader />
+      <SiteHeader dict={dict.header} locale={locale} />
       <Suspense fallback={<main className="py-16" />}>
-        <OrderContent params={params} searchParams={searchParams} />
+        <OrderContent params={params} searchParams={searchParams} dict={dict} />
       </Suspense>
     </div>
   );

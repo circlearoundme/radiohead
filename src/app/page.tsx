@@ -9,15 +9,13 @@ import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
 import { formatPrice, cn } from "@/lib/utils";
+import { getServerDict } from "@/i18n/server";
+import type { Dict } from "@/i18n/en";
 
-const statuses = [
-  { name: "Paid, on hold", text: "Your card is authorized, not charged yet." },
-  { name: "Proof sent", text: "We upload a proof of your job for review." },
-  { name: "Proof approved", text: "You approve, and only then the payment is captured." },
-  { name: "Prepress check", text: "A human checks bleed, resolution and colour." },
-  { name: "Printing", text: "The presses run. You get no surprises here." },
-  { name: "Ready", text: "Collected from us, or shipped to your door." },
-];
+
+function productName(dict: Dict, slug: string, fallback: string): string {
+  return (dict.products as Record<string, string | undefined>)[slug] ?? fallback;
+}
 
 function Kicker({
   children,
@@ -81,6 +79,7 @@ function ProductCard({
   featured,
   index,
   imageUrl,
+  dict,
 }: {
   slug: string;
   name: string;
@@ -89,6 +88,7 @@ function ProductCard({
   featured?: boolean;
   index: number;
   imageUrl?: string | null;
+  dict: Dict;
 }) {
   const family = familyColor(slug);
   return (
@@ -126,24 +126,24 @@ function ProductCard({
       </h3>
       <p className="mt-2 text-muted-foreground">{tagline}</p>
       <p className="mt-auto pt-6 text-sm text-muted-foreground">
-        from{" "}
+        {dict.landing.from}{" "}
         <span className="font-semibold text-foreground">
           {formatPrice(price)}
         </span>{" "}
-        per piece
+        {dict.landing.perPiece}
       </p>
       <span
         className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-[transform,opacity] duration-300 group-hover:translate-x-1 group-hover:opacity-100"
         style={{ color: family.fg }}
       >
-        Configure
+        {dict.landing.configure}
         <ArrowRight className="size-4" />
       </span>
     </Link>
   );
 }
 
-function PaperStack() {
+function PaperStack({ dict }: { dict: Dict }) {
   return (
     <div className="relative mx-auto hidden h-96 w-72 sm:block">
       <div
@@ -163,8 +163,8 @@ function PaperStack() {
         style={{ animationDelay: "0.5s" }}
       >
         <div>
-          <p className="font-display text-2xl font-bold">A5 flyers</p>
-          <p className="text-sm text-muted-foreground">135 g silk · 250 pcs</p>
+          <p className="font-display text-2xl font-bold">A5 {dict.products.flyers}</p>
+          <p className="text-sm text-muted-foreground">{dict.landing.paperCardQty}</p>
         </div>
         <div className="space-y-2">
           <div className="h-2 w-3/4 bg-muted" />
@@ -173,7 +173,7 @@ function PaperStack() {
         </div>
         <div className="flex items-center justify-between">
           <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-            Total
+            {dict.landing.paperCardTotal}
           </span>
           <span className="font-display text-xl font-bold text-accent">€35.00</span>
         </div>
@@ -183,12 +183,13 @@ function PaperStack() {
 }
 
 export default async function Home() {
+  const { locale, dict } = await getServerDict();
   const products = await getProducts();
   const [featured, ...rest] = products;
 
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader />
+      <SiteHeader dict={dict.header} locale={locale} />
 
       <main>
         <section className="relative overflow-hidden border-b border-border">
@@ -196,23 +197,19 @@ export default async function Home() {
           <div className="relative grid items-center gap-12 py-16 sm:grid-cols-[1.2fr_1fr] sm:py-36">
             <div>
               <div className="animate-fade-up">
-                <Kicker>Incubator for print jobs</Kicker>
+                <Kicker>{dict.landing.kicker}</Kicker>
               </div>
               <h1
                 className="animate-fade-up mt-6 font-display text-[clamp(2.9rem,7.4vw,6.1rem)] font-bold leading-[0.99] tracking-[-0.045em]"
                 style={{ animationDelay: "0.1s" }}
               >
-                Print that arrives when
-                promised<span className="text-accent">.</span>
+                {dict.landing.title.replace(".", "")}<span className="text-accent">.</span>
               </h1>
               <p
                 className="animate-fade-up mt-7 max-w-[56ch] text-lg text-muted-foreground"
                 style={{ animationDelay: "0.2s" }}
               >
-                You already know what you want printed. Pick a product,
-                watch the price update as you choose, upload your file, and
-                follow the job to your door. Nothing is charged until you
-                approve the proof.
+                {dict.landing.sub}
               </p>
               <div
                 className="animate-fade-up mt-10 flex flex-wrap gap-3"
@@ -222,29 +219,29 @@ export default async function Home() {
                   href="/order"
                   className="group inline-flex items-center gap-2 border border-transparent bg-accent px-7 py-3.5 font-semibold text-white transition-colors duration-300 hover:border-foreground hover:bg-foreground"
                 >
-                  Configure a print job
+                  {dict.landing.ctaPrimary}
                   <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
                 <Link
                   href="/orders/demo"
                   className="border border-border px-7 py-3.5 font-semibold transition-colors duration-300 hover:border-foreground"
                 >
-                  Track an order
+                  {dict.landing.ctaSecondary}
                 </Link>
               </div>
             </div>
-            <PaperStack />
+            <PaperStack dict={dict} />
           </div>
         </section>
 
-        <Ticker items={products.map((p) => p.name)} />
+        <Ticker items={products.map((p) => productName(dict, p.slug, p.name))} />
 
         <section className="border-b border-border py-12 sm:py-20">
           <div className="grid gap-8 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent">/02</span>
-                <Kicker>Instant estimate</Kicker>
+                <Kicker>{dict.landing.estimatorKicker}</Kicker>
               </div>
             </Reveal>
             <Reveal>
@@ -258,36 +255,38 @@ export default async function Home() {
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent">/03</span>
-                <Kicker>Products</Kicker>
+                <Kicker>{dict.landing.productsKicker}</Kicker>
               </div>
             </Reveal>
             <div>
               <Reveal>
                 <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
-                  What are you printing?
+                  {dict.landing.productsTitle}
                 </AccentHeading>
               </Reveal>
               <div className="mt-12 grid gap-4 sm:grid-cols-2">
                 <Reveal delay={0.05}>
                   <ProductCard
                     slug={featured.slug}
-                    name={featured.name}
+                    name={productName(dict, featured.slug, featured.name)}
                     tagline={featured.tagline}
                     price={fromPrice(featured)}
                     featured
                     index={0}
                     imageUrl={featured.imageUrl}
+                    dict={dict}
                   />
                 </Reveal>
                 {rest.map((p, i) => (
                   <Reveal key={p.slug} delay={0.05 * (i + 1)}>
                     <ProductCard
                       slug={p.slug}
-                      name={p.name}
+                      name={productName(dict, p.slug, p.name)}
                       tagline={p.tagline}
                       price={fromPrice(p)}
                       index={i + 1}
                       imageUrl={p.imageUrl}
+                      dict={dict}
                     />
                   </Reveal>
                 ))}
@@ -301,17 +300,17 @@ export default async function Home() {
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent">/04</span>
-                <Kicker>Process</Kicker>
+                <Kicker>{dict.landing.processKicker}</Kicker>
               </div>
             </Reveal>
             <div>
               <Reveal>
                 <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
-                  What happens after you order
+                  {dict.landing.processTitle}
                 </AccentHeading>
               </Reveal>
               <ol className="mt-12">
-                {statuses.map((s, i) => (
+                {dict.landing.process.map((s, i) => (
                   <Reveal key={s.name} delay={i * 0.06}>
                     <li
                       className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-[padding,background-color] duration-300 hover:pl-3 last:border-b"
@@ -337,18 +336,18 @@ export default async function Home() {
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent">/05</span>
-                <Kicker>Questions</Kicker>
+                <Kicker>{dict.landing.questionsKicker}</Kicker>
               </div>
             </Reveal>
             <div>
               <Reveal>
                 <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
-                  Everything people ask before their first order
+                  {dict.landing.questionsTitle}
                 </AccentHeading>
               </Reveal>
               <Reveal delay={0.1}>
                 <div className="mt-10">
-                  <Faq />
+                  <Faq faq={dict.landing.faq} />
                 </div>
               </Reveal>
             </div>
@@ -359,13 +358,12 @@ export default async function Home() {
       <footer className="-mx-2 rounded-card bg-foreground px-6 py-14 text-background sm:px-12 sm:py-24">
         <Reveal>
           <div>
-            <Kicker dark>Contact</Kicker>
+            <Kicker dark>{dict.landing.contactKicker}</Kicker>
             <h2 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[1.02] tracking-[-0.04em]">
-              Have something to print<span className="text-accent">?</span>
+              {dict.landing.contactTitle.replace("?", "")}<span className="text-accent">?</span>
             </h2>
             <p className="mt-6 max-w-[52ch] text-[1.05rem] text-[#b7b2a6]">
-              Tell us what you need made. We quote, we check, we print, we
-              deliver.
+              {dict.landing.contactText}
             </p>
             <a
               href="mailto:hello@printhub.example"
@@ -377,11 +375,11 @@ export default async function Home() {
         </Reveal>
         <div className="mt-12 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-[0.12em] text-[#8d8878]">
           {[
-            ["/samples", "Samples"],
-            ["/templates", "Templates"],
-            ["/legal/imprint", "Imprint"],
-            ["/legal/privacy", "Privacy"],
-            ["/legal/terms", "Terms"],
+            ["/samples", dict.content.footer.samples],
+            ["/templates", dict.content.footer.templates],
+            ["/legal/imprint", dict.content.footer.imprint],
+            ["/legal/privacy", dict.content.footer.privacy],
+            ["/legal/terms", dict.content.footer.terms],
           ].map(([href, label]) => (
             <Link key={href} href={href} className="hover:text-accent">
               {label}

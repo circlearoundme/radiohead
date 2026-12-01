@@ -1,10 +1,13 @@
 import { ContentPage } from "@/components/content-page";
+import { getServerDict } from "@/i18n/server";
+
 
 export const metadata = { title: "Terms — PrintHub" };
 
-export default function TermsPage() {
+export default async function TermsPage() {
+  const { dict } = await getServerDict();
   return (
-    <ContentPage kicker="Legal" title="Production and cancellation terms">
+    <ContentPage kicker={dict.content.legal.terms.kicker} title={dict.content.legal.terms.title}>
       <p>
         Payment is authorized at checkout but only captured when you approve
         the production proof — or automatically after the review window. If a

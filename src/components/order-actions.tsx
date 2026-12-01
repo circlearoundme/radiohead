@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { startCheckout } from "@/modules/orders/checkout";
 import { approveProof } from "@/modules/orders/approve-proof";
+import { useDict } from "@/i18n/context";
 
 export function OrderActions({
   orderId,
@@ -12,6 +13,7 @@ export function OrderActions({
   orderId: string;
   status: string;
 }) {
+  const { dict } = useDict();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
@@ -36,7 +38,7 @@ export function OrderActions({
           onClick={() => run(() => startCheckout(orderId))}
           className="border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
         >
-          {pending ? "Starting checkout…" : "Pay now"}
+          {pending ? dict.orders.startingCheckout : dict.orders.payNow}
         </button>
       ) : (
         <button
@@ -45,7 +47,7 @@ export function OrderActions({
           onClick={() => run(() => approveProof(orderId))}
           className="border border-transparent bg-accent px-6 py-3 font-semibold text-white transition-colors duration-300 hover:bg-foreground hover:text-background disabled:opacity-55"
         >
-          {pending ? "Approving…" : "Approve proof"}
+          {pending ? dict.orders.approving : dict.orders.approve}
         </button>
       )}
       {pending && (

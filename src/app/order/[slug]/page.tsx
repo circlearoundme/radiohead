@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { products } from "@/modules/catalog/products";
 
+
 export function generateStaticParams() {
   return products.map((p) => ({ slug: p.slug }));
 }

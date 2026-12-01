@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
+import { getServerDict } from "@/i18n/server";
+import { DictProvider } from "@/i18n/context";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -20,20 +22,24 @@ export const metadata: Metadata = {
     "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark','color-scheme-dark')}}catch(e){}`;
 
+  const { locale, dict } = await getServerDict();
+
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang={locale} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body
         className={`${inter.variable} ${spaceGrotesk.variable} ${spaceMono.variable} antialiased`}
       >
-        {children}
+        <DictProvider locale={locale} dict={dict}>
+          {children}
+        </DictProvider>
       </body>
     </html>
   );

@@ -7,8 +7,10 @@ import { ArrowRight } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
 import { formatPrice, cn } from "@/lib/utils";
+import { useDict } from "@/i18n/context";
 
 export function QuickEstimate({ products }: { products: Product[] }) {
+  const { dict } = useDict();
   const [slug, setSlug] = useState(products[0]?.slug ?? "");
   const [quantity, setQuantity] = useState(250);
   const [estimate, setEstimate] = useState<number | null>(null);
@@ -53,7 +55,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
   return (
     <div className="rounded-card border border-border bg-surface p-8">
       <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
-        See a price in seconds
+        {dict.landing.estimatorTitle}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         {products.map((p) => {
@@ -73,7 +75,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
               )}
               style={active ? { background: c.fg } : undefined}
             >
-              {p.name}
+              {(dict.products as Record<string, string | undefined>)[p.slug] ?? p.name}
             </button>
           );
         })}
@@ -98,7 +100,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
       </div>
       <div className="mt-6 flex items-baseline justify-between border-t border-border pt-5">
         <span className="text-sm text-muted-foreground">
-          {quantity.toLocaleString()} × {product?.name}
+          {quantity.toLocaleString()} × {(dict.products as Record<string, string | undefined>)[slug] ?? product?.name}
         </span>
         <motion.span
           key={estimate ?? "loading"}
@@ -115,13 +117,13 @@ export function QuickEstimate({ products }: { products: Product[] }) {
         </motion.span>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">
-        Estimate incl. VAT. Configure exactly on the product page.
+        {dict.landing.estimatorVatNote}
       </p>
       <Link
         href={`/products/${slug}/order`}
         className="group mt-6 inline-flex items-center gap-2 border border-foreground bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
       >
-        Configure {product?.name}
+        {dict.landing.configure} {(dict.products as Record<string, string | undefined>)[slug] ?? product?.name}
         <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
       </Link>
     </div>
