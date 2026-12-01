@@ -111,6 +111,20 @@ block, and the corner system: buttons, chips and inputs are square, cards use
 16px radius. Motion stays calm: staggered fade-up entrances and framer-motion
 transitions, no looping animations.
 
+### Product imagery decision
+
+`products.image_url` exists and the catalog renders it when present, but the
+line art SVGs (`ProductArt`) are the deliberate brand identity for product
+cards. Uploading real photography is optional and per-product: set
+`image_url` in Supabase and it takes precedence over the SVG. No placeholder
+stock photos will be added.
+
+### Language decision (i18n)
+
+The site is English-only for now. If a DACH launch is confirmed, the copy is
+small enough to extract to `next-intl` message catalogs in one pass — all
+user-facing strings live in components, not in the database.
+
 ## File storage
 
 Print files upload to Supabase Storage (`order-files` bucket, private;
