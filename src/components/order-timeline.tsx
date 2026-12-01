@@ -21,6 +21,7 @@ const STATUS_COLOR: Record<OrderStatus, { fg: string; soft: string }> = {
   ready: { fg: "var(--success)", soft: "var(--success-soft)" },
   payment_failed: { fg: "#dc2626", soft: "#fee2e2" },
   payment_expired: { fg: "var(--warning)", soft: "var(--warning-soft)" },
+  canceled: { fg: "#dc2626", soft: "#fee2e2" },
 };
 
 export function OrderTimeline({ status }: { status: OrderStatus }) {
