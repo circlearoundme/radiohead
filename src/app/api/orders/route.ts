@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { randomUUID } from "crypto";
 import { createOrderSchema, quoteOrder } from "@/modules/orders/create";
+import { createCheckoutSession } from "@/modules/payments/gateway";
 
 export async function POST(req: Request) {
   let body: unknown;
@@ -30,10 +31,10 @@ export async function POST(req: Request) {
       const supabase = createClient(url, key);
       const [{ error: orderError }, itemRes] = await Promise.all([
         supabase.from("orders").insert({
-        id,
-        status: "received",
-        payment_status: "pending",
-        total_cents: price.totalCents,
+          id,
+          status: "received",
+          payment_status: "pending",
+          total_cents: price.totalCents,
         }),
         supabase.from("order_items").insert({
           order_id: id,
@@ -64,11 +65,28 @@ export async function POST(req: Request) {
       });
     }
 
+    let checkoutUrl: string | null = null;
+    try {
+      const origin = new URL(req.url).origin;
+      checkoutUrl = await createCheckoutSession({
+        orderId: id,
+        product,
+        price,
+        currency: "EUR",
+        specs: specs as Record<string, unknown>,
+        successUrl: `${origin}/orders/${id}?paid=1`,
+        cancelUrl: `${origin}/order/${product.slug}?canceled=1`,
+      });
+    } catch (e) {
+      console.error("Stripe checkout failed:", e);
+    }
+
     return NextResponse.json({
       id,
       status: "received",
       totalCents: price.totalCents,
       persisted: Boolean(url && key),
+      checkoutUrl,
     });
   } catch (e) {
     const message = e instanceof Error ? e.message : "Could not create order.";
