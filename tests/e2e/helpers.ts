@@ -1,4 +1,4 @@
-import { expect, type Page } from "playwright/test";
+import type { Page } from "playwright/test";
 
 export async function configureFlyers(page: Page) {
   await page.getByRole("radio", { name: /A5 · 148 × 210 mm/ }).check();

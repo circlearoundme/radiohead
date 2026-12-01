@@ -13,7 +13,6 @@ test("upload is gated until required options are chosen", async ({ page }) => {
 
 test("estimate updates when quantity changes", async ({ page }) => {
   await configureFlyers(page);
-  const summary = page.getByRole("button", { name: /Place order|Review|Continue/ }).first();
   const estimate = page
     .getByText(/€/)
     .filter({ hasText: /^\€[\d.,]+$/ });
