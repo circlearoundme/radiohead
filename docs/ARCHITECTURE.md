@@ -180,6 +180,24 @@ catalog repo on the server, never trusted from the request.
   On success the metadata is registered via `POST /api/orders/files` into
   `order_files`. The old `/order/[slug]` route redirects here.
 
+## Preview, review and placement
+
+After upload the order page shows an inline preview: PDFs render through the
+local PDF.js worker with page navigation (loading and error states included),
+loaded from a Supabase signed URL (`POST /api/files/signed-url`, 5-minute
+expiry) so the private `artwork` bucket is never exposed; images display
+directly via the signed URL.
+
+A review step then shows the full configuration, the server price, and the
+artwork file name, gated by a terms checkbox. Submit calls the `placeOrder`
+server action: it re-prices server-side, then executes a single-transaction
+`place_order` Postgres function (migration `0006`) that inserts the order
+(status `awaiting_payment`, buyer from `auth.uid()`), the order_item with the
+server-verified price, links the `order_files` rows, appends the first
+`order_events` row, and returns the id. The client then redirects to
+`/account/orders/[id]`. The status flow starts at `awaiting_payment` and
+moves to `received` once payment completes.
+
 ## Order flow implementation
 
 - `/` — landing page; product cards link into the configurator.

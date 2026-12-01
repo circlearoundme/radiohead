@@ -20,12 +20,14 @@ export type OpenedPdf = {
 };
 
 export async function openPdf(
-  file: File,
-  size: ProductSize,
+  source: File | string,
+  size?: ProductSize,
 ): Promise<OpenedPdf> {
   const pdfjs = await loadPdfjs();
-  const buffer = await file.arrayBuffer();
-  const loadingTask = pdfjs.getDocument({ data: buffer });
+  const loadingTask =
+    typeof source === "string"
+      ? pdfjs.getDocument({ url: source })
+      : pdfjs.getDocument({ data: await source.arrayBuffer() });
   const doc = await loadingTask.promise;
 
   const page = await doc.getPage(1);
@@ -33,22 +35,28 @@ export async function openPdf(
   const widthMm = Math.round(viewport.width * MM_PER_PT);
   const heightMm = Math.round(viewport.height * MM_PER_PT);
 
-  const widthOk = Math.abs(widthMm - size.widthMm) <= SIZE_TOLERANCE_MM;
-  const heightOk = Math.abs(heightMm - size.heightMm) <= SIZE_TOLERANCE_MM;
-  const rotatedHeightOk = Math.abs(heightMm - size.widthMm) <= SIZE_TOLERANCE_MM;
-  const rotatedWidthOk = Math.abs(widthMm - size.heightMm) <= SIZE_TOLERANCE_MM;
-  const matchesSize =
-    (widthOk && heightOk) || (rotatedWidthOk && rotatedHeightOk);
-
   const warnings: string[] = [];
-  if (!matchesSize) {
-    warnings.push(
-      `Page 1 measures ${widthMm} × ${heightMm} mm, but you selected ${size.label}. We can scale it, or you can fix the file.`,
-    );
+  let matchesSize: boolean | null = null;
+  if (size) {
+    const widthOk = Math.abs(widthMm - size.widthMm) <= SIZE_TOLERANCE_MM;
+    const heightOk = Math.abs(heightMm - size.heightMm) <= SIZE_TOLERANCE_MM;
+    const rotatedHeightOk =
+      Math.abs(heightMm - size.widthMm) <= SIZE_TOLERANCE_MM;
+    const rotatedWidthOk =
+      Math.abs(widthMm - size.heightMm) <= SIZE_TOLERANCE_MM;
+    matchesSize =
+      (widthOk && heightOk) || (rotatedWidthOk && rotatedHeightOk);
+    if (!matchesSize) {
+      warnings.push(
+        `Page 1 measures ${widthMm} × ${heightMm} mm, but you selected ${size.label}. We can scale it, or you can fix the file.`,
+      );
+    }
   }
 
   async function renderPage(pageNo: number): Promise<string> {
-    const target = await doc.getPage(Math.min(Math.max(pageNo, 1), doc.numPages));
+    const target = await doc.getPage(
+      Math.min(Math.max(pageNo, 1), doc.numPages),
+    );
     const v1 = target.getViewport({ scale: 1 });
     const renderViewport = target.getViewport({ scale: 200 / v1.width });
     const canvas = document.createElement("canvas");

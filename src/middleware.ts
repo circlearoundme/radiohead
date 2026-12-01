@@ -1,10 +1,10 @@
-import { type NextRequest } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseRouteClient } from "@/lib/supabase/route";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export async function middleware(request: NextRequest) {
   if (!isSupabaseConfigured()) {
-    return Response.redirect(new URL("/login", request.url));
+    return NextResponse.next();
   }
 
   const { supabase, response } = getSupabaseRouteClient(request);
