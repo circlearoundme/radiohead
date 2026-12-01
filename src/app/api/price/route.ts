@@ -20,7 +20,11 @@ const priceRequestSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const { allowed } = rateLimit(`price:${clientKeyFromRequest(req)}`, 30, 60_000);
+  const { allowed } = await rateLimit(
+    `price:${clientKeyFromRequest(req)}`,
+    30,
+    60_000,
+  );
   if (!allowed) {
     return NextResponse.json(
       { error: "Too many price requests. Try again shortly." },
