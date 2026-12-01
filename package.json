@@ -16,9 +16,11 @@
     "framer-motion": "^14.14.0",
     "lucide-react": "^1.85.0",
     "next": "16.4.6",
+    "pdfjs-dist": "^6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "tailwind-merge": "^3.7.2"
+    "tailwind-merge": "^3.7.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",

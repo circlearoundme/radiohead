@@ -84,6 +84,21 @@ snapshotted onto `order_items`.
 - Extraction seams: pricing engine (pure), file validation (worker),
   notifications (event consumers on `order_events`).
 
+## Order flow implementation
+
+- `/` — landing page; product cards link into the configurator.
+- `/order` — catalog index; `/order/[slug]` — configurator for a product.
+- The configurator is a client component; every price shown comes from the
+  shared pricing engine, and the server re-validates and re-prices the order
+  in `POST /api/orders` before accepting it. Client totals are never trusted.
+- PDF uploads are checked in the browser with PDF.js (worker served from
+  `/pdf.worker.min.mjs`): page count, page size vs. selected size (±3 mm,
+  rotation-aware), and a first-page thumbnail.
+- `POST /api/orders` validates with zod, re-prices server-side, and writes to
+  Supabase when `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are
+  set. Without them it accepts the order and returns `persisted: false`, so
+  the flow works locally with no infrastructure.
+
 ## Environment
 
 See `.env.example`. Required for local dev: Supabase URL + anon key,

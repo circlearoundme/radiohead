@@ -26,7 +26,7 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center rounded-full border text-xs font-medium",
                 done && "border-accent bg-accent text-white",
-                active && "border-accent bg-accent-soft text-accent animate-breathe",
+                active && "border-accent bg-accent-soft text-accent",
                 !done && !active && "border-border bg-card text-muted-foreground",
               )}
             >

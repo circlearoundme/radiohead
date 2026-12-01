@@ -1,14 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #faf9f7;
+  --background: #faf8f4;
   --foreground: #1c1917;
   --accent: #ff7a00;
   --accent-soft: #fff1e4;
-  --muted: #f1efec;
+  --muted: #f1efe9;
   --muted-foreground: #6b6560;
   --card: #ffffff;
-  --border: #e7e4df;
+  --border: #e7e3db;
 }
 
 @theme inline {
@@ -21,21 +21,13 @@
   --color-card: var(--card);
   --color-border: var(--border);
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-instrument-serif);
   --font-mono: var(--font-geist-mono);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-}
-
-@keyframes breathe {
-  0%, 100% { transform: scale(1); opacity: 0.6; }
-  50% { transform: scale(1.08); opacity: 1; }
-}
-
-.animate-breathe {
-  animation: breathe 4s ease-in-out infinite;
 }
 
 @keyframes fade-up {
