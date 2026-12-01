@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AccountLink } from "@/components/account-link";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const links = [
   { href: "/order", label: "Products" },
@@ -35,6 +36,7 @@ export function SiteHeader({ className }: { className?: string }) {
             ))}
           </div>
           <AccountLink />
+          <ThemeToggle />
           <Link
             href="/order"
             className="flex min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
