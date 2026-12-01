@@ -84,6 +84,24 @@ snapshotted onto `order_items`.
 - Extraction seams: pricing engine (pure), file validation (worker),
   notifications (event consumers on `order_events`).
 
+## Catalog source of truth
+
+The catalog lives in Supabase (`products`, `product_options`, `pricing_rules`).
+`0002_catalog_columns_and_seed.sql` extends the schema (tagline, quantities,
+file hint, turnaround, option labels, size dimensions as JSONB metadata) and
+seedably upserts the full product line, plus public-read RLS policies.
+
+`src/modules/catalog/repo.ts` is the single read path:
+
+- Server Components (`/`, `/order`, `/order/[slug]`) call `getProducts()` /
+  `getProductBySlug()` and render server-side, which keeps the catalog in the
+  HTML for crawlers and fast first paint.
+- DB rows map to the same `Product` type the configurator and pricing engine
+  already use (`mapCatalog`, covered by tests).
+- Without Supabase env vars (or on any read error) the module falls back to
+  the static catalog in `products.ts`, so local dev and CI need no
+  infrastructure.
+
 ## Order flow implementation
 
 - `/` — landing page; product cards link into the configurator.

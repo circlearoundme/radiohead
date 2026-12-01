@@ -1,12 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
-import { getProduct, products, fromPrice } from "@/modules/catalog/products";
+import { getProductBySlug } from "@/modules/catalog/repo";
+import { products as staticProducts, fromPrice } from "@/modules/catalog/products";
 import { Configurator } from "@/components/configurator";
 import { formatPrice } from "@/lib/utils";
 
+
 export function generateStaticParams() {
-  return products.map((p) => ({ slug: p.slug }));
+  return staticProducts.map((p) => ({ slug: p.slug }));
 }
 
 export default async function OrderProductPage({
@@ -15,7 +17,7 @@ export default async function OrderProductPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = getProduct(slug);
+  const product = await getProductBySlug(slug);
   if (!product) notFound();
 
   return (

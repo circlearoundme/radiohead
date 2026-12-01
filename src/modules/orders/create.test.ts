@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { createOrderSchema, quoteOrder } from "./create";
+import type { CreateOrderInput } from "./create";
 
-const baseOrder = {
+const baseOrder: CreateOrderInput = {
   slug: "flyers",
   size: "a5",
   options: { stock: "135g-silk", finish: "none" },
@@ -11,23 +12,23 @@ const baseOrder = {
 };
 
 describe("quoteOrder", () => {
-  it("prices a valid order", () => {
-    const { price, specs } = quoteOrder(baseOrder);
+  it("prices a valid order", async () => {
+    const { price, specs } = await quoteOrder(baseOrder);
     expect(price.quantity).toBe(250);
     expect(price.unitPriceCents).toBe(14);
     expect(price.totalCents).toBe(3500);
     expect(specs.file.pageCount).toBe(2);
   });
 
-  it("rejects unknown products", () => {
-    expect(() => quoteOrder({ ...baseOrder, slug: "nope" })).toThrow("Unknown product");
+  it("rejects unknown products", async () => {
+    await expect(quoteOrder({ ...baseOrder, slug: "nope" })).rejects.toThrow("Unknown product");
   });
 
-  it("rejects unknown sizes and options", () => {
-    expect(() => quoteOrder({ ...baseOrder, size: "a0" })).toThrow("Unknown size");
-    expect(() =>
+  it("rejects unknown sizes and options", async () => {
+    await expect(quoteOrder({ ...baseOrder, size: "a0" })).rejects.toThrow("Unknown size");
+    await expect(
       quoteOrder({ ...baseOrder, options: { stock: "gold", finish: "none" } }),
-    ).toThrow();
+    ).rejects.toThrow();
   });
 });
 

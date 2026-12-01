@@ -19,7 +19,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const { product, price, specs } = quoteOrder(parsed.data);
+    const { product, price, specs } = await quoteOrder(parsed.data);
     const id = randomUUID();
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;

@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
-import { products, fromPrice } from "@/modules/catalog/products";
+import { getProducts } from "@/modules/catalog/repo";
+import { fromPrice } from "@/modules/catalog/products";
 import { formatPrice } from "@/lib/utils";
+
 
 const statuses = [
   { name: "Received", text: "We confirm your order and file by email." },
@@ -48,7 +50,8 @@ function PaperStack() {
   );
 }
 
-export default function Home() {
+export default async function Home() {
+  const products = await getProducts();
   const [featured, ...rest] = products;
 
   return (
