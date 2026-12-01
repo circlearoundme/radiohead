@@ -198,6 +198,29 @@ server-verified price, links the `order_files` rows, appends the first
 `/account/orders/[id]`. The status flow starts at `awaiting_payment` and
 moves to `received` once payment completes.
 
+## Payment hold and proof approval
+
+Checkout uses `payment_intent_data.capture_method = "manual"`: the card is
+**authorized, not charged** at checkout.
+
+```
+awaiting_payment → paid_on_hold → proof_sent → proof_approved → prepress_check → printing → ready
+```
+
+- `checkout.session.completed` (webhook, idempotent: only transitions orders
+  still in `awaiting_payment`) sets `paid_on_hold`, records the PaymentIntent
+  on `payments` with status `authorized`, and logs the event id.
+- Staff send proofs via `POST /api/admin/orders/[id]/proof` (token-guarded
+  with `ADMIN_API_TOKEN`): links the proof file, sets `proof_sent` and
+  `proof_sent_at`, and can re-quote by updating `total_cents`.
+- The customer approves from `/account/orders/[id]` via the `approveProof`
+  server action, or `POST /api/cron/auto-approve` approves proofs older than
+  `AUTO_APPROVE_DAYS` (default 3 days).
+- Approval captures the PaymentIntent. If the job was re-quoted, the capture
+  uses the smaller current total (`captureAmountCents`); Stripe releases the
+  remainder automatically. Capture happens **before** the status update, so
+  a failed capture never marks an order approved (compensation-safe order).
+
 ## Order flow implementation
 
 - `/` — landing page; product cards link into the configurator.

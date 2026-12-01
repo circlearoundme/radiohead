@@ -1,0 +1,61 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import { Loader2 } from "lucide-react";
+import { startCheckout } from "@/modules/orders/checkout";
+import { approveProof } from "@/modules/orders/approve-proof";
+
+export function OrderActions({
+  orderId,
+  status,
+}: {
+  orderId: string;
+  status: string;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function run(fn: () => Promise<{ error?: string }>) {
+    setError(null);
+    startTransition(async () => {
+      const result = await fn();
+      if (result?.error) setError(result.error);
+    });
+  }
+
+  if (status !== "awaiting_payment" && status !== "proof_sent") {
+    return null;
+  }
+
+  return (
+    <div className="mt-8">
+      {status === "awaiting_payment" ? (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => startCheckout(orderId))}
+          className="border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
+        >
+          {pending ? "Starting checkout…" : "Pay now"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={() => run(() => approveProof(orderId))}
+          className="border border-transparent bg-accent px-6 py-3 font-semibold text-white transition-colors duration-300 hover:bg-foreground hover:text-background disabled:opacity-55"
+        >
+          {pending ? "Approving…" : "Approve proof"}
+        </button>
+      )}
+      {pending && (
+        <Loader2 className="ml-3 inline size-4 animate-spin text-accent" />
+      )}
+      {error && (
+        <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}

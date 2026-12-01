@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { OrderTimeline } from "@/components/order-timeline";
+import { OrderActions } from "@/components/order-actions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
@@ -92,10 +93,23 @@ async function OrderContent({ params }: { params: Promise<{ id: string }> }) {
 
       {(!order || order.status === "awaiting_payment") && (
         <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
-          Payment (Stripe checkout) completes the order. Until then the status
-          stays on awaiting payment.
+          Payment authorizes the amount on your card but holds the capture
+          until you approve the production proof. Approved jobs capture
+          immediately; re-quoted jobs capture the lower amount and the rest is
+          released automatically.
         </p>
       )}
+      {order?.status === "proof_sent" && (
+        <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
+          Review the proof above. Approve to capture the held payment and start
+          production. If you do not respond within a few days, the proof is
+          auto-approved.
+        </p>
+      )}
+      <OrderActions
+        orderId={id}
+        status={order?.status ?? "awaiting_payment"}
+      />
     </main>
   );
 }

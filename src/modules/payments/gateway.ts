@@ -26,6 +26,10 @@ export async function createCheckoutSession(
 
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
+    payment_intent_data: {
+      capture_method: "manual",
+      metadata: { orderId: req.orderId },
+    },
     line_items: [
       {
         quantity: req.price.quantity,
@@ -45,9 +49,7 @@ export async function createCheckoutSession(
               price_data: {
                 currency: req.currency.toLowerCase(),
                 unit_amount: req.price.totalCents - req.price.subtotalCents,
-                product_data: {
-                  name: "Express turnaround",
-                },
+                product_data: { name: "Express turnaround" },
               },
             },
           ]
@@ -59,4 +61,24 @@ export async function createCheckoutSession(
   });
 
   return session.url;
+}
+
+export async function capturePaymentIntent(
+  intentId: string,
+  amountCents?: number,
+): Promise<{ ok: boolean; error?: string }> {
+  const stripe = getStripe();
+  if (!stripe) return { ok: false, error: "Stripe is not configured." };
+  try {
+    await stripe.paymentIntents.capture(
+      intentId,
+      amountCents ? { amount_to_capture: amountCents } : {},
+    );
+    return { ok: true };
+  } catch (e) {
+    return {
+      ok: false,
+      error: e instanceof Error ? e.message : "Capture failed.",
+    };
+  }
 }
