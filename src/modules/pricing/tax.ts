@@ -11,11 +11,16 @@ export function vatFromGross(grossCents: number): { netCents: number; vatCents: 
   return { netCents: net, vatCents: grossCents - net };
 }
 
+function courierFeeCents(): number {
+  const raw = Number(process.env.NEXT_PUBLIC_DELIVERY_FEE_CENTS);
+  return Number.isFinite(raw) ? Math.max(0, Math.round(raw)) : 900;
+}
+
 export const DELIVERY = {
   pickup: { label: "Pickup", feeCents: 0 },
   courier: {
     label: "Courier delivery",
-    feeCents: Number(process.env.NEXT_PUBLIC_DELIVERY_FEE_CENTS) || 900,
+    feeCents: courierFeeCents(),
   },
 } as const;
 
