@@ -19,6 +19,8 @@ const placeOrderSchema = z.object({
     .nullable()
     .optional(),
   turnaround: z.enum(["standard", "express"]),
+  delivery: z.enum(["pickup", "courier"]).optional(),
+  vatId: z.string().min(3).max(20).optional(),
   sizeLabel: z.string().min(1).max(200),
   fileIds: z.array(z.string().uuid()).max(10),
   termsAccepted: z.literal(true),
@@ -40,6 +42,7 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
       options: parsed.data.options,
       customSize: parsed.data.customSize ?? null,
       turnaround: parsed.data.turnaround,
+      delivery: parsed.data.delivery,
     });
   } catch (e) {
     return {
@@ -51,6 +54,8 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
     size: parsed.data.sizeLabel,
     options: parsed.data.options,
     turnaround: parsed.data.turnaround,
+    delivery: parsed.data.delivery ?? "pickup",
+    ...(parsed.data.vatId ? { vatId: parsed.data.vatId } : {}),
   };
 
   let orderId: string;

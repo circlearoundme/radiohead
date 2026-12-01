@@ -1,6 +1,7 @@
 import type { Product } from "@/modules/catalog/products";
 import { getTier } from "./tiers";
 import { TURNAROUND_MULTIPLIER, type Turnaround } from "./engine";
+import { deliveryFeeCents, type DeliveryMethod } from "./tax";
 
 export type CustomSize = { widthMm: number; heightMm: number };
 
@@ -9,11 +10,13 @@ export type QuoteInput = {
   options: Record<string, string>;
   customSize?: CustomSize | null;
   turnaround?: Turnaround;
+  delivery?: DeliveryMethod;
 };
 
 export type Quote = {
   unitPriceCents: number;
   subtotalCents: number;
+  deliveryCents: number;
   totalCents: number;
   sizeMultiplier: number;
   turnaroundMultiplier: number;
@@ -68,11 +71,14 @@ export function quoteProduct(product: Product, input: QuoteInput): Quote {
   const turnaround = input.turnaround ?? "standard";
   const turnaroundMultiplier = TURNAROUND_MULTIPLIER[turnaround];
   const subtotalCents = unitPriceCents * input.quantity;
-  const totalCents = Math.round(subtotalCents * turnaroundMultiplier);
+  const deliveryCents = deliveryFeeCents(input.delivery);
+  const totalCents =
+    Math.round(subtotalCents * turnaroundMultiplier) + deliveryCents;
 
   return {
     unitPriceCents,
     subtotalCents,
+    deliveryCents,
     totalCents,
     sizeMultiplier: multiplier,
     turnaroundMultiplier,

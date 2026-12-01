@@ -16,6 +16,7 @@ const priceRequestSchema = z.object({
     .nullable()
     .optional(),
   turnaround: z.enum(["standard", "express"]).optional(),
+  delivery: z.enum(["pickup", "courier"]).optional(),
 });
 
 export async function POST(req: Request) {
@@ -53,8 +54,14 @@ export async function POST(req: Request) {
       options: parsed.data.options,
       customSize: parsed.data.customSize ?? null,
       turnaround: parsed.data.turnaround,
+      delivery: parsed.data.delivery,
     });
+    const { vatRate, vatFromGross } = await import("@/modules/pricing/tax");
+    const vat = vatFromGross(quote.totalCents);
     return NextResponse.json({
+      vatRate: vatRate(),
+      netCents: vat.netCents,
+      vatCents: vat.vatCents,
       product_id: product.slug,
       qty: parsed.data.qty,
       ...quote,

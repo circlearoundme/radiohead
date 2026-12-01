@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, FileUp, Loader2, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
 import type { Turnaround } from "@/modules/pricing/engine";
+import { DELIVERY, vatRate, type DeliveryMethod } from "@/modules/pricing/tax";
 import { openPdf, type OpenedPdf } from "@/modules/files/pdf";
 import { placeOrder } from "@/modules/orders/place-order";
 import { fileMatchesMagicBytes } from "@/modules/files/magic";
@@ -28,13 +29,19 @@ type OrderState = {
   options: OptionState;
   quantity: number;
   turnaround: Turnaround;
+  delivery: DeliveryMethod;
+  vatId: string;
 };
 
 type Estimate = {
   unitPriceCents: number;
   subtotalCents: number;
+  deliveryCents: number;
   totalCents: number;
   sizeMultiplier: number;
+  netCents?: number;
+  vatCents?: number;
+  vatRate?: number;
 };
 
 type UploadedFile = {
@@ -94,6 +101,8 @@ export function OrderPage({ product }: { product: Product }) {
     options: {},
     quantity: product.defaultQuantity,
     turnaround: "standard",
+    delivery: "pickup",
+    vatId: "",
   });
 
   const [estimate, setEstimate] = useState<Estimate | null>(null);
@@ -161,6 +170,7 @@ export function OrderPage({ product }: { product: Product }) {
             options: order.options,
             customSize: order.size === "custom" ? customSize : null,
             turnaround: order.turnaround,
+            delivery: order.delivery,
           }),
           signal: controller.signal,
         });
@@ -201,6 +211,8 @@ export function OrderPage({ product }: { product: Product }) {
         options: order.options,
         customSize: order.size === "custom" ? customSize : null,
         turnaround: order.turnaround,
+        delivery: order.delivery,
+        vatId: order.vatId || undefined,
         sizeLabel: selectedSizeLabel,
         fileIds: [uploaded.recordId],
         termsAccepted: true,
@@ -526,6 +538,30 @@ export function OrderPage({ product }: { product: Product }) {
 
         <fieldset>
           <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+            Delivery
+          </legend>
+          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Delivery">
+            {(Object.keys(DELIVERY) as DeliveryMethod[]).map((d) => (
+              <RadioChip
+                key={d}
+                name="delivery"
+                value={d}
+                checked={order.delivery === d}
+                onChange={() => setOrder((o) => ({ ...o, delivery: d }))}
+              >
+                {DELIVERY[d].label}
+                <span className="ml-2 text-xs text-muted-foreground">
+                  {DELIVERY[d].feeCents === 0
+                    ? "free"
+                    : `+ ${formatPrice(DELIVERY[d].feeCents)}`}
+                </span>
+              </RadioChip>
+            ))}
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
             Artwork
           </legend>
           {missingOptions.length > 0 ? (
@@ -752,6 +788,46 @@ export function OrderPage({ product }: { product: Product }) {
                 </dd>
               </div>
             </dl>
+
+            {shownEstimate && (
+              <dl className="mt-4 space-y-1 border-t border-border pt-4 text-xs text-muted-foreground">
+                <div className="flex justify-between">
+                  <dt>Delivery</dt>
+                  <dd>
+                    {order.delivery === "courier"
+                      ? `Courier + ${formatPrice(shownEstimate.deliveryCents)}`
+                      : "Pickup · free"}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt>Net (excl. VAT)</dt>
+                  <dd>
+                    {formatPrice(shownEstimate.netCents ?? shownEstimate.totalCents)}
+                  </dd>
+                </div>
+                <div className="flex justify-between">
+                  <dt>
+                    VAT ({shownEstimate.vatRate ?? vatRate()}%)
+                  </dt>
+                  <dd>{formatPrice(shownEstimate.vatCents ?? 0)}</dd>
+                </div>
+              </dl>
+            )}
+
+            <label className="mt-4 block">
+              <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                VAT ID (optional, for business invoices)
+              </span>
+              <input
+                type="text"
+                value={order.vatId}
+                onChange={(e) =>
+                  setOrder((o) => ({ ...o, vatId: e.target.value }))
+                }
+                placeholder="e.g. ATU12345678"
+                className="mt-2 w-full border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
+              />
+            </label>
 
             <label className="mt-6 flex items-start gap-3 text-sm">
               <input
