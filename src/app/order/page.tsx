@@ -28,7 +28,7 @@ export default async function OrderIndexPage() {
               <Reveal key={p.slug} delay={0.05 * i}>
                 <Link
                   href={`/products/${p.slug}/order`}
-                  className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5"
+                  className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1.5"
                 >
                   <span
                     className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"

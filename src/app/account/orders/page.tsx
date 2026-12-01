@@ -58,7 +58,7 @@ async function OrdersList() {
               <Link
                 key={o.id}
                 href={`/account/orders/${o.id}`}
-                className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-border p-5 transition-all duration-300 last:border-b-0 hover:bg-accent-soft/40 sm:grid-cols-[1fr_12rem_8rem_8rem]"
+                className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-border p-5 transition-[background-color] duration-300 last:border-b-0 hover:bg-accent-soft/40 sm:grid-cols-[1fr_12rem_8rem_8rem]"
               >
                 <span className="font-mono text-sm">{o.id.slice(0, 8)}</span>
                 <span className="hidden text-sm text-muted-foreground sm:block">

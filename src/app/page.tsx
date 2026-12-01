@@ -94,7 +94,7 @@ function ProductCard({
   return (
     <Link
       href={`/products/${slug}/order`}
-      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5"
+      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1.5"
       style={{ borderColor: undefined }}
     >
       <span
@@ -133,7 +133,7 @@ function ProductCard({
         per piece
       </p>
       <span
-        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100"
+        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-[transform,opacity] duration-300 group-hover:translate-x-1 group-hover:opacity-100"
         style={{ color: family.fg }}
       >
         Configure
@@ -220,7 +220,7 @@ export default async function Home() {
               >
                 <Link
                   href="/order"
-                  className="group inline-flex items-center gap-2 border border-transparent bg-foreground px-7 py-3.5 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+                  className="group inline-flex items-center gap-2 border border-transparent bg-accent px-7 py-3.5 font-semibold text-white transition-colors duration-300 hover:border-foreground hover:bg-foreground"
                 >
                   Configure a print job
                   <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
@@ -314,7 +314,7 @@ export default async function Home() {
                 {statuses.map((s, i) => (
                   <Reveal key={s.name} delay={i * 0.06}>
                     <li
-                      className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-all duration-300 hover:pl-3 last:border-b"
+                      className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-[padding,background-color] duration-300 hover:pl-3 last:border-b"
                     >
                       <span className="font-mono text-sm text-accent">
                         {String(i + 1).padStart(2, "0")}

@@ -147,13 +147,15 @@ export function AdminOrderControls({
         <div className="border-t border-border pt-4">
           {cancelOpen ? (
             <div className="space-y-2">
-              <input
-                type="text"
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-                placeholder="Why is this order canceled?"
-                className="w-full max-w-md border border-border bg-surface px-3 py-2 focus-visible:border-accent focus-visible:outline-none"
-              />
+              <label className="block text-xs text-muted-foreground">
+                Why is this order canceled?
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                  className="mt-1 w-full max-w-md border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none"
+                />
+              </label>
               <div className="flex gap-2">
                 <button
                   type="button"
