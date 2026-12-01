@@ -1,7 +1,10 @@
 import Link from "next/link";
+import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
+import { Reveal } from "@/components/reveal";
 import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
+import { familyColor } from "@/modules/catalog/family";
 import { formatPrice, cn } from "@/lib/utils";
 
 const statuses = [
@@ -45,6 +48,85 @@ function AccentHeading({
       {children}
       <span className="text-accent">.</span>
     </h2>
+  );
+}
+
+function Ticker({ items }: { items: string[] }) {
+  const group = [...items, ...items];
+  return (
+    <div className="ticker overflow-hidden border-b border-border py-4">
+      <div className="ticker-track">
+        {group.map((item, i) => (
+          <span
+            key={`${item}-${i}`}
+            className="flex items-center gap-8 whitespace-nowrap pr-8 font-display text-xl font-bold uppercase tracking-[0.02em]"
+          >
+            {item}
+            <span className="text-sm text-accent">✳</span>
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function ProductCard({
+  slug,
+  name,
+  tagline,
+  price,
+  featured,
+  index,
+}: {
+  slug: string;
+  name: string;
+  tagline: string;
+  price: number;
+  featured?: boolean;
+  index: number;
+}) {
+  const family = familyColor(slug);
+  return (
+    <Link
+      href={`/products/${slug}/order`}
+      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5"
+      style={{ borderColor: undefined }}
+    >
+      <span
+        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+        style={{ background: family.fg }}
+      />
+      <span
+        className="font-mono text-xs uppercase tracking-[0.14em]"
+        style={{ color: family.fg }}
+      >
+        /{String(index + 1).padStart(2, "0")}
+      </span>
+      <h3
+        className={cn(
+          "mt-1 font-display font-bold tracking-tight transition-colors duration-300",
+          featured ? "text-3xl" : "text-2xl",
+        )}
+        style={{ transition: "color 0.3s" }}
+      >
+        {name}
+      </h3>
+      <p className="mt-2 text-muted-foreground">{tagline}</p>
+      <p className="mt-auto pt-6 text-sm text-muted-foreground">
+        from{" "}
+        <span className="font-semibold text-foreground">
+          {formatPrice(price)}
+        </span>{" "}
+        per piece
+      </p>
+      <span
+        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-all duration-300 group-hover:translate-x-1 group-hover:opacity-100"
+        style={{ color: family.fg }}
+      >
+        Configure
+        <ArrowRight className="size-4" />
+      </span>
+    </Link>
   );
 }
 
@@ -123,9 +205,10 @@ export default async function Home() {
               >
                 <Link
                   href="/order"
-                  className="border border-transparent bg-foreground px-7 py-3.5 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+                  className="group inline-flex items-center gap-2 border border-transparent bg-foreground px-7 py-3.5 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
                 >
                   Configure a print job
+                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
                 </Link>
                 <Link
                   href="/orders/demo"
@@ -139,53 +222,43 @@ export default async function Home() {
           </div>
         </section>
 
+        <Ticker items={products.map((p) => p.name)} />
+
         <section className="border-b border-border py-24">
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
+            <Reveal>
+              <div>
+                <span className="font-mono text-sm text-accent">/01</span>
+                <Kicker>Products</Kicker>
+              </div>
+            </Reveal>
             <div>
-              <span className="font-mono text-sm text-accent">/01</span>
-              <Kicker>Products</Kicker>
-            </div>
-            <div>
-              <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
-                What are you printing?
-              </AccentHeading>
+              <Reveal>
+                <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
+                  What are you printing?
+                </AccentHeading>
+              </Reveal>
               <div className="mt-12 grid gap-4 sm:grid-cols-2">
-                <Link
-                  href={`/products/${featured.slug}/order`}
-                  className="animate-fade-up group flex flex-col rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5 hover:border-foreground"
-                >
-                  <span className="font-mono text-xs text-accent">/01</span>
-                  <h3 className="mt-1 font-display text-3xl font-bold tracking-tight group-hover:text-accent">
-                    {featured.name}
-                  </h3>
-                  <p className="mt-2 text-muted-foreground">{featured.tagline}</p>
-                  <p className="mt-auto pt-6 text-sm text-muted-foreground">
-                    from{" "}
-                    <span className="font-semibold text-foreground">
-                      {formatPrice(fromPrice(featured))}
-                    </span>{" "}
-                    per piece
-                  </p>
-                </Link>
+                <Reveal delay={0.05}>
+                  <ProductCard
+                    slug={featured.slug}
+                    name={featured.name}
+                    tagline={featured.tagline}
+                    price={fromPrice(featured)}
+                    featured
+                    index={0}
+                  />
+                </Reveal>
                 {rest.map((p, i) => (
-                  <Link
-                    key={p.slug}
-                    href={`/products/${p.slug}/order`}
-                    className="animate-fade-up group flex flex-col rounded-card border border-border bg-surface p-8 transition-all duration-300 hover:-translate-y-1.5 hover:border-foreground"
-                    style={{ animationDelay: `${0.05 * (i + 1)}s` }}
-                  >
-                    <h3 className="font-display text-2xl font-bold tracking-tight group-hover:text-accent">
-                      {p.name}
-                    </h3>
-                    <p className="mt-1 text-sm text-muted-foreground">{p.tagline}</p>
-                    <p className="mt-auto pt-4 text-sm text-muted-foreground">
-                      from{" "}
-                      <span className="font-semibold text-foreground">
-                        {formatPrice(fromPrice(p))}
-                      </span>{" "}
-                      per piece
-                    </p>
-                  </Link>
+                  <Reveal key={p.slug} delay={0.05 * (i + 1)}>
+                    <ProductCard
+                      slug={p.slug}
+                      name={p.name}
+                      tagline={p.tagline}
+                      price={fromPrice(p)}
+                      index={i + 1}
+                    />
+                  </Reveal>
                 ))}
               </div>
             </div>
@@ -194,31 +267,35 @@ export default async function Home() {
 
         <section className="border-b border-border py-24">
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
+            <Reveal>
+              <div>
+                <span className="font-mono text-sm text-accent">/02</span>
+                <Kicker>Process</Kicker>
+              </div>
+            </Reveal>
             <div>
-              <span className="font-mono text-sm text-accent">/02</span>
-              <Kicker>Process</Kicker>
-            </div>
-            <div>
-              <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
-                What happens after you order
-              </AccentHeading>
+              <Reveal>
+                <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
+                  What happens after you order
+                </AccentHeading>
+              </Reveal>
               <ol className="mt-12">
                 {statuses.map((s, i) => (
-                  <li
-                    key={s.name}
-                    className="animate-fade-up grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-all duration-300 hover:pl-3 last:border-b"
-                    style={{ animationDelay: `${i * 0.08}s` }}
-                  >
-                    <span className="font-mono text-sm text-accent">
-                      {String(i + 1).padStart(2, "0")}
-                    </span>
-                    <div>
-                      <h3 className="font-display text-xl font-bold tracking-tight">
-                        {s.name}
-                      </h3>
-                      <p className="mt-1 text-muted-foreground">{s.text}</p>
-                    </div>
-                  </li>
+                  <Reveal key={s.name} delay={i * 0.06}>
+                    <li
+                      className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-all duration-300 hover:pl-3 last:border-b"
+                    >
+                      <span className="font-mono text-sm text-accent">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <div>
+                        <h3 className="font-display text-xl font-bold tracking-tight">
+                          {s.name}
+                        </h3>
+                        <p className="mt-1 text-muted-foreground">{s.text}</p>
+                      </div>
+                    </li>
+                  </Reveal>
                 ))}
               </ol>
             </div>
@@ -227,22 +304,24 @@ export default async function Home() {
       </main>
 
       <footer className="-mx-2 rounded-card bg-foreground px-8 py-20 text-background sm:px-12 sm:py-24">
-        <div className="mx-auto max-w-[1120px]">
-          <Kicker dark>Contact</Kicker>
-          <h2 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[1.02] tracking-[-0.04em]">
-            Have something to print<span className="text-accent">?</span>
-          </h2>
-          <p className="mt-6 max-w-[52ch] text-[1.05rem] text-[#b7b2a6]">
-            Tell us what you need made. We quote, we check, we print, we
-            deliver.
-          </p>
-          <a
-            href="mailto:hello@printhub.example"
-            className="mt-8 inline-block border-b-2 border-transparent font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent transition-colors duration-300 hover:border-accent hover:text-white"
-          >
-            hello@printhub.example
-          </a>
-        </div>
+        <Reveal>
+          <div>
+            <Kicker dark>Contact</Kicker>
+            <h2 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[1.02] tracking-[-0.04em]">
+              Have something to print<span className="text-accent">?</span>
+            </h2>
+            <p className="mt-6 max-w-[52ch] text-[1.05rem] text-[#b7b2a6]">
+              Tell us what you need made. We quote, we check, we print, we
+              deliver.
+            </p>
+            <a
+              href="mailto:hello@printhub.example"
+              className="mt-8 inline-block border-b-2 border-transparent font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent transition-colors duration-300 hover:border-accent hover:text-white"
+            >
+              hello@printhub.example
+            </a>
+          </div>
+        </Reveal>
       </footer>
     </div>
   );

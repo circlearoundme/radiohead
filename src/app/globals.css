@@ -10,6 +10,14 @@
   --border: #e7e3d9;
   --accent: #ff6a00;
   --accent-soft: #ffede0;
+  --success: #0f7a4d;
+  --success-soft: #e3f2ea;
+  --info: #1d5fbf;
+  --info-soft: #e3edfb;
+  --warning: #a16207;
+  --warning-soft: #fdf0d4;
+  --violet: #6d28d9;
+  --violet-soft: #efe7fc;
   --radius: 16px;
 }
 
@@ -19,6 +27,14 @@
   --color-surface: var(--surface);
   --color-accent: var(--accent);
   --color-accent-soft: var(--accent-soft);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-violet: var(--violet);
+  --color-violet-soft: var(--violet-soft);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-card: var(--card);
@@ -46,13 +62,16 @@ body {
   outline-offset: 3px;
 }
 
-@keyframes fade-up {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
+button:not(:disabled),
+[role="button"]:not(:disabled),
+summary,
+label:has(input[type="checkbox"]),
+label:has(input[type="radio"]) {
+  cursor: pointer;
 }
 
-.animate-fade-up {
-  animation: fade-up 0.6s ease-out both;
+button:disabled {
+  cursor: not-allowed;
 }
 
 .hero-grid {
@@ -63,4 +82,42 @@ body {
   -webkit-mask-image: radial-gradient(ellipse 90% 85% at 50% 18%, #000 25%, transparent 78%);
   mask-image: radial-gradient(ellipse 90% 85% at 50% 18%, #000 25%, transparent 78%);
   opacity: 0.55;
+}
+
+.ticker-track {
+  display: flex;
+  width: max-content;
+  animation: marquee 28s linear infinite;
+}
+
+.ticker:hover .ticker-track {
+  animation-play-state: paused;
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: fade-up 0.6s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-up,
+  .ticker-track {
+    animation: none;
+  }
 }
