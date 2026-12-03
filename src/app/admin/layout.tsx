@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { isSignedInAdmin } from "@/modules/auth/admin";
@@ -18,6 +19,21 @@ export default async function AdminLayout({
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
       <SiteHeader dict={dict.header} locale={locale} />
+      <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-b border-border font-mono text-xs uppercase tracking-[0.12em]">
+        {[
+          ["/admin", "Orders"],
+          ["/admin/products", "Products"],
+          ["/admin/users", "Users"],
+        ].map(([href, label]) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-11 items-center border-b-2 border-transparent pb-1 transition-colors hover:border-accent hover:text-accent"
+          >
+            {label}
+          </Link>
+        ))}
+      </nav>
       {children}
     </div>
   );

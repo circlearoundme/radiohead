@@ -1,6 +1,8 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
-export async function isSignedInAdmin(): Promise<boolean> {
+export async function isSignedInAdmin(): Promise<boolean>;
+export async function isSignedInAdmin(withUser: true): Promise<{ id: string } | null>;
+export async function isSignedInAdmin(withUser?: true): Promise<boolean | { id: string } | null> {
   const supabase = await getSupabaseServerClient();
   if (!supabase) return false;
 
@@ -15,5 +17,6 @@ export async function isSignedInAdmin(): Promise<boolean> {
     .eq("id", user.id)
     .maybeSingle<{ role: string }>();
 
-  return profile?.role === "admin" || profile?.role === "staff";
+  const ok = profile?.role === "admin" || profile?.role === "staff";
+  return withUser ? (ok ? { id: user.id } : null) : ok;
 }
