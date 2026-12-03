@@ -34,7 +34,7 @@ export function AccountLink() {
   return (
     <Link
       href={signedIn ? "/account" : "/login"}
-      className="hidden min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground sm:flex"
+      className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
     >
       {label}
     </Link>

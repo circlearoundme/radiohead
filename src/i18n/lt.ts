@@ -9,6 +9,7 @@ export const lt: Dict = {
     account: "Paskyra",
     myOrders: "Mano užsakymai",
     signIn: "Prisijungti",
+    menu: "Meniu",
   },
   landing: {
     kicker: "Spaudos darbų inkubatorius",

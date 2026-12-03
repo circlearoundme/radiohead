@@ -7,6 +7,7 @@ export const en = {
     account: "Account",
     myOrders: "My orders",
     signIn: "Sign in",
+    menu: "Menu",
   },
   landing: {
     kicker: "Incubator for print jobs",
