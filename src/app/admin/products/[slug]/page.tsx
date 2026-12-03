@@ -7,6 +7,19 @@ import {
   ProductCoreForm,
   TierRow,
 } from "@/components/admin-forms";
+import { HelpMark } from "@/components/help-mark";
+import {
+  CUSTOM_SIZE_MAX_MM,
+  SIZE_TIERS_MM2,
+} from "@/modules/pricing/quote";
+
+const EXAMPLE_DIMS: { maxAreaMm2: number; example: string }[] = [
+  { maxAreaMm2: 10_000, example: "up to 100 × 100 mm" },
+  { maxAreaMm2: 62_500, example: "up to 250 × 250 mm" },
+  { maxAreaMm2: 250_000, example: "up to 500 × 500 mm" },
+  { maxAreaMm2: 1_000_000, example: "up to 1 × 1 m" },
+  { maxAreaMm2: 6_000_000, example: "up to 3 × 2 m" },
+];
 
 export const metadata = { title: "Product — PrintHub admin" };
 
@@ -88,7 +101,10 @@ export default async function AdminProductDetailPage({
       </section>
 
       <section className="mt-6 rounded-card border border-border bg-surface p-6">
-        <h2 className="font-display text-xl font-bold">Size surcharges</h2>
+        <h2 className="font-display text-xl font-bold">
+          Size surcharges{" "}
+          <HelpMark text="Per-piece cents added on top of the tier unit price when the customer picks that preset size. Example: tier 0.10 €/pc + A4 surcharge 0.10 € = 0.20 €/pc. Only applies to preset sizes — custom sizes use the area multiplier below." />
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Added to the tier unit price, per piece, in cents.
         </p>
@@ -105,6 +121,51 @@ export default async function AdminProductDetailPage({
           ))}
         </div>
         <AddOptionForm slug={product.slug} name="size" groupLabel="Size" />
+      </section>
+
+      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+        <h2 className="font-display text-xl font-bold">
+          Custom size pricing{" "}
+          <HelpMark text="When a customer picks the Custom size and types width × height, the area (width × height, mm²) falls into one of these brackets. The tier unit price is multiplied by the bracket's multiplier. Preset sizes are not affected — they use the surcharges above." />
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Applies only to the <em>Custom</em> size in the configurator. The
+          customer's width × height (in mm) gives an area in mm²; the bracket
+          it falls into multiplies the tier unit price.
+        </p>
+        <table className="mt-4 w-full max-w-lg text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
+              <th className="py-1.5 font-normal">Area</th>
+              <th className="py-1.5 font-normal">Example</th>
+              <th className="py-1.5 font-normal">Unit price ×</th>
+            </tr>
+          </thead>
+          <tbody>
+            {SIZE_TIERS_MM2.map((t, i) => (
+              <tr key={t.maxAreaMm2} className="border-b border-border last:border-b-0">
+                <td className="py-1.5 font-mono text-xs">
+                  ≤ {(t.maxAreaMm2 / 1_000_000).toLocaleString()} m²
+                </td>
+                <td className="py-1.5 text-muted-foreground">
+                  {EXAMPLE_DIMS[i]?.example ?? "—"}
+                </td>
+                <td className="py-1.5 font-mono text-sm">{t.multiplier}×</td>
+              </tr>
+            ))}
+            <tr className="border-t border-border">
+              <td className="py-1.5 font-mono text-xs">larger</td>
+              <td className="py-1.5 text-muted-foreground">beyond 6 m²</td>
+              <td className="py-1.5 font-mono text-sm">5×</td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-3 text-xs text-muted-foreground">
+          Each side is limited to 1–{CUSTOM_SIZE_MAX_MM.toLocaleString()} mm in
+          the configurator. Example: 250 × 250 mm = 62,500 mm² → 1.5× — so a
+          0.10 €/pc tier becomes 0.15 €/pc. This ladder is shared by all
+          products today.
+        </p>
       </section>
 
       {groupNames.map((name) => {
@@ -147,7 +208,10 @@ export default async function AdminProductDetailPage({
       </section>
 
       <section className="mt-6 rounded-card border border-border bg-surface p-6">
-        <h2 className="font-display text-xl font-bold">Tier prices</h2>
+        <h2 className="font-display text-xl font-bold">
+          Tier prices{" "}
+          <HelpMark text="Unit price per piece for quantities in the tier's range. The live configurator picks the tier whose range contains the entered quantity. Option and size surcharges are added on top; custom sizes multiply this price." />
+        </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Unit price in cents for each quantity tier.
         </p>
