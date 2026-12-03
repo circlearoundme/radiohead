@@ -10,6 +10,7 @@ export const lt: Dict = {
     myOrders: "Mano užsakymai",
     signIn: "Prisijungti",
     menu: "Meniu",
+    admin: "Administravimas",
   },
   landing: {
     kicker: "Spaudos darbų inkubatorius",
