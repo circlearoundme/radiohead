@@ -334,17 +334,21 @@ export default async function Home() {
               <ol className="mt-12">
                 {dict.landing.process.map((s, i) => (
                   <Reveal key={s.name} delay={i * 0.06}>
-                    <li
-                      className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-[padding,background-color] duration-500 ease-out hover:pl-3 last:border-b"
-                    >
-                      <span className="font-mono text-sm text-accent-ink">
+                    <li className="group relative grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-[padding,background-color] duration-500 ease-out hover:pl-3 last:border-b">
+                      <span
+                        aria-hidden
+                        className="absolute inset-y-0 left-0 w-[3px] origin-top scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100"
+                      />
+                      <span className="font-mono text-sm text-accent-ink transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div>
-                        <h3 className="font-display text-xl font-bold tracking-tight">
+                        <h3 className="font-display text-xl font-bold tracking-tight transition-colors duration-300 group-hover:text-accent-ink">
                           {s.name}
                         </h3>
-                        <p className="mt-1 text-muted-foreground">{s.text}</p>
+                        <p className="mt-1 text-muted-foreground transition-colors duration-300 group-hover:text-foreground">
+                          {s.text}
+                        </p>
                       </div>
                     </li>
                   </Reveal>
