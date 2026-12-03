@@ -152,6 +152,7 @@ export const en = {
     createOne: "Create one",
     alreadyRegistered: "Already registered?",
     signInLink: "Sign in",
+    signOut: "Sign out",
   },
   orders: {
     demoId: "Order PH-2024-0001",

@@ -154,6 +154,7 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
     createOne: "Sukurti",
     alreadyRegistered: "Jau prisiregistravę?",
     signInLink: "Prisijungti",
+    signOut: "Atsijungti",
   },
   orders: {
     demoId: "Užsakymas PH-2024-0001",

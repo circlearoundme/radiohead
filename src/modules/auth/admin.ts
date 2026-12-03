@@ -1,5 +1,44 @@
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
+export type AdminCheck =
+  | { ok: true; id: string }
+  | { ok: false; reason: "nosession" | "norole" };
+
+export async function isSignedInAdminDetailed(): Promise<AdminCheck> {
+  const supabase = await getSupabaseServerClient();
+  if (!supabase) return { ok: false, reason: "nosession" };
+
+  // getUser() verifies with the auth server; in a Server Component render an
+  // expired access token can fail verification even though the middleware
+  // holds a valid refresh token. Fall back to getSession() - harmless, because
+  // the profile read below is protected by RLS (auth.uid()), so a stale or
+  // forged token yields no profile row and fails closed.
+  let userId: string | null = null;
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (user) {
+    userId = user.id;
+  } else {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    userId = session?.user?.id ?? null;
+  }
+  if (!userId) return { ok: false, reason: "nosession" };
+
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", userId)
+    .maybeSingle<{ role: string }>();
+
+  if (profile?.role === "admin" || profile?.role === "staff") {
+    return { ok: true, id: userId };
+  }
+  return { ok: false, reason: "norole" };
+}
+
 export async function isSignedInAdmin(): Promise<boolean>;
 export async function isSignedInAdmin(withUser: true): Promise<{ id: string } | null>;
 export async function isSignedInAdmin(withUser?: true): Promise<boolean | { id: string } | null> {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
-import { isSignedInAdmin } from "@/modules/auth/admin";
+import { isSignedInAdminDetailed } from "@/modules/auth/admin";
 import { getServerDict } from "@/i18n/server";
 
 
@@ -12,8 +12,9 @@ export default async function AdminLayout({
   children: React.ReactNode;
 }) {
   const { locale, dict } = await getServerDict();
-  if (!(await isSignedInAdmin())) {
-    redirect("/login?next=/admin");
+  const adminState = await isSignedInAdminDetailed();
+  if (!adminState.ok) {
+    redirect(`/login?next=/admin&reason=${adminState.reason}`);
   }
 
   return (

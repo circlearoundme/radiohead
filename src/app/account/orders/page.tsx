@@ -6,6 +6,7 @@ import { formatPrice } from "@/lib/utils";
 import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrdersList } from "@/components/local-orders";
+import { LogoutButton } from "@/components/logout-button";
 import type { Dict } from "@/i18n/en";
 
 
@@ -46,6 +47,9 @@ async function OrdersList({ dict }: { dict: Dict }) {
       <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
         {dict.orders.yourOrders}
       </h1>
+      <div className="mt-4">
+        <LogoutButton />
+      </div>
 
       <div className="mt-10">
         {orders && orders.length > 0 ? (
