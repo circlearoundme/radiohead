@@ -43,7 +43,7 @@ export default async function AdminProductsPage() {
             {(products ?? []).map((p) => (
               <tr key={p.slug} className="border-b border-border last:border-b-0">
                 <td className="p-4">
-                  <Link href={`/admin/products/${p.slug}`} className="font-medium text-accent">
+                  <Link href={`/admin/products/${p.slug}`} className="font-medium text-accent-ink">
                     {p.name}
                   </Link>
                   <span className="ml-2 font-mono text-xs text-muted-foreground">{p.slug}</span>

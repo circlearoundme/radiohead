@@ -12,11 +12,11 @@ const input =
   "w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
 const label = "font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground";
 const saveBtn =
-  "mt-4 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-50";
+  "mt-4 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-50";
 
 function Error({ msg }: { msg: string | null }) {
   if (!msg) return null;
-  return <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-800">{msg}</p>;
+  return <p className="mt-3 border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">{msg}</p>;
 }
 
 export function ProductCoreForm({
@@ -153,7 +153,7 @@ export function OptionRow({
         >
           Save
         </button>
-        {error && <span className="text-xs text-red-700">{error}</span>}
+        {error && <span className="text-xs text-danger">{error}</span>}
       </span>
     </div>
   );
@@ -200,7 +200,7 @@ export function TierRow({
         >
           Save
         </button>
-        {error && <span className="text-xs text-red-700">{error}</span>}
+        {error && <span className="text-xs text-danger">{error}</span>}
       </span>
     </div>
   );
@@ -245,7 +245,7 @@ export function RoleForm({
       >
         Save
       </button>
-      {error && <span className="text-xs text-red-700">{error}</span>}
+      {error && <span className="text-xs text-danger">{error}</span>}
     </span>
   );
 }

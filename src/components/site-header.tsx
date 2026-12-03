@@ -27,7 +27,7 @@ export function SiteHeader({
           href="/"
           className="flex min-h-11 items-center font-display text-lg font-bold tracking-tight"
         >
-          Print<span className="text-accent">Hub</span>
+          Print<span className="text-accent-ink">Hub</span>
         </Link>
         <nav className="flex items-center gap-5 lg:gap-7">
           <div className="hidden items-center gap-7 sm:flex">
@@ -49,7 +49,7 @@ export function SiteHeader({
           <LanguageSwitcher locale={locale} />
           <Link
             href="/order"
-            className="flex min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+            className="flex min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
           >
             {dict.startAnOrder}
           </Link>

@@ -54,14 +54,14 @@ export function CookieConsent() {
         >
           <p className="text-sm leading-relaxed text-muted-foreground">
             {dict.content.consent.text}{" "}
-            <Link href="/legal/privacy" className="text-accent underline">
+            <Link href="/legal/privacy" className="text-accent-ink underline">
               {dict.content.consent.link}
             </Link>
           </p>
           <button
             type="button"
             onClick={accept}
-            className="mt-3 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+            className="mt-3 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
           >
             {dict.content.consent.accept}
           </button>

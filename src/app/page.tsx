@@ -53,7 +53,7 @@ function AccentHeading({
   return (
     <h2 className={className}>
       {children}
-      <span className="text-accent">.</span>
+      <span className="text-accent-ink">.</span>
     </h2>
   );
 }
@@ -69,7 +69,7 @@ function Ticker({ items }: { items: string[] }) {
             className="flex items-center gap-8 whitespace-nowrap pr-8 font-display text-xl font-bold uppercase tracking-[0.02em]"
           >
             {item}
-            <span className="text-sm text-accent">✳</span>
+            <span className="text-sm text-accent-ink">✳</span>
           </span>
         ))}
       </div>
@@ -191,7 +191,7 @@ function PaperStack({ dict }: { dict: Dict }) {
           <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
             {dict.landing.paperCardTotal}
           </span>
-          <span className="font-display text-xl font-bold text-accent">
+          <span className="font-display text-xl font-bold text-accent-ink">
             {quote ? formatPrice(quote.totalCents) : "€25.00"}
           </span>
         </div>
@@ -221,7 +221,7 @@ export default async function Home() {
                 className="animate-fade-up mt-6 font-display text-[clamp(2.9rem,7.4vw,6.1rem)] font-bold leading-[0.99] tracking-[-0.045em]"
                 style={{ animationDelay: "0.1s" }}
               >
-                {dict.landing.title.replace(".", "")}<span className="text-accent">.</span>
+                {dict.landing.title.replace(".", "")}<span className="text-accent-ink">.</span>
               </h1>
               <p
                 className="animate-fade-up mt-7 max-w-[56ch] text-lg text-muted-foreground"
@@ -258,7 +258,7 @@ export default async function Home() {
           <div className="grid gap-8 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent">/02</span>
+                <span className="font-mono text-sm text-accent-ink">/02</span>
                 <Kicker>{dict.landing.estimatorKicker}</Kicker>
               </div>
             </Reveal>
@@ -272,7 +272,7 @@ export default async function Home() {
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent">/03</span>
+                <span className="font-mono text-sm text-accent-ink">/03</span>
                 <Kicker>{dict.landing.productsKicker}</Kicker>
               </div>
             </Reveal>
@@ -317,7 +317,7 @@ export default async function Home() {
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent">/04</span>
+                <span className="font-mono text-sm text-accent-ink">/04</span>
                 <Kicker>{dict.landing.processKicker}</Kicker>
               </div>
             </Reveal>
@@ -333,7 +333,7 @@ export default async function Home() {
                     <li
                       className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-[padding,background-color] duration-500 ease-out hover:pl-3 last:border-b"
                     >
-                      <span className="font-mono text-sm text-accent">
+                      <span className="font-mono text-sm text-accent-ink">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div>
@@ -353,7 +353,7 @@ export default async function Home() {
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent">/05</span>
+                <span className="font-mono text-sm text-accent-ink">/05</span>
                 <Kicker>{dict.landing.questionsKicker}</Kicker>
               </div>
             </Reveal>
@@ -383,14 +383,14 @@ export default async function Home() {
           <div>
             <Kicker dark>{dict.landing.contactKicker}</Kicker>
             <h2 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[1.02] tracking-[-0.04em]">
-              {dict.landing.contactTitle.replace("?", "")}<span className="text-accent">?</span>
+              {dict.landing.contactTitle.replace("?", "")}<span className="text-accent-ink">?</span>
             </h2>
             <p className="mt-6 max-w-[52ch] text-[1.05rem] text-[#b7b2a6]">
               {dict.landing.contactText}
             </p>
             <a
               href="mailto:hello@printhub.example"
-              className="mt-8 inline-block border-b-2 border-transparent py-2 font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent transition-colors duration-300 hover:border-accent hover:text-white"
+              className="mt-8 inline-block border-b-2 border-transparent py-2 font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent-ink transition-colors duration-300 hover:border-accent hover:text-white"
             >
               hello@printhub.example
             </a>
@@ -404,7 +404,7 @@ export default async function Home() {
             ["/legal/privacy", dict.content.footer.privacy],
             ["/legal/terms", dict.content.footer.terms],
           ].map(([href, label]) => (
-            <Link key={href} href={href} className="transition-colors duration-300 hover:text-accent">
+            <Link key={href} href={href} className="transition-colors duration-300 hover:text-accent-ink">
               {label}
             </Link>
           ))}

@@ -59,7 +59,7 @@ export default async function AdminProductDetailPage({
     <main className="py-16">
       <h1 className="font-display text-4xl font-bold tracking-tight">
         {product.name}
-        <span className="text-accent">.</span>
+        <span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-1 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
         {product.slug}

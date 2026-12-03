@@ -94,7 +94,7 @@ async function OrderContent({ params, dict }: { params: Promise<{ id: string }>;
         <>
           <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
             Order {order.id.slice(0, 8)}
-            <span className="text-accent">.</span>
+            <span className="text-accent-ink">.</span>
           </h1>
           <p className="mt-2 text-muted-foreground">
             {order.quantity.toLocaleString()} × {order.productSlug}
@@ -106,7 +106,7 @@ async function OrderContent({ params, dict }: { params: Promise<{ id: string }>;
         <>
           <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
             Order {id.slice(0, 8)}
-            <span className="text-accent">.</span>
+            <span className="text-accent-ink">.</span>
           </h1>
           {order === null && id === "local" ? null : isSupabaseConfigured() ? (
             <p className="mt-4 max-w-[52ch] text-muted-foreground">

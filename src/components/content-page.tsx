@@ -24,7 +24,7 @@ export async function ContentPage({
           </p>
           <h1 className="mt-4 max-w-[22ch] font-display text-4xl font-bold leading-[1.05] tracking-[-0.03em] sm:text-5xl">
             {title}
-            <span className="text-accent">.</span>
+            <span className="text-accent-ink">.</span>
           </h1>
         </Reveal>
         <Reveal delay={0.1}>

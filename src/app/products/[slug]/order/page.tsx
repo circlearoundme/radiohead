@@ -29,13 +29,13 @@ export default async function ProductOrderPage({
       <main className="py-8">
         <Link
           href="/order"
-          className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-accent"
+          className="inline-flex min-h-11 items-center text-sm text-muted-foreground transition-colors hover:text-accent-ink"
         >
           ← {dict.header.products}
         </Link>
         <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
           {(dict.products as Record<string, string | undefined>)[product.slug] ?? product.name}
-          <span className="text-accent">.</span>
+          <span className="text-accent-ink">.</span>
         </h1>
         <p className="mt-2 max-w-xl text-muted-foreground">{product.description}</p>
         <p className="mt-1 text-sm text-muted-foreground">

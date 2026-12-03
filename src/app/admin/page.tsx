@@ -103,7 +103,7 @@ async function OrdersTable({
               <td className="p-4">
                 <Link
                   href={`/admin/orders/${o.id}`}
-                  className="font-mono text-accent"
+                  className="font-mono text-accent-ink"
                 >
                   {o.id.slice(0, 8)}
                 </Link>
@@ -135,7 +135,7 @@ async function AdminContent({
   return (
     <main className="py-8">
       <h1 className="font-display text-4xl font-bold tracking-tight">
-        Orders<span className="text-accent">.</span>
+        Orders<span className="text-accent-ink">.</span>
       </h1>
       <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
         <label className="block">
@@ -168,7 +168,7 @@ async function AdminContent({
         </label>
         <button
           type="submit"
-          className="border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-white"
+          className="border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-[#14120e]"
         >
           Filter
         </button>

@@ -76,7 +76,7 @@ async function OrdersList({ dict }: { dict: Dict }) {
             </h2>
             <Link
               href="/order"
-              className="mt-6 inline-block border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+              className="mt-6 inline-block border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
             >
               {dict.landing.ctaPrimary}
             </Link>

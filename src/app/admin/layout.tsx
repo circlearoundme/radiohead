@@ -28,7 +28,7 @@ export default async function AdminLayout({
           <Link
             key={href}
             href={href}
-            className="flex min-h-11 items-center border-b-2 border-transparent pb-1 transition-colors hover:border-accent hover:text-accent"
+            className="flex min-h-11 items-center border-b-2 border-transparent pb-1 transition-colors hover:border-accent hover:text-accent-ink"
           >
             {label}
           </Link>
