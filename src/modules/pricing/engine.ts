@@ -25,28 +25,3 @@ export type PriceBreakdown = {
   turnaroundMultiplier: number;
   totalCents: number;
 };
-
-export function calculatePrice(
-  product: PricingProduct,
-  options: PricingOption[],
-  quantity: number,
-  turnaround: Turnaround = "standard",
-): PriceBreakdown {
-  if (quantity < 1) throw new Error("quantity must be at least 1");
-
-  const tier = product.tiers.find((t) => quantity >= t.min && quantity <= t.max);
-  const base = tier ? tier.unitPriceCents : product.basePriceCents;
-  const optionsCents = options.reduce((sum, o) => sum + o.priceModifierCents, 0);
-  const unitPriceCents = base + optionsCents;
-  const multiplier = TURNAROUND_MULTIPLIER[turnaround];
-  const subtotalCents = unitPriceCents * quantity;
-
-  return {
-    quantity,
-    unitPriceCents,
-    optionsCents,
-    subtotalCents,
-    turnaroundMultiplier: multiplier,
-    totalCents: Math.round(subtotalCents * multiplier),
-  };
-}

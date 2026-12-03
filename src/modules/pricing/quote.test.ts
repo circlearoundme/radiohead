@@ -27,6 +27,19 @@ describe("quoteProduct", () => {
     expect(q.sizeMultiplier).toBe(1);
   });
 
+  it("applies the selected standard size surcharge", () => {
+    const a5 = quoteProduct(flyers, { ...base, size: "a5" });
+    expect(a5.unitPriceCents).toBe(14);
+    const a4 = quoteProduct(flyers, { ...base, size: "a4" });
+    expect(a4.unitPriceCents).toBe(20);
+  });
+
+  it("rejects an unknown size", () => {
+    expect(() => quoteProduct(flyers, { ...base, size: "nope" })).toThrow(
+      "Unknown size.",
+    );
+  });
+
   it("applies the custom size multiplier to the tier unit price", () => {
     const q = quoteProduct(flyers, {
       ...base,
