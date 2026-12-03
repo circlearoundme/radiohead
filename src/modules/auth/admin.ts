@@ -27,11 +27,27 @@ export async function isSignedInAdminDetailed(): Promise<AdminCheck> {
   }
   if (!userId) return { ok: false, reason: "nosession" };
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", userId)
-    .maybeSingle<{ role: string }>();
+  let profile = (
+    await supabase
+      .from("profiles")
+      .select("role")
+      .eq("id", userId)
+      .maybeSingle<{ role: string }>()
+  ).data;
+
+  if (profile?.role !== "admin" && profile?.role !== "staff") {
+    // An aged access token is silently rejected by PostgREST (no row), even
+    // though the middleware holds a valid refresh token. Force one refresh
+    // in-memory and retry the read before concluding the user has no role.
+    await supabase.auth.refreshSession();
+    profile = (
+      await supabase
+        .from("profiles")
+        .select("role")
+        .eq("id", userId)
+        .maybeSingle<{ role: string }>()
+    ).data;
+  }
 
   if (profile?.role === "admin" || profile?.role === "staff") {
     return { ok: true, id: userId };
