@@ -50,10 +50,13 @@ function AccentHeading({
   children: React.ReactNode;
   className?: string;
 }) {
+  const text = typeof children === "string" ? children : null;
   return (
     <h2 className={className}>
       {children}
-      <span className="text-accent-ink">.</span>
+      {text && /[.?!]$/.test(text.trim()) ? null : (
+        <span className="text-accent-ink">.</span>
+      )}
     </h2>
   );
 }
@@ -66,6 +69,7 @@ function Ticker({ items }: { items: string[] }) {
         {group.map((item, i) => (
           <span
             key={`${item}-${i}`}
+            aria-hidden={i >= items.length}
             className="flex items-center gap-8 whitespace-nowrap pr-8 font-display text-xl font-bold uppercase tracking-[0.02em]"
           >
             {item}

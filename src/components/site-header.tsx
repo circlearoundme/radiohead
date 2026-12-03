@@ -53,12 +53,6 @@ export function SiteHeader({
           <span className="hidden sm:flex">
             <LanguageSwitcher locale={locale} />
           </span>
-          <Link
-            href="/order"
-            className="hidden min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] sm:flex"
-          >
-            {dict.startAnOrder}
-          </Link>
         </nav>
       </div>
     </header>
