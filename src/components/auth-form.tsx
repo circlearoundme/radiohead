@@ -16,6 +16,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [magicSent, setMagicSent] = useState(false);
+  const [confirmSent, setConfirmSent] = useState(false);
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -30,12 +31,17 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     setError(null);
     try {
       if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email,
           password,
           options: { data: { full_name: fullName } },
         });
         if (error) throw error;
+        if (data.user && !data.session) {
+          setBusy(false);
+          setConfirmSent(true);
+          return;
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email,
@@ -137,9 +143,9 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </button>
       </form>
 
-      {magicSent && (
+      {(magicSent || confirmSent) && (
         <p className="mt-4 border-l-2 border-accent bg-accent-soft p-3 text-sm">
-          {dict.auth.magicSent}
+          {confirmSent ? dict.auth.confirmSent : dict.auth.magicSent}
         </p>
       )}
       {error && (
