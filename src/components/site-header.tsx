@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 import { AccountLink } from "@/components/account-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { MobileMenu } from "@/components/mobile-menu";
 import type { Dict } from "@/i18n/en";
 import type { Locale } from "@/i18n/index";
 
@@ -44,9 +45,14 @@ export function SiteHeader({
               {dict.trackAnOrder}
             </Link>
           </div>
+          <MobileMenu locale={locale} />
           <AccountLink />
-          <ThemeToggle />
-          <LanguageSwitcher locale={locale} />
+          <span className="hidden sm:flex">
+            <ThemeToggle />
+          </span>
+          <span className="hidden sm:flex">
+            <LanguageSwitcher locale={locale} />
+          </span>
           <Link
             href="/order"
             className="flex min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
