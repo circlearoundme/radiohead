@@ -2,7 +2,11 @@
 
 import { useState, useTransition } from "react";
 import {
+  addProductOption,
+  addTier,
   createProduct,
+  deleteProductOption,
+  deleteTier,
   setOrderDueDate,
   setOrderStatus,
   setOrderTracking,
@@ -158,6 +162,20 @@ export function OptionRow({
           Save
         </button>
         {error && <span className="text-xs text-danger">{error}</span>}
+        <button
+          type="button"
+          className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+          disabled={pending}
+          onClick={() => {
+            if (!window.confirm(`Remove option ${optionLabel}?`)) return;
+            start(async () => {
+              const res = await deleteProductOption({ slug, name, value });
+              setError(res.error ?? null);
+            });
+          }}
+        >
+          Delete
+        </button>
       </span>
     </div>
   );
@@ -205,7 +223,182 @@ export function TierRow({
           Save
         </button>
         {error && <span className="text-xs text-danger">{error}</span>}
+        <button
+          type="button"
+          className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+          disabled={pending}
+          onClick={() => {
+            if (!window.confirm(`Remove tier ${minQuantity}+?`)) return;
+            start(async () => {
+              const res = await deleteTier({ slug, minQuantity });
+              setError(res.error ?? null);
+            });
+          }}
+        >
+          Delete
+        </button>
       </span>
+    </div>
+  );
+}
+
+export function AddOptionForm({
+  slug,
+  name,
+  groupLabel,
+}: {
+  slug: string;
+  name: string;
+  groupLabel: string;
+}) {
+  const [value, setValue] = useState("");
+  const [optionLabel, setOptionLabel] = useState("");
+  const [cents, setCents] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+  const isNewGroup = name === "";
+
+  const [newName, setNewName] = useState("");
+  const [newGroupLabel, setNewGroupLabel] = useState("");
+
+  const effectiveName = isNewGroup ? newName : name;
+  const effectiveGroupLabel = isNewGroup
+    ? newGroupLabel || newName
+    : groupLabel || name;
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      {isNewGroup && (
+        <>
+          <input
+            type="text"
+            aria-label="New group key"
+            placeholder="group key, e.g. fixing"
+            className="w-40 border border-border bg-background px-2 py-1 font-mono text-sm"
+            value={newName}
+            onChange={(e) => setNewName(e.target.value.toLowerCase())}
+          />
+          <input
+            type="text"
+            aria-label="New group label"
+            placeholder="Group label, e.g. Fixing"
+            className="w-44 border border-border bg-background px-2 py-1 text-sm"
+            value={newGroupLabel}
+            onChange={(e) => setNewGroupLabel(e.target.value)}
+          />
+        </>
+      )}
+      <input
+        type="text"
+        aria-label={isNewGroup ? "First value" : "New value"}
+        placeholder="value"
+        className="w-40 border border-border bg-background px-2 py-1 text-sm"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <input
+        type="text"
+        aria-label="Option label"
+        placeholder="label (optional)"
+        className="w-44 border border-border bg-background px-2 py-1 text-sm"
+        value={optionLabel}
+        onChange={(e) => setOptionLabel(e.target.value)}
+      />
+      <input
+        type="number"
+        aria-label="Price modifier in cents"
+        placeholder="cents"
+        className="w-24 border border-border bg-background px-2 py-1 text-sm"
+        value={cents}
+        onChange={(e) => setCents(Number(e.target.value))}
+      />
+      <button
+        type="button"
+        className="min-h-11 border border-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
+        disabled={pending || !effectiveName.trim() || !value.trim()}
+        onClick={() =>
+          start(async () => {
+            const res = await addProductOption({
+              slug,
+              name: effectiveName.trim(),
+              value: value.trim(),
+              priceModifierCents: Math.round(cents),
+              groupLabel: effectiveGroupLabel,
+              optionLabel,
+            });
+            setError(res.error ?? null);
+            if (!res.error) {
+              setValue("");
+              setOptionLabel("");
+              setCents(0);
+            }
+          })
+        }
+      >
+        Add
+      </button>
+      {error && <span className="text-xs text-danger">{error}</span>}
+    </div>
+  );
+}
+
+export function AddTierForm({ slug }: { slug: string }) {
+  const [min, setMin] = useState("");
+  const [max, setMax] = useState("");
+  const [cents, setCents] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border pt-4">
+      <input
+        type="number"
+        aria-label="Minimum quantity"
+        placeholder="from"
+        className="w-24 border border-border bg-background px-2 py-1 text-sm"
+        value={min}
+        onChange={(e) => setMin(e.target.value)}
+      />
+      <input
+        type="number"
+        aria-label="Maximum quantity"
+        placeholder="to"
+        className="w-24 border border-border bg-background px-2 py-1 text-sm"
+        value={max}
+        onChange={(e) => setMax(e.target.value)}
+      />
+      <input
+        type="number"
+        aria-label="Unit price in cents"
+        placeholder="cents/piece"
+        className="w-28 border border-border bg-background px-2 py-1 text-sm"
+        value={cents}
+        onChange={(e) => setCents(e.target.value)}
+      />
+      <button
+        type="button"
+        className="min-h-11 border border-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
+        disabled={pending || !min || !max || !cents}
+        onClick={() =>
+          start(async () => {
+            const res = await addTier({
+              slug,
+              minQuantity: Number(min),
+              maxQuantity: Number(max),
+              unitPriceCents: Number(cents),
+            });
+            setError(res.error ?? null);
+            if (!res.error) {
+              setMin("");
+              setMax("");
+              setCents("");
+            }
+          })
+        }
+      >
+        Add tier
+      </button>
+      {error && <span className="text-xs text-danger">{error}</span>}
     </div>
   );
 }

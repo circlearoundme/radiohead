@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { adminServiceClient } from "@/modules/admin/service";
 import {
+  AddOptionForm,
+  AddTierForm,
   OptionRow,
   ProductCoreForm,
   TierRow,
@@ -102,6 +104,7 @@ export default async function AdminProductDetailPage({
             />
           ))}
         </div>
+        <AddOptionForm slug={product.slug} name="size" groupLabel="Size" />
       </section>
 
       {groupNames.map((name) => {
@@ -123,9 +126,25 @@ export default async function AdminProductDetailPage({
                 />
               ))}
             </div>
+            <AddOptionForm
+              slug={product.slug}
+              name={name}
+              groupLabel={groupOptions[0].group_label ?? name}
+            />
           </section>
         );
       })}
+
+      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+        <h2 className="font-display text-xl font-bold">New option group</h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Groups are rows keyed by a lowercase key (e.g. <code>fixing</code>)
+          with a display label. The configurator renders any group
+          automatically — sizes, fixings, stocks, finishes all grow the same
+          way. Keep 2–6 values per group so the radio chips stay readable.
+        </p>
+        <AddOptionForm slug={product.slug} name="" groupLabel="" />
+      </section>
 
       <section className="mt-6 rounded-card border border-border bg-surface p-6">
         <h2 className="font-display text-xl font-bold">Tier prices</h2>
@@ -143,6 +162,7 @@ export default async function AdminProductDetailPage({
             />
           ))}
         </div>
+        <AddTierForm slug={product.slug} />
       </section>
     </main>
   );
