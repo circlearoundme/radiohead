@@ -65,6 +65,8 @@ $$;
 -- prefix; anonymous uploads are confined to the guest- prefix and stay
 -- subject to the bucket size limit and the app's rate limiting. The service
 -- role bypasses RLS for staff and signed URLs.
+set local role supabase_storage_admin;
+
 drop policy if exists "anon can upload artwork" on storage.objects;
 drop policy if exists "authenticated users can read artwork" on storage.objects;
 drop policy if exists "anon can upload order files" on storage.objects;
@@ -93,6 +95,8 @@ create policy "authenticated read own artwork prefix"
     bucket_id = 'artwork'
     and storage.foldername(name)[1] = auth.uid()::text
   );
+
+reset role;
 
 -- order_files RLS: buyers read only artwork for their own orders (unchanged),
 -- but rows now carry created_by for the place_order ownership check.

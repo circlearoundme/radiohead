@@ -12,6 +12,8 @@ alter table order_files
   add column if not exists content_type text,
   add column if not exists order_id uuid references orders(id) on delete set null;
 
+set local role supabase_storage_admin;
+
 create policy "anon can upload artwork"
   on storage.objects for insert
   to anon
@@ -21,3 +23,5 @@ create policy "authenticated users can read artwork"
   on storage.objects for select
   to authenticated
   using (bucket_id = 'artwork');
+
+reset role;
