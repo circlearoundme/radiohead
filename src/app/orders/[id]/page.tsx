@@ -15,6 +15,7 @@ type OrderData = {
   totalCents: number;
   productSlug: string;
   quantity: number;
+  trackingNumber: string | null;
 };
 
 async function loadOrder(id: string): Promise<OrderData | null> {
@@ -27,7 +28,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, total_cents")
+    .select("id, status, total_cents, tracking_number")
     .eq("id", id)
     .maybeSingle();
   if (!order) return null;
@@ -45,6 +46,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
     totalCents: order.total_cents,
     productSlug: item?.product_id ?? "",
     quantity: item?.quantity ?? 0,
+    trackingNumber: order.tracking_number ?? null,
   };
 }
 
@@ -87,6 +89,12 @@ async function OrderContent({
           <div className="mt-12 rounded-card border border-border bg-surface p-8">
             <OrderTimeline status={order.status} />
           </div>
+          {order.trackingNumber && (
+            <p className="mt-6 border-l-2 border-accent bg-accent-soft p-4 text-sm">
+              {dict.orders.tracking}{" "}
+              <span className="font-mono">{order.trackingNumber}</span>
+            </p>
+          )}
         </>
       ) : (
         <>
