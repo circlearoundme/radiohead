@@ -1,0 +1,103 @@
+import Link from "next/link";
+import { adminServiceClient } from "@/modules/admin/service";
+import { StatusChip } from "@/components/admin-order-controls";
+import { formatPrice } from "@/lib/utils";
+
+export const metadata = { title: "Capacity — PrintHub admin" };
+
+const ACTIVE_STATUSES = [
+  "paid_on_hold",
+  "proof_sent",
+  "proof_approved",
+  "prepress_check",
+  "printing",
+  "ready",
+] as const;
+
+type Row = {
+  id: string;
+  status: string;
+  total_cents: number;
+  due_date: string | null;
+  created_at: string;
+  guest_email: string | null;
+  order_items: { product_id: string; quantity: number }[] | null;
+};
+
+export default async function AdminCapacityPage() {
+  const supabase = await adminServiceClient();
+
+  if (!supabase) {
+    return (
+      <main className="py-16">
+        <h1 className="font-display text-4xl font-bold tracking-tight">Capacity</h1>
+        <p className="mt-3 max-w-[52ch] text-muted-foreground">
+          The database is not configured, so there is nothing to schedule.
+        </p>
+      </main>
+    );
+  }
+
+  const { data: orders } = await supabase
+    .from("orders")
+    .select("id, status, total_cents, due_date, created_at, guest_email, order_items(product_id, quantity)")
+    .in("status", [...ACTIVE_STATUSES])
+    .order("due_date", { ascending: true, nullsFirst: false })
+    .limit(200);
+  const rows = (orders ?? []) as Row[];
+
+  const overdue = rows.filter((o) => o.due_date && o.due_date < new Date().toISOString().slice(0, 10));
+  const today = rows.filter(
+    (o) => o.due_date === new Date().toISOString().slice(0, 10),
+  );
+  const upcoming = rows.filter(
+    (o) => !o.due_date || o.due_date > new Date().toISOString().slice(0, 10),
+  );
+
+  function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string }) {
+    return (
+      <section className="rounded-card border border-border bg-surface p-6">
+        <h2 className="flex items-baseline gap-3 font-display text-xl font-bold">
+          {title}
+          <span className={`font-mono text-sm ${tone}`}>{rows.length}</span>
+        </h2>
+        {rows.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">Empty.</p>
+        ) : (
+          <ul className="mt-3 divide-y divide-border">
+            {rows.map((o) => (
+              <li key={o.id} className="flex flex-wrap items-baseline gap-x-3 py-3 text-sm">
+                <Link href={`/admin/orders/${o.id}`} className="font-mono text-accent-ink">
+                  {o.id.slice(0, 8)}
+                </Link>
+                <StatusChip status={o.status} />
+                <span className="font-medium">
+                  {o.order_items?.[0]?.quantity ?? "?"} × {o.order_items?.[0]?.product_id ?? "?"}
+                </span>
+                <span className="text-muted-foreground">{formatPrice(o.total_cents)}</span>
+                <span className="ml-auto font-mono text-xs text-muted-foreground">
+                  {o.due_date ? `due ${new Date(o.due_date).toLocaleDateString()}` : "no due date"}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    );
+  }
+
+  return (
+    <main className="py-16">
+      <h1 className="font-display text-4xl font-bold tracking-tight">Capacity</h1>
+      <p className="mt-3 max-w-[60ch] text-muted-foreground">
+        Active jobs in production order. Set and edit due dates on each order page; overdue jobs
+        land on top.
+      </p>
+      <div className="mt-8 grid gap-4 lg:grid-cols-3">
+        <Queue title="Overdue" rows={overdue} tone="text-danger" />
+        <Queue title="Due today" rows={today} tone="text-warning" />
+        <Queue title="Upcoming" rows={upcoming} tone="text-success" />
+      </div>
+    </main>
+  );
+}

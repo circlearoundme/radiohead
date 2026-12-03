@@ -151,3 +151,87 @@ export async function setUserRole(input: {
   revalidatePath("/admin/users");
   return {};
 }
+
+export async function createProduct(input: {
+  name: string;
+  slug: string;
+  description: string;
+  basePriceCents: number;
+  defaultQuantity: number;
+  maxQuantity: number;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const slug = input.slug.trim().toLowerCase().replace(/[^a-z0-9-]/g, "-").replace(/-+/g, "-");
+  if (!input.name.trim() || !slug) return { error: "Name and slug are required." };
+  if (!Number.isInteger(input.basePriceCents) || input.basePriceCents < 1)
+    return { error: "Base price must be at least 1 cent." };
+  if (input.defaultQuantity < 1 || input.maxQuantity < 1)
+    return { error: "Quantities must be at least 1." };
+
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: existing } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", slug)
+    .maybeSingle();
+  if (existing) return { error: "A product with this slug already exists." };
+
+  const { data: product, error } = await supabase
+    .from("products")
+    .insert({
+      slug,
+      name: input.name.trim(),
+      description: input.description.trim() || null,
+      base_price_cents: input.basePriceCents,
+      default_quantity: input.defaultQuantity,
+      max_quantity: input.maxQuantity,
+      active: true,
+    })
+    .select("id")
+    .single();
+  if (error || !product) return { error: error?.message ?? "Could not create the product." };
+
+  // Minimal orderable setup: one size option and one pricing tier. Options
+  // can be fleshed out from the product edit page afterwards.
+  await supabase.from("product_options").insert({
+    product_id: product.id,
+    name: "size",
+    value: "standard",
+    price_modifier_cents: 0,
+    group_label: "Size",
+    option_label: "Standard",
+  });
+  await supabase.from("pricing_rules").insert({
+    product_id: product.id,
+    min_quantity: 1,
+    max_quantity: input.maxQuantity,
+    unit_price_cents: input.basePriceCents,
+  });
+
+  revalidatePath("/admin/products");
+  revalidatePath("/order");
+  return {};
+}
+
+export async function setOrderDueDate(input: {
+  orderId: string;
+  dueDate: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const parsed = /^\d{4}-\d{2}-\d{2}$/.exec(input.dueDate);
+  const value = parsed ? input.dueDate : null;
+  const { error } = await supabase
+    .from("orders")
+    .update({ due_date: value })
+    .eq("id", input.orderId);
+  if (error) return { error: error.message };
+
+  revalidatePath(`/admin/orders/${input.orderId}`);
+  revalidatePath("/admin/capacity");
+  return {};
+}

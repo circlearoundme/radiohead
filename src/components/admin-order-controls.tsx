@@ -129,14 +129,32 @@ export function AdminOrderControls({
       </div>
 
       {status === "proof_sent" && (
-        <button
-          type="button"
-          disabled={busy}
-          onClick={() => post(`/api/admin/orders/${orderId}/capture`)}
-          className="border border-transparent bg-accent px-4 py-2 font-semibold text-white transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
-        >
-          Capture payment
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => post(`/api/admin/orders/${orderId}/transition`, { to: "proof_approved" })}
+            className="border border-transparent bg-success px-4 py-2 font-semibold text-white transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
+          >
+            Approve proof
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => post(`/api/admin/orders/${orderId}/capture`)}
+            className="border border-transparent bg-accent px-4 py-2 font-semibold text-[#14120e] transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
+          >
+            Approve + capture payment
+          </button>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => setCancelOpen(true)}
+            className="border border-danger px-4 py-2 text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-55"
+          >
+            Decline
+          </button>
+        </div>
       )}
 
       {transitions.length > 0 && (
@@ -178,7 +196,7 @@ export function AdminOrderControls({
                       reason: reason.trim(),
                     })
                   }
-                  className="border border-danger px-3 py-1.5 text-danger transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
+                  className="border border-danger px-3 py-1.5 text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
                 >
                   Confirm cancel
                 </button>
