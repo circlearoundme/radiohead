@@ -27,7 +27,7 @@ on conflict (slug) do update set
   active = true;
 
 insert into product_options (product_id, name, value, price_modifier_cents, group_label, option_label, metadata)
-select p.id, v.name, v.value, v.price_modifier_cents, v.group_label, v.option_label, v.metadata
+select p.id, v.name, v.value, v.price_modifier_cents, v.group_label, v.option_label, v.metadata::jsonb
 from products p
 join (values
   ('flyers', 'size', 'a6', 0, 'Size', 'A6 · 105 × 148 mm', '{"widthMm":105,"heightMm":148}'),
