@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AdminOrderControls, StatusChip } from "@/components/admin-order-controls";
+import { DueDateForm } from "@/components/admin-forms";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
 
@@ -39,7 +40,7 @@ async function Detail({
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, payment_status, total_cents, created_at, buyer_id, proof_sent_at")
+    .select("id, status, payment_status, total_cents, created_at, buyer_id, proof_sent_at, due_date")
     .eq("id", id)
     .maybeSingle();
 
@@ -141,6 +142,10 @@ async function Detail({
               </li>
             ))}
           </ul>
+          <h2 className="mt-6 font-display text-xl font-bold">Due date</h2>
+          <div className="mt-2">
+            <DueDateForm orderId={order.id} dueDate={order.due_date ?? null} />
+          </div>
           <h2 className="mt-6 font-display text-xl font-bold">Proof</h2>
           <AdminOrderControls orderId={order.id} status={order.status} />
 

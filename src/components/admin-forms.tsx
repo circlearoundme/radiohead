@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import {
+  createProduct,
+  setOrderDueDate,
   updateOptionModifier,
   updateProduct,
   updateTier,
@@ -239,6 +241,102 @@ export function RoleForm({
               profileId,
               role: value as "buyer" | "staff" | "admin",
             });
+            setError(res.error ?? null);
+          })
+        }
+      >
+        Save
+      </button>
+      {error && <span className="text-xs text-danger">{error}</span>}
+    </span>
+  );
+}
+
+export function NewProductForm() {
+  const [form, setForm] = useState({
+    name: "",
+    slug: "",
+    description: "",
+    basePriceCents: "",
+    defaultQuantity: "100",
+    maxQuantity: "5000",
+  });
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  function save() {
+    setError(null);
+    start(async () => {
+      const res = await createProduct({
+        name: form.name,
+        slug: form.slug || form.name.toLowerCase().replace(/[^a-z0-9]+/g, "-"),
+        description: form.description,
+        basePriceCents: Math.round(Number(form.basePriceCents) || 0),
+        defaultQuantity: Math.max(1, Math.round(Number(form.defaultQuantity) || 1)),
+        maxQuantity: Math.max(1, Math.round(Number(form.maxQuantity) || 1)),
+      });
+      if (res.error) setError(res.error);
+      else window.location.href = "/admin/products";
+    });
+  }
+
+  return (
+    <div className="grid gap-4">
+      <div>
+        <p className={label}>Name</p>
+        <input className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+      </div>
+      <div>
+        <p className={label}>Slug (URL, optional - derived from the name)</p>
+        <input className={input} value={form.slug} onChange={(e) => setForm({ ...form, slug: e.target.value })} />
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <p className={label}>Base price (cents per piece)</p>
+          <input type="number" className={input} value={form.basePriceCents} onChange={(e) => setForm({ ...form, basePriceCents: e.target.value })} />
+        </div>
+        <div>
+          <p className={label}>Default quantity</p>
+          <input type="number" className={input} value={form.defaultQuantity} onChange={(e) => setForm({ ...form, defaultQuantity: e.target.value })} />
+        </div>
+        <div>
+          <p className={label}>Max quantity</p>
+          <input type="number" className={input} value={form.maxQuantity} onChange={(e) => setForm({ ...form, maxQuantity: e.target.value })} />
+        </div>
+      </div>
+      <div>
+        <p className={label}>Description</p>
+        <textarea rows={3} className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+      </div>
+      <Error msg={error} />
+      <button type="button" className={saveBtn} onClick={save} disabled={pending}>
+        {pending ? "Creating..." : "Create product"}
+      </button>
+    </div>
+  );
+}
+
+export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: string | null }) {
+  const [value, setValue] = useState(dueDate ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <span className="flex items-center gap-2">
+      <input
+        type="date"
+        aria-label="Due date"
+        className="border border-border bg-background px-2 py-1 text-sm"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button
+        type="button"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+        disabled={pending || value === (dueDate ?? "")}
+        onClick={() =>
+          start(async () => {
+            const res = await setOrderDueDate({ orderId, dueDate: value });
             setError(res.error ?? null);
           })
         }

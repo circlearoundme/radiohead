@@ -26,6 +26,12 @@ export default async function AdminProductsPage() {
   return (
     <main className="py-16">
       <h1 className="font-display text-4xl font-bold tracking-tight">Products</h1>
+      <Link
+        href="/admin/products/new"
+        className="mt-6 inline-flex min-h-11 items-center border border-foreground bg-foreground px-5 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+      >
+        New product
+      </Link>
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
         Prices are stored in cents per unit. Edits appear on the storefront immediately.
       </p>

@@ -23,6 +23,7 @@ export default async function AdminLayout({
       <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-b border-border font-mono text-xs uppercase tracking-[0.12em]">
         {[
           ["/admin", "Orders"],
+          ["/admin/capacity", "Capacity"],
           ["/admin/products", "Products"],
           ["/admin/users", "Users"],
         ].map(([href, label]) => (
