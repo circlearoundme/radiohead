@@ -20,7 +20,7 @@ export function SiteFooter({ dict }: { dict: Dict }) {
           <Link
             key={href}
             href={href}
-            className="min-h-11 flex items-center transition-colors duration-300 hover:text-foreground"
+            className="link-sweep min-h-11 flex items-center transition-colors duration-300 hover:text-foreground"
           >
             {label}
           </Link>
