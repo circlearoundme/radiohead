@@ -44,7 +44,7 @@ export async function ContentPage({
       </main>
       <footer className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border py-8 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
         {footerLinkHrefs.map(([href, key]) => (
-          <Link key={href} href={href} className="min-h-11 flex items-center hover:text-foreground">
+          <Link key={href} href={href} className="min-h-11 flex items-center transition-colors duration-300 hover:text-foreground">
             {dict.content.footer[key]}
           </Link>
         ))}

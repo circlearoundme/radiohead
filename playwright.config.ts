@@ -6,6 +6,10 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   use: {
     baseURL: process.env.E2E_BASE_URL ?? "http://127.0.0.1:3117",
+    channel: "chromium",
+    launchOptions: {
+      args: process.env.CI ? [] : ["--no-proxy-server"],
+    },
   },
   webServer: process.env.E2E_BASE_URL
     ? undefined
