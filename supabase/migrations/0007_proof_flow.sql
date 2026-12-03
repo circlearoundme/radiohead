@@ -8,6 +8,13 @@ alter table orders add column if not exists proof_sent_at timestamptz;
 
 alter table order_files add column if not exists role text not null default 'artwork';
 
+-- =====================================================================
+-- STOP - run everything ABOVE this line first and let it commit, then
+-- paste everything BELOW in a NEW query. Postgres refuses to reference a
+-- newly added enum value inside the transaction that added it
+-- ("unsafe use of new value").
+-- =====================================================================
+
 drop policy if exists "buyer can approve own proof" on orders;
 create policy "buyer can approve own proof"
   on orders for update
