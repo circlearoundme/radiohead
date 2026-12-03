@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import {
   ORDER_STATUS_LABELS,
   canTransition,
@@ -48,8 +49,11 @@ export function AdminOrderControls({
   orderId: string;
   status: string;
 }) {
+  const router = useRouter();
+  const fileInput = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [messageTone, setMessageTone] = useState<"ok" | "error">("ok");
   const [requotedCents, setRequotedCents] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
@@ -70,9 +74,17 @@ export function AdminOrderControls({
         body: body ? JSON.stringify(body) : undefined,
       });
       const data = await res.json();
-      setMessage(res.ok ? "Done." : (data.error ?? "Failed."));
+      if (res.ok) {
+        setMessage("Done — updated.");
+        setMessageTone("ok");
+        router.refresh();
+      } else {
+        setMessage(data.error ?? "Failed.");
+        setMessageTone("error");
+      }
     } catch {
-      setMessage("Failed.");
+      setMessage("Network error — try again.");
+      setMessageTone("error");
     } finally {
       setBusy(false);
     }
@@ -87,6 +99,7 @@ export function AdminOrderControls({
       const key = await uploadOrderFile(proofFile);
       if (!key) {
         setMessage("Storage is not configured.");
+        setMessageTone("error");
         return;
       }
       await post(`/api/admin/orders/${orderId}/proof`, {
@@ -96,6 +109,12 @@ export function AdminOrderControls({
           ? Math.round(Number(requotedCents))
           : undefined,
       });
+      setProofFile(null);
+      setRequotedCents("");
+      if (fileInput.current) fileInput.current.value = "";
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Upload failed.");
+      setMessageTone("error");
     } finally {
       setBusy(false);
     }
@@ -104,12 +123,21 @@ export function AdminOrderControls({
   return (
     <div className="mt-3 space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
-        <input
-          type="file"
-          accept="application/pdf,image/png,image/jpeg"
-          onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
-          className="max-w-56 text-xs"
-        />
+        <label className="inline-flex cursor-pointer items-center gap-2 border border-foreground px-4 py-2 text-sm transition-colors duration-300 hover:border-accent hover:text-accent-ink">
+          {proofFile ? "Change file" : "Choose file…"}
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/pdf,image/png,image/jpeg"
+            onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
+            className="sr-only"
+          />
+        </label>
+        {proofFile && (
+          <span className="max-w-56 truncate font-mono text-xs text-accent-ink">
+            {proofFile.name}
+          </span>
+        )}
         <input
           type="number"
           aria-label="Re-quoted total in cents (optional)"
@@ -122,11 +150,18 @@ export function AdminOrderControls({
           type="button"
           disabled={!proofFile || busy || status !== "paid_on_hold"}
           onClick={uploadProof}
-          className="border border-foreground px-4 py-2 transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
+          className="border border-transparent bg-foreground px-4 py-2 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-40"
         >
-          Send proof
+          {busy ? "Sending…" : "Send proof"}
         </button>
       </div>
+      {status !== "paid_on_hold" && (
+        <p className="text-xs text-muted-foreground">
+          A proof can be sent while the order is paid, on hold. Current status:
+          {" "}
+          {ORDER_STATUS_LABELS[status as OrderStatus] ?? status}.
+        </p>
+      )}
 
       {status === "proof_sent" && (
         <div className="flex flex-wrap items-center gap-2">
@@ -221,7 +256,15 @@ export function AdminOrderControls({
         </div>
       )}
 
-      {message && <p className="text-muted-foreground">{message}</p>}
+      {message && (
+        <p
+          className={
+            messageTone === "error" ? "text-sm text-danger" : "text-sm text-success"
+          }
+        >
+          {message}
+        </p>
+      )}
     </div>
   );
 }

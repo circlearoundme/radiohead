@@ -12,13 +12,23 @@ export async function uploadOrderFile(
   const supabase = getSupabaseBrowserClient();
   if (!supabase) return null;
 
-  const key = `${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
+  // Storage RLS (0012) requires signed-in uploads to live under the user's
+  // own prefix: artwork/<uid>/... — a bare uuid prefix is rejected with 403.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const prefix = user?.id;
+  if (!prefix) {
+    throw new Error("Sign in before uploading a proof.");
+  }
+
+  const key = `${prefix}/${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
   onProgress?.(20);
 
   const { error } = await supabase.storage
     .from("artwork")
     .upload(key, file, {
-      contentType: "application/pdf",
+      contentType: file.type || "application/octet-stream",
       cacheControl: "3600",
     });
   if (error) throw error;
