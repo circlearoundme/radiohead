@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { HelpMark } from "@/components/help-mark";
 import {
   addProductOption,
   addTier,
@@ -76,7 +77,7 @@ export function ProductCoreForm({
           <input className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
         </div>
         <div>
-          <p className={label}>Base price (cents)</p>
+          <p className={label}>Base price (cents) <HelpMark text="Fallback unit price in cents per piece, used when a quantity has no matching tier. Your day-to-day unit prices live in Tier prices below." /></p>
           <input type="number" className={input} value={form.basePriceCents} onChange={(e) => setForm({ ...form, basePriceCents: Number(e.target.value) })} />
         </div>
         <div className="sm:col-span-2">
@@ -88,15 +89,15 @@ export function ProductCoreForm({
           <textarea rows={3} className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
         </div>
         <div>
-          <p className={label}>Default quantity</p>
+          <p className={label}>Default quantity <HelpMark text="Quantity the configurator starts with. Pick a tier minimum so the first price shown is a real tier price." /></p>
           <input type="number" className={input} value={form.defaultQuantity} onChange={(e) => setForm({ ...form, defaultQuantity: Number(e.target.value) })} />
         </div>
         <div>
-          <p className={label}>Max quantity</p>
+          <p className={label}>Max quantity <HelpMark text="The configurator rejects quantities above this. Keep it at or below the highest tier's max so every allowed quantity has a price." /></p>
           <input type="number" className={input} value={form.maxQuantity} onChange={(e) => setForm({ ...form, maxQuantity: Number(e.target.value) })} />
         </div>
         <div className="sm:col-span-2">
-          <p className={label}>File hint</p>
+          <p className={label}>File hint <HelpMark text="Short guidance shown next to the upload field, e.g. 'One PDF, one page per side.'" /></p>
           <input className={input} value={form.fileHint} onChange={(e) => setForm({ ...form, fileHint: e.target.value })} />
         </div>
         <div className="sm:col-span-2">

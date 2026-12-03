@@ -25,13 +25,16 @@ export type Quote = {
   tierLabel: string | null;
 };
 
-const SIZE_TIERS_MM2: { maxAreaMm2: number; multiplier: number }[] = [
+// Exported so the admin UI can display the real ladder (single source of truth).
+export const SIZE_TIERS_MM2: { maxAreaMm2: number; multiplier: number }[] = [
   { maxAreaMm2: 10_000, multiplier: 1 },
   { maxAreaMm2: 62_500, multiplier: 1.5 },
   { maxAreaMm2: 250_000, multiplier: 2 },
   { maxAreaMm2: 1_000_000, multiplier: 3 },
   { maxAreaMm2: 6_000_000, multiplier: 4 },
 ];
+
+export const CUSTOM_SIZE_MAX_MM = 10_000;
 
 export function customSizeMultiplier(widthMm: number, heightMm: number): number {
   const area = Math.abs(widthMm) * Math.abs(heightMm);
