@@ -134,7 +134,7 @@ function ProductCard({
       >
         {name}
       </h3>
-      <p className="mt-2 text-muted-foreground">{tagline}</p>
+      <p className="mt-2 text-muted-foreground transition-colors duration-300 group-hover:text-foreground">{tagline}</p>
       <p className="mt-auto pt-6 text-sm text-muted-foreground">
         {dict.landing.from}{" "}
         <span className="font-semibold text-foreground">
@@ -239,14 +239,14 @@ export default async function Home() {
               >
                 <Link
                   href="/order"
-                  className="group inline-flex items-center gap-2 border border-transparent bg-accent px-7 py-3.5 font-semibold text-white transition-colors duration-300 hover:border-foreground hover:bg-foreground"
+                  className="btn-lift group inline-flex items-center gap-2 border border-transparent bg-accent px-7 py-3.5 font-semibold text-white hover:border-foreground hover:bg-foreground"
                 >
                   {dict.landing.ctaPrimary}
                   <ArrowRight className="size-4 transition-transform duration-500 ease-out group-hover:translate-x-1" />
                 </Link>
                 <Link
                   href="/orders/demo"
-                  className="border border-border px-7 py-3.5 font-semibold transition-colors duration-300 hover:border-foreground"
+                  className="btn-lift border border-border px-7 py-3.5 font-semibold hover:border-foreground"
                 >
                   {dict.landing.ctaSecondary}
                 </Link>

@@ -34,13 +34,13 @@ export function SiteHeader({
           <div className="hidden items-center gap-7 sm:flex">
             <Link
               href="/order"
-              className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+              className="link-sweep flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
             >
               {dict.products}
             </Link>
             <Link
               href="/orders/demo"
-              className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+              className="link-sweep flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
             >
               {dict.trackAnOrder}
             </Link>
