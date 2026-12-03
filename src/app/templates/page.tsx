@@ -18,8 +18,8 @@ export default async function TemplatesPage() {
         ))}
       </div>
       <p className="mt-8">
-        <a href="mailto:templates@printhub.example" className="text-accent-ink underline">
-          templates@printhub.example
+        <a href="mailto:hello@printhub.example" className="text-accent-ink underline">
+          hello@printhub.example
         </a>{" "}{dict.content.templates.outro}
       </p>
     </ContentPage>

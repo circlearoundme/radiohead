@@ -203,7 +203,7 @@ export const en = {
     stickers: "Stickers",
     banners: "Banners",
     posters: "Posters",
-    folder: "Folder",
+    folder: "Folders",
     letterheads: "Letterheads",
     postcards: "Postcards",
   },
