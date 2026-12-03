@@ -154,6 +154,13 @@ export const en = {
     demoId: "Order PH-2024-0001",
     demoTitle: "A5 flyers, 250 pcs",
     demoSub: "Matte finish · 135g silk · standard turnaround",
+    local: {
+      title: "Orders in this browser",
+      note: "The database is not connected in this deployment, so orders you place are kept in this browser. Connect Supabase for real accounts, order history and emails.",
+      empty: "No orders yet — configure a product and place one.",
+      open: "Open",
+      emailNote: "Email is not configured, so this page is your confirmation. With Resend connected, you would also receive an order confirmation email.",
+    },
     signToSee: "Sign in to see your orders.",
     notConfigured: "Accounts are not configured in this environment. Set the Supabase environment variables to see your order history.",
     yourOrders: "Your orders",

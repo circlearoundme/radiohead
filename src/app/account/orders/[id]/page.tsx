@@ -6,6 +6,8 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
+import { LocalOrderDetail } from "@/components/local-orders";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Dict } from "@/i18n/en";
 
 
@@ -106,11 +108,13 @@ async function OrderContent({ params, dict }: { params: Promise<{ id: string }>;
             Order {id.slice(0, 8)}
             <span className="text-accent">.</span>
           </h1>
-          <p className="mt-4 max-w-[52ch] text-muted-foreground">
-            {order === null && id === "local"
-              ? ""
-              : dict.orders.notStored}
-          </p>
+          {order === null && id === "local" ? null : isSupabaseConfigured() ? (
+            <p className="mt-4 max-w-[52ch] text-muted-foreground">
+              {dict.orders.notStored}
+            </p>
+          ) : (
+            <LocalOrderDetail id={id} />
+          )}
         </>
       )}
 
