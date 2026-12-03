@@ -43,7 +43,7 @@ async function OrdersTable({
 
   let query = supabase
     .from("orders")
-    .select("id, status, payment_status, total_cents, created_at, buyer_id, order_items(product_id)")
+    .select("id, status, payment_status, total_cents, created_at, buyer_id, guest_email, order_items(product_id)")
     .order("created_at", { ascending: false })
     .limit(100);
   if (status) query = query.eq("status", status);
@@ -58,6 +58,7 @@ async function OrdersTable({
     total_cents: number;
     created_at: string;
     buyer_id: string | null;
+    guest_email: string | null;
     order_items: { product_id: string }[] | null;
   };
   const rows = (orders ?? []) as JoinedRow[];
@@ -78,7 +79,11 @@ async function OrdersTable({
     payment_status: o.payment_status,
     total_cents: o.total_cents,
     created_at: o.created_at,
-    buyer_email: o.buyer_id ? (emailByBuyer.get(o.buyer_id) ?? null) : null,
+    buyer_email: o.buyer_id
+      ? (emailByBuyer.get(o.buyer_id) ?? null)
+      : o.guest_email
+        ? `${o.guest_email} (guest)`
+        : null,
     product: o.order_items?.[0]?.product_id ?? null,
   }));
 

@@ -37,6 +37,7 @@ async function serviceClient() {
 
 export async function approveAndCapture(
   orderId: string,
+  options: { actor?: string | null; manualByStaff?: boolean } = {},
 ): Promise<{ ok: boolean; error?: string }> {
   const supabase = await serviceClient();
   if (!supabase) {
@@ -96,7 +97,10 @@ export async function approveAndCapture(
   await supabase.from("order_events").insert({
     order_id: orderId,
     status: "proof_approved",
-    note: "Proof approved by customer; payment captured.",
+    actor: options.actor ?? null,
+    note: options.manualByStaff
+      ? "Payment captured manually by staff before customer approval."
+      : "Proof approved by customer; payment captured.",
   });
 
   const email = await buyerEmail(orderId);
