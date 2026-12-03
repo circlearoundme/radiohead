@@ -45,7 +45,7 @@ export const en = {
       },
       {
         q: "What files can I upload?",
-        a: "PDF, TIFF, PNG, JPEG, AI and EPS, up to 500 MB. PDFs are checked in your browser: page size, page count and a page-by-page preview, before anything is sent.",
+        a: "PDF, TIFF, PNG, JPEG, AI and EPS, up to {max} MB per file. PDFs and images get an instant in-browser preview (page size, count, page-by-page). AI and EPS files are accepted too, but they are checked by our prepress team after ordering - there is no in-browser preview for them.",
       },
       {
         q: "How long does an order take?",

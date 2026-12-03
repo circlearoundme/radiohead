@@ -35,6 +35,11 @@ running server sees (booleans only, no secrets).
 4. The auto-approve cron needs a scheduler that POSTs
    `/api/cron/auto-approve` with header `x-admin-token: $ADMIN_API_TOKEN`
    (Vercel Cron: add to vercel.json, or any external cron).
+5. The artwork-retention cleanup is the same pattern: POST
+   `/api/cron/cleanup` daily with the same admin token header. It deletes
+   unattached uploads older than 7 days and artwork of completed orders older
+   than 90 days (`ARTWORK_RETENTION_DAYS`, `ORPHAN_UPLOAD_DAYS`). Run it to
+   honour the retention policy stated on `/legal/privacy`.
 5. Verify: place an order → pay with the test card → order status shows
    "Paid, on hold"; an admin-uploaded proof moves it to `proof_sent`;
    approving captures.
