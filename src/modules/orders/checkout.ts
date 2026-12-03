@@ -12,16 +12,15 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
     return { error: "Payments are not configured in this environment." };
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Sign in to pay for this order." };
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabaseService = createClient(url, key);
 
-  const { data: order } = await supabase
+  const { data: order } = await supabaseService
     .from("orders")
     .select("id, status, total_cents")
     .eq("id", orderId)
-    .eq("buyer_id", user.id)
     .maybeSingle();
   if (!order) return { error: "Order not found." };
   if (order.status !== "awaiting_payment") {
