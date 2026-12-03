@@ -153,6 +153,7 @@ function PaperStack({ dict }: { dict: Dict }) {
   const quote = product
     ? quoteProduct(product, {
         quantity: 250,
+        size: "a5",
         options: Object.fromEntries(
           product.optionGroups.map((g) => [g.name, g.options[0].value]),
         ),

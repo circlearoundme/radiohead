@@ -21,6 +21,7 @@ const placeOrderSchema = z.object({
   turnaround: z.enum(["standard", "express"]),
   delivery: z.enum(["pickup", "courier"]).optional(),
   vatId: z.string().min(3).max(20).optional(),
+  size: z.string().min(1).max(100).optional(),
   sizeLabel: z.string().min(1).max(200),
   clientOrderId: z.string().uuid().optional(),
   fileIds: z.array(z.string().uuid()).max(10),
@@ -40,6 +41,7 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
   try {
     quote = quoteProduct(product, {
       quantity: parsed.data.qty,
+      size: parsed.data.size,
       options: parsed.data.options,
       customSize: parsed.data.customSize ?? null,
       turnaround: parsed.data.turnaround,

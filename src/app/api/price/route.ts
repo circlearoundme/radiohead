@@ -6,6 +6,7 @@ import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 const priceRequestSchema = z.object({
   product_id: z.string().min(1).max(100),
+  size: z.string().min(1).max(100).optional(),
   qty: z.number().int().min(1).max(100000),
   options: z.record(z.string().min(1).max(100), z.string().min(1).max(100)),
   customSize: z
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
   try {
     const quote = quoteProduct(product, {
       quantity: parsed.data.qty,
+      size: parsed.data.size,
       options: parsed.data.options,
       customSize: parsed.data.customSize ?? null,
       turnaround: parsed.data.turnaround,

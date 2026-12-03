@@ -171,6 +171,7 @@ export function OrderPage({ product }: { product: Product }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             product_id: product.slug,
+            size: order.size === "custom" ? undefined : order.size,
             qty: order.quantity,
             options: order.options,
             customSize: order.size === "custom" ? customSize : null,
@@ -237,6 +238,7 @@ export function OrderPage({ product }: { product: Product }) {
         vatId: order.vatId || undefined,
         clientOrderId: localOrderId ?? undefined,
         sizeLabel: selectedSizeLabel,
+        size: order.size === "custom" ? undefined : order.size,
         fileIds: [uploaded.recordId],
         termsAccepted: true,
       });

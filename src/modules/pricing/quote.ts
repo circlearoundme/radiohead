@@ -7,6 +7,7 @@ export type CustomSize = { widthMm: number; heightMm: number };
 
 export type QuoteInput = {
   quantity: number;
+  size?: string;
   options: Record<string, string>;
   customSize?: CustomSize | null;
   turnaround?: Turnaround;
@@ -14,6 +15,7 @@ export type QuoteInput = {
 };
 
 export type Quote = {
+  quantity: number;
   unitPriceCents: number;
   subtotalCents: number;
   deliveryCents: number;
@@ -57,6 +59,13 @@ export function quoteProduct(product: Product, input: QuoteInput): Quote {
     );
   }
 
+  const size = input.size
+    ? product.sizes.find((s) => s.value === input.size)
+    : null;
+  if (input.size && !size) {
+    throw new Error("Unknown size.");
+  }
+
   const baseUnit = tier.unitPriceCents;
   const optionDelta = optionList.reduce(
     (sum, o) => sum + o!.priceModifierCents,
@@ -67,7 +76,8 @@ export function quoteProduct(product: Product, input: QuoteInput): Quote {
       ? customSizeMultiplier(input.customSize.widthMm, input.customSize.heightMm)
       : 1;
 
-  const unitPriceCents = Math.round(baseUnit * multiplier) + optionDelta;
+  const unitPriceCents =
+    Math.round(baseUnit * multiplier) + optionDelta + (size?.priceModifierCents ?? 0);
   const turnaround = input.turnaround ?? "standard";
   const turnaroundMultiplier = TURNAROUND_MULTIPLIER[turnaround];
   const subtotalCents = unitPriceCents * input.quantity;
@@ -76,6 +86,7 @@ export function quoteProduct(product: Product, input: QuoteInput): Quote {
     Math.round(subtotalCents * turnaroundMultiplier) + deliveryCents;
 
   return {
+    quantity: input.quantity,
     unitPriceCents,
     subtotalCents,
     deliveryCents,

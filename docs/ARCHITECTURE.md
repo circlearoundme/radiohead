@@ -261,10 +261,16 @@ awaiting_payment → paid_on_hold → proof_sent → proof_approved → prepress
 - PDF uploads are checked in the browser with PDF.js (worker served from
   `/pdf.worker.min.mjs`): page count, page size vs. selected size (±3 mm,
   rotation-aware), and a first-page thumbnail.
-- `POST /api/orders` validates with zod, re-prices server-side, and writes to
-  Supabase when `NEXT_PUBLIC_SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY` are
-  set. Without them it accepts the order and returns `persisted: false`, so
-  the flow works locally with no infrastructure.
+- The configurator's `placeOrder` server action is the only order path: it
+  re-prices server-side with `quoteProduct` (tier unit price + selected size
+  surcharge + option deltas + custom-size area multiplier + express
+  multiplier + delivery fee) and writes via the `place_order` RPC. The legacy
+  `POST /api/orders` route and the parallel `calculatePrice` engine were
+  removed in 2025-12 so there is exactly one pricing engine.
+- `POST /api/price` (used by the live estimate and the landing estimator)
+  calls the same `quoteProduct`, with the same `size` input; the landing
+  estimator prices the product's smallest size, the hero card prices the A5
+  it depicts.
 
 ## Environment
 
