@@ -1,34 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDict } from "@/i18n/context";
 
 const KEY = "cookie-consent";
+const EVENT = "cookie-consent-change";
+
+function subscribe(callback: () => void) {
+  window.addEventListener(EVENT, callback);
+  window.addEventListener("storage", callback);
+  return () => {
+    window.removeEventListener(EVENT, callback);
+    window.removeEventListener("storage", callback);
+  };
+}
+
+function getSnapshot(): boolean {
+  try {
+    return localStorage.getItem(KEY) === "accepted";
+  } catch {
+    return false;
+  }
+}
+
+function getServerSnapshot(): boolean {
+  return true;
+}
 
 export function CookieConsent() {
   const { dict } = useDict();
-  const [visible, setVisible] = useState(false);
+  const accepted = useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 
-  useEffect(() => {
-    try {
-      if (localStorage.getItem(KEY) !== "accepted") setVisible(true);
-    } catch {
-      setVisible(true);
-    }
-  }, []);
-
-  function accept() {
+  const accept = useCallback(() => {
     try {
       localStorage.setItem(KEY, "accepted");
     } catch {}
-    setVisible(false);
-  }
+    window.dispatchEvent(new Event(EVENT));
+  }, []);
 
   return (
     <AnimatePresence>
-      {visible && (
+      {!accepted && (
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}

@@ -391,6 +391,7 @@ export function OrderPage({ product }: { product: Product }) {
     return () => {
       cancelled = true;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploaded]);
 
   return (
