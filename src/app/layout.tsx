@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
 import { getServerDict } from "@/i18n/server";
 import { DictProvider } from "@/i18n/context";
@@ -46,6 +47,7 @@ export default async function RootLayout({
           </div>
           <CookieConsent />
         </DictProvider>
+        <Analytics />
       </body>
     </html>
   );
