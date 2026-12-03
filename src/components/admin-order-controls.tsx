@@ -50,6 +50,7 @@ export function AdminOrderControls({
 }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const [requotedCents, setRequotedCents] = useState("");
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -91,6 +92,9 @@ export function AdminOrderControls({
       await post(`/api/admin/orders/${orderId}/proof`, {
         storageKey: key,
         filename: proofFile.name,
+        requotedTotalCents: requotedCents
+          ? Math.round(Number(requotedCents))
+          : undefined,
       });
     } finally {
       setBusy(false);
@@ -105,6 +109,14 @@ export function AdminOrderControls({
           accept="application/pdf,image/png,image/jpeg"
           onChange={(e) => setProofFile(e.target.files?.[0] ?? null)}
           className="max-w-56 text-xs"
+        />
+        <input
+          type="number"
+          aria-label="Re-quoted total in cents (optional)"
+          placeholder="Re-quote (cents, optional)"
+          value={requotedCents}
+          onChange={(e) => setRequotedCents(e.target.value)}
+          className="w-44 border border-border bg-background px-2 py-1 text-xs"
         />
         <button
           type="button"

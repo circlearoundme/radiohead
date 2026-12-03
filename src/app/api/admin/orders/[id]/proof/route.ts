@@ -5,6 +5,7 @@ import {
   sendTransactionalEmail,
 } from "@/modules/emails/send";
 import { ProofEmail } from "@/modules/emails/templates/proof-email";
+import { isSignedInAdmin } from "@/modules/auth/admin";
 
 async function orderProductName(orderId: string): Promise<string | null> {
   const supabase = await serviceClient();
@@ -34,7 +35,7 @@ async function serviceClient() {
   return createClient(url, key);
 }
 
-function authorized(req: NextRequest): boolean {
+function tokenAuthorized(req: NextRequest): boolean {
   const token = process.env.ADMIN_API_TOKEN;
   if (!token) return false;
   return req.headers.get("x-admin-token") === token;
@@ -44,7 +45,7 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!authorized(req)) {
+  if (!tokenAuthorized(req) && !(await isSignedInAdmin())) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
   }
 

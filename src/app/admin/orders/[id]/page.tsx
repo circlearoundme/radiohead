@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { AdminOrderControls } from "@/components/admin-order-controls";
+import { AdminOrderControls, StatusChip } from "@/components/admin-order-controls";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
 
@@ -42,6 +42,13 @@ async function Detail({
     .select("id, status, payment_status, total_cents, created_at, buyer_id, proof_sent_at")
     .eq("id", id)
     .maybeSingle();
+
+  const { data: events } = await supabase
+    .from("order_events")
+    .select("created_at, status, note, actor")
+    .eq("order_id", id)
+    .order("created_at", { ascending: true })
+    .limit(50);
   if (!order) notFound();
 
   const { data: item } = await supabase
@@ -136,6 +143,29 @@ async function Detail({
           </ul>
           <h2 className="mt-6 font-display text-xl font-bold">Proof</h2>
           <AdminOrderControls orderId={order.id} status={order.status} />
+
+          <h2 className="mt-8 font-display text-xl font-bold">History</h2>
+          <ol className="mt-3 space-y-2">
+            {((events ?? []) as {
+              created_at: string;
+              status: string;
+              note: string | null;
+              actor: string | null;
+            }[]).map((e) => (
+              <li key={e.created_at} className="flex flex-wrap items-baseline gap-x-3 text-sm">
+                <span className="font-mono text-xs text-muted-foreground">
+                  {new Date(e.created_at).toLocaleString()}
+                </span>
+                <StatusChip status={e.status} />
+                {e.note && <span className="text-muted-foreground">{e.note}</span>}
+                {e.actor && (
+                  <span className="font-mono text-[11px] text-muted-foreground">
+                    actor {e.actor.slice(0, 8)}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
         </section>
       </div>
     </main>
