@@ -144,6 +144,7 @@ export const en = {
     working: "Working…",
     signIn: "Sign in",
     createAccount: "Create account",
+    confirmSent: "Check your email to confirm your account, then sign in.",
     magicSent: "Check your inbox for the sign-in link.",
     magicLink: "Email me a sign-in link instead",
     noAccount: "No account yet?",
