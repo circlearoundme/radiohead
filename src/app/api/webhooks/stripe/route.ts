@@ -1,6 +1,11 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe } from "@/modules/payments/gateway";
+import {
+  buyerEmail,
+  sendTransactionalEmail,
+} from "@/modules/emails/send";
+import { OrderConfirmationEmail } from "@/modules/emails/templates/order-confirmation-email";
 
 async function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -85,6 +90,27 @@ export async function POST(req: Request) {
           status: "paid_on_hold",
           note: `Payment authorized (event ${event.id}), held until proof approval.`,
         });
+
+        const { data: item } = await supabase
+          .from("order_items")
+          .select("product_id")
+          .eq("order_id", orderId)
+          .limit(1)
+          .maybeSingle();
+        const email = await buyerEmail(orderId);
+        if (email) {
+          const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+          await sendTransactionalEmail({
+            to: email,
+            subject: `Order confirmed — ${(item?.product_id ?? "your print")} (${orderId.slice(0, 8)})`,
+            react: OrderConfirmationEmail({
+              orderId,
+              productName: item?.product_id ?? "your print",
+              totalFormatted: ((session.amount_total ?? 0) / 100).toFixed(2) + " EUR",
+              trackUrl: site ? `${site}/orders/${orderId}` : `/orders/${orderId}`,
+            }),
+          });
+        }
       }
     }
   }

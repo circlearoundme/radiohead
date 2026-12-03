@@ -22,6 +22,7 @@ const placeOrderSchema = z.object({
   delivery: z.enum(["pickup", "courier"]).optional(),
   vatId: z.string().min(3).max(20).optional(),
   sizeLabel: z.string().min(1).max(200),
+  clientOrderId: z.string().uuid().optional(),
   fileIds: z.array(z.string().uuid()).max(10),
   termsAccepted: z.literal(true),
 });
@@ -89,7 +90,7 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
     }
     orderId = data as string;
   } else {
-    orderId = randomUUID();
+    orderId = parsed.data.clientOrderId ?? randomUUID();
   }
 
   redirect(`/account/orders/${orderId}`);

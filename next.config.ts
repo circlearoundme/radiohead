@@ -2,6 +2,14 @@ import type { NextConfig } from "next";
 import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
+  async redirects() {
+    return [
+      { source: "/track", destination: "/orders/demo", permanent: false },
+      { source: "/configure", destination: "/order", permanent: false },
+      { source: "/cart", destination: "/order", permanent: false },
+      { source: "/checkout", destination: "/order", permanent: false },
+    ];
+  },
   /* config options here */
   turbopack: {
     rules: {

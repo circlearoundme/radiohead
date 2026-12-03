@@ -156,6 +156,13 @@ export const lt: Dict = {
     demoId: "Užsakymas PH-2024-0001",
     demoTitle: "A5 skrajutės, 250 vnt",
     demoSub: "Matinis · 135g šilkinis · įprastas terminas",
+    local: {
+      title: "Užsakymai šioje naršyklėje",
+      note: "Duomenų bazė šiame įdiegtime neprijungta, todėl pateikti užsakymai laikomi šioje naršyklėje. Prijunkite Supabase realiai paskyrai, istorijai ir laiškams.",
+      empty: "Užsakymų dar nėra — susikonfigūruokite produktą ir pateikite pirmąjį.",
+      open: "Atidaryti",
+      emailNote: "El. paštas nesukonfigūruotas, todėl šis puslapis yra jūsų patvirtinimas. Prijungus Resend gautumėte ir užsakymo patvirtinimo laišką.",
+    },
     signToSee: "Prisijunkite, kad matytumėte savo užsakymus.",
     notConfigured: "Paskyros šioje aplinkoje nesukonfigūruotos. Nustatykite Supabase kintamuosius, kad matytumėte užsakymų istoriją.",
     yourOrders: "Jūsų užsakymai",

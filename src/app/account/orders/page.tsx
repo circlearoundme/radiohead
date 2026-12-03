@@ -5,6 +5,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { formatPrice } from "@/lib/utils";
 import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
+import { LocalOrdersList } from "@/components/local-orders";
 import type { Dict } from "@/i18n/en";
 
 
@@ -13,12 +14,7 @@ async function OrdersList({ dict }: { dict: Dict }) {
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">
-          {dict.orders.yourOrders}
-        </h1>
-        <p className="mt-3 max-w-[52ch] text-muted-foreground">
-          {dict.orders.notConfigured}
-        </p>
+        <LocalOrdersList />
       </main>
     );
   }

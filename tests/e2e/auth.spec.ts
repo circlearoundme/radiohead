@@ -17,8 +17,6 @@ test("account requires sign-in or local mode message", async ({ page }) => {
   await page.goto("/account/orders");
   await expect(page).toHaveURL(/\/login|\/account\/orders/);
   await expect(
-    page.getByText(/Sign in to see your orders\./i).or(
-      page.getByText(/Accounts are not configured in this environment\./i)
-    )
+    page.getByRole("heading", { name: /orders in this browser|your orders/i })
   ).toBeVisible();
 });

@@ -3,6 +3,8 @@ import { SiteHeader } from "@/components/site-header";
 import { OrderTimeline } from "@/components/order-timeline";
 import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
+import { LocalOrderDetail } from "@/components/local-orders";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Dict } from "@/i18n/en";
 import { formatPrice } from "@/lib/utils";
 
@@ -92,9 +94,13 @@ async function OrderContent({
             Order {id.slice(0, 8)}
             <span className="text-accent">.</span>
           </h1>
-          <p className="mt-4 max-w-[52ch] text-muted-foreground">
-            {dict.orders.notStored}
-          </p>
+          {isSupabaseConfigured() ? (
+            <p className="mt-4 max-w-[52ch] text-muted-foreground">
+              {dict.orders.notStored}
+            </p>
+          ) : (
+            <LocalOrderDetail id={id} />
+          )}
           <div className="mt-12 rounded-card border border-border bg-surface p-8">
             <OrderTimeline status="received" />
           </div>

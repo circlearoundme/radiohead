@@ -9,6 +9,8 @@ import { DELIVERY, vatRate, type DeliveryMethod } from "@/modules/pricing/tax";
 import { openPdf, type OpenedPdf } from "@/modules/files/pdf";
 import { placeOrder } from "@/modules/orders/place-order";
 import { fileMatchesMagicBytes } from "@/modules/files/magic";
+import { saveLocalOrder } from "@/modules/orders/local";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   ACCEPT_ATTRIBUTE,
   createArtworkUpload,
@@ -118,6 +120,7 @@ export function OrderPage({ product }: { product: Product }) {
     error: null,
   });
   const [uploaded, setUploaded] = useState<UploadedFile | null>(null);
+  const [registering, setRegistering] = useState(false);
   const uploader = useRef<ReturnType<typeof createArtworkUpload> | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const selectedFile = useRef<File | null>(null);
@@ -206,6 +209,23 @@ export function OrderPage({ product }: { product: Product }) {
     if (!uploaded || !termsAccepted || !shownEstimate) return;
     setPlacing(true);
     setPlaceError(null);
+    const localOrderId = isSupabaseConfigured() ? null : crypto.randomUUID();
+    if (localOrderId) {
+      saveLocalOrder({
+        id: localOrderId,
+        productSlug: product.slug,
+        productName:
+          (dict.products as Record<string, string | undefined>)[product.slug] ??
+          product.name,
+        quantity: order.quantity,
+        sizeLabel: selectedSizeLabel,
+        turnaround: order.turnaround,
+        delivery: order.delivery,
+        totalCents: shownEstimate.totalCents,
+        status: "awaiting_payment",
+        createdAt: new Date().toISOString(),
+      });
+    }
     try {
       const result = await placeOrder({
         product_id: product.slug,
@@ -215,6 +235,7 @@ export function OrderPage({ product }: { product: Product }) {
         turnaround: order.turnaround,
         delivery: order.delivery,
         vatId: order.vatId || undefined,
+        clientOrderId: localOrderId ?? undefined,
         sizeLabel: selectedSizeLabel,
         fileIds: [uploaded.recordId],
         termsAccepted: true,
@@ -294,6 +315,7 @@ export function OrderPage({ product }: { product: Product }) {
   }
 
   async function registerFile(file: File, objectKey: string) {
+    setRegistering(true);
     try {
       const res = await fetch("/api/orders/files", {
         method: "POST",
@@ -320,6 +342,8 @@ export function OrderPage({ product }: { product: Product }) {
         storageKey: null,
         error: e instanceof Error ? e.message : "Could not register the file.",
       });
+    } finally {
+      setRegistering(false);
     }
   }
 
@@ -850,10 +874,14 @@ export function OrderPage({ product }: { product: Product }) {
             <button
               type="button"
               onClick={submitOrder}
-              disabled={!termsAccepted || placing}
+              disabled={!termsAccepted || placing || registering || pricing || !shownEstimate}
               className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
             >
-              {placing ? dict.configurator.placing : dict.configurator.placeOrder}
+              {registering
+                ? dict.configurator.uploading
+                : placing || (pricing && !estimate)
+                  ? dict.configurator.placing
+                  : dict.configurator.placeOrder}
             </button>
             {placeError && (
               <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
