@@ -288,7 +288,8 @@ export function OrderPage({ product }: { product: Product }) {
       return;
     }
 
-    const key = artworkStorageKey(file, await uploadPrefix());
+    const { prefix, token } = await uploadPrefix();
+    const key = artworkStorageKey(file, prefix);
 
     if (!tusConfigured()) {
       setUpload({
@@ -307,12 +308,17 @@ export function OrderPage({ product }: { product: Product }) {
       return;
     }
 
-    const handle = createArtworkUpload(file, key, (state) => {
-      setUpload(state);
-      if (state.status === "done" && state.storageKey) {
-        registerFile(file, key);
-      }
-    });
+    const handle = createArtworkUpload(
+      file,
+      key,
+      (state) => {
+        setUpload(state);
+        if (state.status === "done" && state.storageKey) {
+          registerFile(file, key);
+        }
+      },
+      token,
+    );
     uploader.current = handle;
     handle.start();
   }
