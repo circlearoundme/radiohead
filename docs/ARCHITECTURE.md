@@ -181,6 +181,17 @@ Guests complete the full flow: place -> pay -> approve the proof. The order id
   `orders.guest_email` (migration 0012); `buyerEmail()` falls back to it, so
   proof and confirmation emails reach guests too.
 
+## RLS: never query a table from its own policy (migration 0013)
+
+A policy on a table must not select from that same table - Postgres fails
+the whole read with `infinite recursion detected in policy` rather than
+skipping the branch. Migration 0001's profiles SELECT policy had exactly
+that shape (an EXISTS on profiles inside the profiles policy), which made
+every user-scoped profiles read return nothing - the admin guard reported
+`norole` for genuine admins. The fix removes the self-referencing branch;
+staff/admin table-wide reads go through the service role, which bypasses
+RLS and needs no policy.
+
 ## Storage ownership (migration 0012)
 
 - Upload paths are prefixed with the uploader's uid (authenticated) or `guest`
