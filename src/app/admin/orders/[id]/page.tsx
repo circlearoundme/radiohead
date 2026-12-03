@@ -11,6 +11,8 @@ type FileRow = {
   original_filename: string | null;
   role: string;
   size_bytes: number | null;
+  content_type: string | null;
+  created_at: string;
 };
 
 async function serviceClient() {
@@ -63,8 +65,11 @@ async function Detail({
 
   const { data: files } = await supabase
     .from("order_files")
-    .select("id, storage_key, original_filename, role, size_bytes")
-    .eq("order_id", id);
+    .select(
+      "id, storage_key, original_filename, role, size_bytes, content_type, created_at",
+    )
+    .eq("order_id", id)
+    .order("created_at", { ascending: true });
 
   let buyerEmail: string | null = null;
   if (order.buyer_id) {
@@ -81,6 +86,13 @@ async function Detail({
       name: f.original_filename ?? f.storage_key,
       url: data?.signedUrl ?? null,
     });
+  }
+
+  function formatBytes(n: number | null): string {
+    if (n === null) return "—";
+    if (n < 1024) return `${n} B`;
+    if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
+    return `${(n / (1024 * 1024)).toFixed(1)} MB`;
   }
 
   const specs = (item?.specs as Record<string, unknown>) ?? {};
@@ -126,12 +138,26 @@ async function Detail({
             {artworkLinks.length === 0 && (
               <li className="text-muted-foreground">No files linked yet.</li>
             )}
-            {artworkLinks.map((f) => (
-              <li key={f.name} className="flex items-center justify-between gap-4">
-                <span className="truncate">{f.name}</span>
-                {f.url ? (
+            {((files ?? []) as FileRow[]).map((f, i) => (
+              <li
+                key={f.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border py-1.5 last:border-b-0"
+              >
+                <span className="min-w-0 flex-1 basis-48 truncate">
+                  <span className="mr-2 inline-block px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em]">
+                    {f.role}
+                  </span>
+                  {f.original_filename ?? f.storage_key}
+                </span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {formatBytes(f.size_bytes)}
+                </span>
+                <span className="font-mono text-xs text-muted-foreground">
+                  {new Date(f.created_at).toLocaleString()}
+                </span>
+                {artworkLinks[i]?.url ? (
                   <a
-                    href={f.url}
+                    href={artworkLinks[i].url!}
                     className="shrink-0 font-mono text-xs text-accent-ink underline"
                   >
                     download (5 min)

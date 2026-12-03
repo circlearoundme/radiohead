@@ -2,10 +2,12 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 
+// 2 segments (legacy keys) or 3 (prefix/uuid/name since the storage
+// ownership hardening): <guest|uid>/<uuid>/<name>
 const signedUrlSchema = z.object({
   storageKey: z
     .string()
-    .regex(/^[A-Za-z0-9-]{1,100}\/[A-Za-z0-9._%-]{1,150}$/),
+    .regex(/^[A-Za-z0-9-]{1,60}(\/[A-Za-z0-9._%-]{1,150}){1,2}$/),
 });
 
 async function callerOwnsFile(userId: string, storageKey: string) {

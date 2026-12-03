@@ -19,10 +19,11 @@ async function orderProductName(orderId: string): Promise<string | null> {
   return data?.product_id ?? null;
 }
 
+// 2 segments (legacy: <uuid>/<name>) or 3 (uid-prefixed: <uid>/<uuid>/<name>)
 const proofSchema = z.object({
   storageKey: z
     .string()
-    .regex(/^[A-Za-z0-9-]{1,100}\/[A-Za-z0-9._%-]{1,150}$/),
+    .regex(/^[A-Za-z0-9-]{1,60}(\/[A-Za-z0-9._%-]{1,150}){1,2}$/),
   filename: z.string().min(1).max(255),
   requotedTotalCents: z.number().int().min(1).optional(),
 });
@@ -45,7 +46,9 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!tokenAuthorized(req) && !(await isSignedInAdmin())) {
+  const tokenOk = tokenAuthorized(req);
+  const admin = tokenOk ? null : await isSignedInAdmin(true);
+  if (!tokenOk && !admin) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
   }
 
@@ -108,6 +111,7 @@ export async function POST(
   await supabase.from("order_events").insert({
     order_id: id,
     status: "proof_sent",
+    actor: admin?.id ?? null,
     note: parsed.data.requotedTotalCents
       ? `Proof uploaded; re-quoted to ${(parsed.data.requotedTotalCents / 100).toFixed(2)} EUR.`
       : "Proof uploaded.",
