@@ -104,7 +104,7 @@ function ProductCard({
   return (
     <Link
       href={`/products/${slug}/order`}
-      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-18px_rgba(20,18,14,0.18)]"
+      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[translate,transform,border-color,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-18px_rgba(20,18,14,0.18)]"
       style={{ borderColor: undefined }}
     >
       <span
@@ -143,7 +143,7 @@ function ProductCard({
         {dict.landing.perPiece}
       </p>
       <span
-        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-[transform,opacity] duration-400 ease-out group-hover:translate-x-1 group-hover:opacity-100"
+        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-[translate,opacity] duration-400 ease-out group-hover:translate-x-1 group-hover:opacity-100"
         style={{ color: family.fg }}
       >
         {dict.landing.configure}
