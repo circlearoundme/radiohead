@@ -171,6 +171,7 @@ export const en = {
     holdNote: "Payment authorizes the amount on your card but holds the capture until you approve the production proof. Approved jobs capture immediately; re-quoted jobs capture the lower amount and the rest is released automatically.",
     proofLink: "View your production proof (link valid for 5 minutes)",
     proofNote: "Review the proof above. Approve to capture the held payment and start production. If you do not respond within a few days, the proof is auto-approved.",
+    demoNote: "How the money works: checkout only authorizes the amount on your card. We upload a proof, you approve it (or it auto-approves after the review window), and only then is the payment captured. If the job is re-quoted lower, the smaller amount is captured and the rest is released automatically.",
     notStored: "This order was placed without a database connection, so it is not stored. In production this page shows the live production status and payment.",
     offFlow: "You can place the order again whenever you are ready.",
     status: {
@@ -221,6 +222,11 @@ export const en = {
       imprint: { kicker: "Legal", title: "Imprint" },
       privacy: { kicker: "Legal", title: "Privacy policy" },
       terms: { kicker: "Legal", title: "Production and cancellation terms" },
+    },
+    consent: {
+      text: "We use only functional cookies: your language and, if you sign in, your session. No tracking, no advertising.",
+      accept: "Understood",
+      link: "Privacy policy",
     },
     footer: {
       samples: "Samples",

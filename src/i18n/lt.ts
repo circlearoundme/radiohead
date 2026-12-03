@@ -173,6 +173,7 @@ export const lt: Dict = {
     holdNote: "Apmokėjimas tik rezervuoja sumą jūsų kortelėje — nuskaitoma tik patvirtinus gamybos maketą. Patvirtinti darbai nuskaitomi iškart; perfomavus įkainį mažesniu, nuskaitoma mažesnė suma, o likutis grąžinamas automatiškai.",
     proofLink: "Peržiūrėkite gamybos maketą (nuoroda galioja 5 minutes)",
     proofNote: "Peržiūrėkite aukščiau esantį maketą. Patvirtinkite, kad nuskaitytumėte rezervuotą apmokėjimą ir pradėtumėte gamybą. Jei neatsakysite per keletą dienų, maketas patvirtinamas automatiškai.",
+    demoNote: "Kaip veikia apmokėjimas: apmokėjimo metu suma tik rezervuojama jūsų kortelėje. Mes įkeliame maketą, jūs jį patvirtinate (arba po peržiūros lango jis patvirtinamas automatiškai), ir tik tada apmokėjimas nuskaitomas. Jei darbas perfomuojamas mažesniu įkainiu, nuskaitoma mažesnė suma, o likutis grąžinamas automatiškai.",
     notStored: "Šis užsakymas pateiktas be duomenų bazės ryšio, todėl jis neišsaugotas. Gamyboje šis puslapis rodo gyvą gamybos būseną ir apmokėjimą.",
     offFlow: "Galite pateikti užsakymą iš naujo, kai būsite pasirengę.",
     status: {
@@ -223,6 +224,11 @@ export const lt: Dict = {
       imprint: { kicker: "Teisinė informacija", title: "Rekvizitai" },
       privacy: { kicker: "Teisinė informacija", title: "Privatumo politika" },
       terms: { kicker: "Teisinė informacija", title: "Gamybos ir atšaukimo sąlygos" },
+    },
+    consent: {
+      text: "Naudojame tik funkcinius slapukus: jūsų kalbą ir, jei prisijungiate, sesiją. Jokio stebėjimo, jokios reklamos.",
+      accept: "Supratau",
+      link: "Privatumo politika",
     },
     footer: {
       samples: "Pavyzdžiai",

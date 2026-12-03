@@ -15,9 +15,15 @@ export default async function ImprintPage() {
         Email: hello@printhub.example
       </p>
       <p>
-        Place the real company name, registered address, commercial register
-        number, VAT ID and managing directors here before going live. Austrian
-        law (ECG §5) requires this information on a reachable page.
+        VAT ID: LT000000000 (placeholder)<br />
+        Company code: 000000000 (placeholder)<br />
+        Managing director: (placeholder)
+      </p>
+      <p>
+        Place the real company name, registered address, company code, VAT ID
+        and managing director here before going live. Lithuanian law requires
+        this information on a reachable page for e-commerce sellers, along with
+        the supervising authority and any trade-association memberships.
       </p>
     </ContentPage>
   );

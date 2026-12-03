@@ -17,10 +17,18 @@ export default async function PrivacyPage() {
         email on Resend. We never send marketing email. Order files stay in a
         private bucket and are only reachable through short-lived signed links.
       </p>
+      <h2 className="font-display text-xl font-bold text-foreground">Cookies</h2>
+      <p>
+        Only functional cookies are used: the <code>locale</code> cookie
+        remembers your language, and Supabase sets session cookies when you
+        sign in. There are no tracking or advertising cookies and no third-party
+        analytics.
+      </p>
       <p>
         You can request export or deletion of your data at any time via
-        privacy@printhub.example. Have the legal review replace this page with
-        the final policy before going live.
+        privacy@printhub.example. This text is a placeholder for legal review
+        and must be checked by a qualified lawyer before the shop accepts real
+        consumer orders.
       </p>
     </ContentPage>
   );

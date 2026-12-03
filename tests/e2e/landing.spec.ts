@@ -28,5 +28,5 @@ test("faq accordion opens an answer", async ({ page }) => {
 
 test("footer has contact block", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByRole("contentinfo")).toContainText(/printhub/i);
+  await expect(page.getByRole("contentinfo").first()).toContainText(/printhub/i);
 });
