@@ -524,10 +524,14 @@ export function OrderPage({ product }: { product: Product }) {
             type="number"
             min={1}
             max={product.maxQuantity}
-            value={order.quantity}
+            value={order.quantity || ""}
             onChange={(e) => {
+              if (e.target.value === "") {
+                setOrder((o) => ({ ...o, quantity: 0 }));
+                return;
+              }
               const q = Number(e.target.value);
-              if (q >= 1 && q <= product.maxQuantity) {
+              if (q >= 0 && q <= product.maxQuantity) {
                 setOrder((o) => ({ ...o, quantity: q }));
               }
             }}
@@ -622,7 +626,7 @@ export function OrderPage({ product }: { product: Product }) {
               </div>
               <button
                 type="button"
-                onClick={removeFile}
+                onClick={() => fileInput.current?.click()}
                 className="flex items-center gap-1 border border-border px-3 py-1.5 text-sm transition-colors hover:border-foreground"
               >
                 <RotateCcw className="size-4" />

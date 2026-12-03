@@ -16,16 +16,45 @@ async function callerOwnsFile(userId: string, storageKey: string) {
   const supabase = createClient(url, key);
   const { data } = await supabase
     .from("order_files")
-    .select("order_id, role, orders(buyer_id)")
+    .select("order_id, role, created_by, orders(buyer_id)")
     .eq("storage_key", storageKey)
     .maybeSingle();
   const row = data as
-    | { order_id: string | null; role: string; orders?: { buyer_id: string | null }[] }
+    | {
+        order_id: string | null;
+        role: string;
+        created_by: string | null;
+        orders?: { buyer_id: string | null }[];
+      }
     | null;
   if (!row) return false;
+
+  // Pre-order uploads have no order yet: the registrant (created_by) may
+  // preview their own file, and guest-registered files (created_by null,
+  // uploaded under the guest/ prefix) stay previewable by whoever holds the
+  // unguessable storage key until the order claims them.
+  if (!row.order_id) {
+    return row.created_by === userId || row.created_by === null;
+  }
+
   const buyers = (row.orders as unknown as { buyer_id: string | null }[] | null) ?? null;
   const buyerId = Array.isArray(buyers) ? buyers[0]?.buyer_id : null;
   return buyerId === userId;
+}
+
+async function guestMayPreview(storageKey: string) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) return false;
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabase = createClient(url, key);
+  const { data } = await supabase
+    .from("order_files")
+    .select("order_id, created_by")
+    .eq("storage_key", storageKey)
+    .maybeSingle();
+  const row = data as { order_id: string | null; created_by: string | null } | null;
+  return Boolean(row && !row.order_id && row.created_by === null);
 }
 
 export async function POST(req: Request) {
@@ -64,7 +93,9 @@ export async function POST(req: Request) {
   } = await supabase.auth.getUser();
 
   const isAdmin = user ? await isSignedInAdmin() : false;
-  const owns = user ? await callerOwnsFile(user.id, parsed.data.storageKey) : false;
+  const owns = user
+    ? await callerOwnsFile(user.id, parsed.data.storageKey)
+    : await guestMayPreview(parsed.data.storageKey);
 
   if (!isAdmin && !owns) {
     return NextResponse.json(
