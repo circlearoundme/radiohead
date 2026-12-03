@@ -1,0 +1,251 @@
+"use client";
+
+import { useState, useTransition } from "react";
+import {
+  updateOptionModifier,
+  updateProduct,
+  updateTier,
+  setUserRole,
+} from "@/modules/admin/actions";
+
+const input =
+  "w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
+const label = "font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground";
+const saveBtn =
+  "mt-4 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-50";
+
+function Error({ msg }: { msg: string | null }) {
+  if (!msg) return null;
+  return <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-800">{msg}</p>;
+}
+
+export function ProductCoreForm({
+  product,
+}: {
+  product: {
+    slug: string;
+    name: string;
+    tagline: string;
+    description: string;
+    basePriceCents: number;
+    defaultQuantity: number;
+    maxQuantity: number;
+    fileHint: string;
+    imageUrl: string;
+    active: boolean;
+  };
+}) {
+  const [form, setForm] = useState(product);
+  const [error, setError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
+  const [pending, start] = useTransition();
+
+  function save() {
+    setSaved(false);
+    start(async () => {
+      const res = await updateProduct({
+        slug: product.slug,
+        name: form.name,
+        tagline: form.tagline,
+        description: form.description,
+        basePriceCents: Math.round(Number(form.basePriceCents) || 0),
+        defaultQuantity: Math.max(1, Math.round(Number(form.defaultQuantity) || 1)),
+        maxQuantity: Math.max(1, Math.round(Number(form.maxQuantity) || 1)),
+        fileHint: form.fileHint,
+        imageUrl: form.imageUrl,
+        active: form.active,
+      });
+      setError(res.error ?? null);
+      if (!res.error) setSaved(true);
+    });
+  }
+
+  return (
+    <div>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <p className={label}>Name</p>
+          <input className={input} value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
+        </div>
+        <div>
+          <p className={label}>Base price (cents)</p>
+          <input type="number" className={input} value={form.basePriceCents} onChange={(e) => setForm({ ...form, basePriceCents: Number(e.target.value) })} />
+        </div>
+        <div className="sm:col-span-2">
+          <p className={label}>Tagline</p>
+          <input className={input} value={form.tagline} onChange={(e) => setForm({ ...form, tagline: e.target.value })} />
+        </div>
+        <div className="sm:col-span-2">
+          <p className={label}>Description</p>
+          <textarea rows={3} className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        </div>
+        <div>
+          <p className={label}>Default quantity</p>
+          <input type="number" className={input} value={form.defaultQuantity} onChange={(e) => setForm({ ...form, defaultQuantity: Number(e.target.value) })} />
+        </div>
+        <div>
+          <p className={label}>Max quantity</p>
+          <input type="number" className={input} value={form.maxQuantity} onChange={(e) => setForm({ ...form, maxQuantity: Number(e.target.value) })} />
+        </div>
+        <div className="sm:col-span-2">
+          <p className={label}>File hint</p>
+          <input className={input} value={form.fileHint} onChange={(e) => setForm({ ...form, fileHint: e.target.value })} />
+        </div>
+        <div className="sm:col-span-2">
+          <p className={label}>Image URL</p>
+          <input className={input} value={form.imageUrl} onChange={(e) => setForm({ ...form, imageUrl: e.target.value })} />
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <input type="checkbox" checked={form.active} onChange={(e) => setForm({ ...form, active: e.target.checked })} />
+          Active (visible in the catalog)
+        </label>
+      </div>
+      <Error msg={error} />
+      {saved && <p className="mt-3 text-sm text-green-700">Saved.</p>}
+      <button type="button" className={saveBtn} onClick={save} disabled={pending}>
+        {pending ? "Saving..." : "Save product"}
+      </button>
+    </div>
+  );
+}
+
+export function OptionRow({
+  slug,
+  name,
+  value,
+  optionLabel,
+  priceModifierCents,
+}: {
+  slug: string;
+  name: string;
+  value: string;
+  optionLabel: string;
+  priceModifierCents: number;
+}) {
+  const [cents, setCents] = useState(priceModifierCents);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
+      <span className="text-sm">
+        {optionLabel}
+        <span className="ml-2 font-mono text-xs text-muted-foreground">{name}/{value}</span>
+      </span>
+      <span className="flex items-center gap-2">
+        <input
+          type="number"
+          aria-label={`${optionLabel} modifier in cents`}
+          className="w-24 border border-border bg-background px-2 py-1 text-sm"
+          value={cents}
+          onChange={(e) => setCents(Number(e.target.value))}
+        />
+        <button
+          type="button"
+          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+          disabled={pending || cents === priceModifierCents}
+          onClick={() =>
+            start(async () => {
+              const res = await updateOptionModifier({ slug, name, value, priceModifierCents: Math.round(cents) });
+              setError(res.error ?? null);
+            })
+          }
+        >
+          Save
+        </button>
+        {error && <span className="text-xs text-red-700">{error}</span>}
+      </span>
+    </div>
+  );
+}
+
+export function TierRow({
+  slug,
+  minQuantity,
+  maxQuantity,
+  unitPriceCents,
+}: {
+  slug: string;
+  minQuantity: number;
+  maxQuantity: number;
+  unitPriceCents: number;
+}) {
+  const [cents, setCents] = useState(unitPriceCents);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
+      <span className="font-mono text-sm">
+        {minQuantity}–{maxQuantity}
+      </span>
+      <span className="flex items-center gap-2">
+        <input
+          type="number"
+          aria-label={`unit price for tier ${minQuantity} in cents`}
+          className="w-24 border border-border bg-background px-2 py-1 text-sm"
+          value={cents}
+          onChange={(e) => setCents(Number(e.target.value))}
+        />
+        <button
+          type="button"
+          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+          disabled={pending || cents === unitPriceCents}
+          onClick={() =>
+            start(async () => {
+              const res = await updateTier({ slug, minQuantity, unitPriceCents: Math.round(cents) });
+              setError(res.error ?? null);
+            })
+          }
+        >
+          Save
+        </button>
+        {error && <span className="text-xs text-red-700">{error}</span>}
+      </span>
+    </div>
+  );
+}
+
+export function RoleForm({
+  profileId,
+  role,
+}: {
+  profileId: string;
+  role: string;
+}) {
+  const [value, setValue] = useState(role);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <span className="flex items-center gap-2">
+      <select
+        aria-label="Role"
+        className="border border-border bg-background px-2 py-1 text-sm"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      >
+        <option value="buyer">buyer</option>
+        <option value="staff">staff</option>
+        <option value="admin">admin</option>
+      </select>
+      <button
+        type="button"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+        disabled={pending || value === role}
+        onClick={() =>
+          start(async () => {
+            const res = await setUserRole({
+              profileId,
+              role: value as "buyer" | "staff" | "admin",
+            });
+            setError(res.error ?? null);
+          })
+        }
+      >
+        Save
+      </button>
+      {error && <span className="text-xs text-red-700">{error}</span>}
+    </span>
+  );
+}
