@@ -42,13 +42,19 @@ export function artworkStorageKey(file: File, prefix: string): string {
   return `${prefix}/${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
 }
 
-export async function uploadPrefix(): Promise<string> {
+export async function uploadPrefix(): Promise<{
+  prefix: string;
+  token: string | null;
+}> {
   try {
     const res = await fetch("/api/uploads", { cache: "no-store" });
-    const data = (await res.json()) as { prefix?: string };
-    return data.prefix ?? "guest";
+    const data = (await res.json()) as {
+      prefix?: string;
+      token?: string | null;
+    };
+    return { prefix: data.prefix ?? "guest", token: data.token ?? null };
   } catch {
-    return "guest";
+    return { prefix: "guest", token: null };
   }
 }
 
@@ -56,6 +62,7 @@ export function createArtworkUpload(
   file: File,
   key: string,
   onUpdate: (state: UploadState) => void,
+  authToken?: string | null,
 ): {
   start: () => void;
   pause: () => void;
@@ -74,7 +81,10 @@ export function createArtworkUpload(
       endpoint: `${url}/storage/v1/upload/resumable`,
       uploadUrl: resumeUrl,
       retryDelays: [0, 3000, 5000, 10000],
-      headers: { Authorization: `Bearer ${anonKey}`, "x-upsert": "false" },
+      headers: {
+        Authorization: `Bearer ${authToken || anonKey}`,
+        "x-upsert": "false",
+      },
       metadata: {
         bucketName: "artwork",
         objectName: key,

@@ -8,7 +8,12 @@ export async function GET(req: NextRequest) {
   }
   const { supabase } = getSupabaseRouteClient(req);
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  return NextResponse.json({ prefix: user?.id ?? "guest" });
+    data: { session },
+  } = await supabase.auth.getSession();
+  return NextResponse.json({
+    prefix: session?.user?.id ?? "guest",
+    // The browser sends this token with the TUS upload so storage RLS sees
+    // the signed-in user (the anon key alone makes every upload "anon").
+    token: session?.access_token ?? null,
+  });
 }
