@@ -43,7 +43,7 @@ async function OrdersTable({
 
   let query = supabase
     .from("orders")
-    .select("id, status, payment_status, total_cents, created_at")
+    .select("id, status, payment_status, total_cents, created_at, buyer_id, order_items(product_id)")
     .order("created_at", { ascending: false })
     .limit(100);
   if (status) query = query.eq("status", status);
@@ -51,34 +51,36 @@ async function OrdersTable({
 
   const { data: orders } = await query;
 
-  const withDetails: OrderRow[] = [];
-  for (const o of orders ?? []) {
-    const { data: item } = await supabase
-      .from("order_items")
-      .select("product_id")
-      .eq("order_id", o.id)
-      .limit(1)
-      .maybeSingle();
-    const { data: buyerRow } = await supabase
-      .from("orders")
-      .select("buyer_id")
-      .eq("id", o.id)
-      .maybeSingle();
-    let buyerEmail: string | null = null;
-    if (buyerRow?.buyer_id) {
-      const { data } = await supabase.auth.admin.getUserById(buyerRow.buyer_id);
-      buyerEmail = data?.user?.email ?? null;
-    }
-    withDetails.push({
-      id: o.id,
-      status: o.status,
-      payment_status: o.payment_status,
-      total_cents: o.total_cents,
-      created_at: o.created_at,
-      buyer_email: buyerEmail,
-      product: item?.product_id ?? null,
-    });
-  }
+  type JoinedRow = {
+    id: string;
+    status: OrderStatus;
+    payment_status: string;
+    total_cents: number;
+    created_at: string;
+    buyer_id: string | null;
+    order_items: { product_id: string }[] | null;
+  };
+  const rows = (orders ?? []) as JoinedRow[];
+
+  const emailByBuyer = new Map<string, string | null>();
+  await Promise.all(
+    [...new Set(rows.map((o) => o.buyer_id).filter((b): b is string => Boolean(b)))].map(
+      async (buyerId) => {
+        const { data } = await supabase.auth.admin.getUserById(buyerId);
+        emailByBuyer.set(buyerId, data?.user?.email ?? null);
+      },
+    ),
+  );
+
+  const withDetails: OrderRow[] = rows.map((o) => ({
+    id: o.id,
+    status: o.status,
+    payment_status: o.payment_status,
+    total_cents: o.total_cents,
+    created_at: o.created_at,
+    buyer_email: o.buyer_id ? (emailByBuyer.get(o.buyer_id) ?? null) : null,
+    product: o.order_items?.[0]?.product_id ?? null,
+  }));
 
   if (withDetails.length === 0) {
     return <p className="mt-8 text-muted-foreground">No orders match.</p>;
