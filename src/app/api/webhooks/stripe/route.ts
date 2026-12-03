@@ -51,6 +51,13 @@ export async function POST(req: Request) {
         .maybeSingle();
 
       if (order && order.status === "awaiting_payment") {
+        const guestEmail = session.customer_details?.email ?? null;
+        if (guestEmail) {
+          await supabase
+            .from("orders")
+            .update({ guest_email: guestEmail })
+            .eq("id", orderId);
+        }
         const { data: payment } = await supabase
           .from("payments")
           .select("provider_ref")

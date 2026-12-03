@@ -38,8 +38,18 @@ export function tusConfigured(): boolean {
   );
 }
 
-export function artworkStorageKey(file: File): string {
-  return `${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
+export function artworkStorageKey(file: File, prefix: string): string {
+  return `${prefix}/${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
+}
+
+export async function uploadPrefix(): Promise<string> {
+  try {
+    const res = await fetch("/api/uploads", { cache: "no-store" });
+    const data = (await res.json()) as { prefix?: string };
+    return data.prefix ?? "guest";
+  } catch {
+    return "guest";
+  }
 }
 
 export function createArtworkUpload(

@@ -168,6 +168,41 @@ adapter:
 - Without Stripe keys the order is accepted with no checkout URL and the UI
   explains that payment is not configured.
 
+## Guest checkout and object capability model
+
+Guests complete the full flow: place -> pay -> approve the proof. The order id
+(UUIDv4, unguessable) acts as the capability:
+
+- Guests land on `/orders/[id]` (public status page, service-client lookup);
+  signed-in buyers land on `/account/orders/[id]`.
+- `startCheckout` and `approveProof` load the order by id server-side, no
+  buyer scoping; `/account/*` remains login-only.
+- Guest emails: Stripe checkout captures `customer_details.email`, stored on
+  `orders.guest_email` (migration 0012); `buyerEmail()` falls back to it, so
+  proof and confirmation emails reach guests too.
+
+## Storage ownership (migration 0012)
+
+- Upload paths are prefixed with the uploader's uid (authenticated) or `guest`
+  (anonymous); the prefix comes from `GET /api/uploads`, and storage insert
+  policies enforce it: authenticated users can only write/read their own
+  prefix, anon writes are confined to `guest/`. Staff use the service role,
+  which bypasses RLS, and signed URLs are minted server-side after ownership
+  checks.
+- `order_files.created_by` records the registrant; `place_order` refuses to
+  link files that are already claimed by another order or another user.
+- Residual risk: anonymous uploads remain possible under `guest/` (guest
+  checkout needs them). They are bounded by the 500 MB bucket limit and the
+  `/api/orders/files` rate limit. A server-side upload proxy is the next step
+  if abuse appears.
+
+## VAT
+
+Default rate is 21% (Lithuania). B2B VAT IDs provided at checkout are
+format-validated (incl. the Lithuanian checksum) and checked against the EU
+VIES REST API (`src/modules/orders/vat.ts`); a VIES outage is tolerated
+gracefully. Migration 0012 and `.env.example` carry the new defaults.
+
 ## Accounts
 
 Supabase Auth with httpOnly session cookies (`@supabase/ssr`):

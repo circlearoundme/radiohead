@@ -14,6 +14,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import {
   ACCEPT_ATTRIBUTE,
   createArtworkUpload,
+  uploadPrefix,
   hasAcceptedExtension,
   maxFileSizeMb,
   tusConfigured,
@@ -287,7 +288,7 @@ export function OrderPage({ product }: { product: Product }) {
       return;
     }
 
-    const key = artworkStorageKey(file);
+    const key = artworkStorageKey(file, await uploadPrefix());
 
     if (!tusConfigured()) {
       setUpload({

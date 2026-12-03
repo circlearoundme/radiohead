@@ -6,6 +6,7 @@ import { randomUUID } from "crypto";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { quoteProduct } from "@/modules/pricing/quote";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { checkVies, formatValidVatId } from "@/modules/orders/vat";
 
 const placeOrderSchema = z.object({
   product_id: z.string().min(1).max(100),
@@ -36,6 +37,16 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
 
   const product = await getProductBySlug(parsed.data.product_id);
   if (!product) return { error: "Unknown product." };
+
+  if (parsed.data.vatId) {
+    if (!formatValidVatId(parsed.data.vatId)) {
+      return { error: "This VAT ID is not well-formed." };
+    }
+    const vies = await checkVies(parsed.data.vatId);
+    if ("reason" in vies) {
+      return { error: vies.reason };
+    }
+  }
 
   let quote;
   try {
@@ -95,5 +106,11 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
     orderId = parsed.data.clientOrderId ?? randomUUID();
   }
 
-  redirect(`/account/orders/${orderId}`);
+  const { getSupabaseServerClient } = await import("@/lib/supabase/server");
+  const userClient = await getSupabaseServerClient();
+  const {
+    data: { user },
+  } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
+
+  redirect(user ? `/account/orders/${orderId}` : `/orders/${orderId}`);
 }

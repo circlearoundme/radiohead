@@ -1,4 +1,4 @@
-export const DEFAULT_VAT_RATE = 20;
+export const DEFAULT_VAT_RATE = 21;
 
 export function vatRate(): number {
   const raw = Number(process.env.NEXT_PUBLIC_VAT_RATE);

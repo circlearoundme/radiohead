@@ -36,7 +36,7 @@ test("guest order is kept in the browser in unconfigured mode", async ({ page })
   await expect(page.getByText(/uploaded ·/).first()).toBeVisible();
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: /^Place order$/ }).click();
-  await expect(page).toHaveURL(/\/account\/orders\//, { timeout: 10000 });
+  await expect(page).toHaveURL(/\/orders\//, { timeout: 10000 });
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
   await page.goto("/account/orders");

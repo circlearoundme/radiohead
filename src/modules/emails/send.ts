@@ -41,11 +41,13 @@ export async function buyerEmail(orderId: string): Promise<string | null> {
 
   const { data: order } = await supabase
     .from("orders")
-    .select("buyer_id")
+    .select("buyer_id, guest_email")
     .eq("id", orderId)
-    .maybeSingle<{ buyer_id: string | null }>();
-  if (!order?.buyer_id) return null;
+    .maybeSingle<{ buyer_id: string | null; guest_email: string | null }>();
 
-  const { data } = await supabase.auth.admin.getUserById(order.buyer_id);
-  return data?.user?.email ?? null;
+  if (order?.buyer_id) {
+    const { data } = await supabase.auth.admin.getUserById(order.buyer_id);
+    return data?.user?.email ?? order.guest_email ?? null;
+  }
+  return order?.guest_email ?? null;
 }

@@ -10,16 +10,15 @@ export async function approveProof(orderId: string): Promise<{ error?: string }>
     return { error: "Accounts are not configured in this environment." };
   }
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return { error: "Sign in to approve the proof." };
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabaseService = createClient(url, key);
 
-  const { data: order } = await supabase
+  const { data: order } = await supabaseService
     .from("orders")
     .select("id, status")
     .eq("id", orderId)
-    .eq("buyer_id", user.id)
     .maybeSingle();
   if (!order) return { error: "Order not found." };
   if (order.status !== "proof_sent") {
