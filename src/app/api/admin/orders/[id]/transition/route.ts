@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { canTransition, type OrderStatus } from "@/modules/orders/status";
+import { currentAdminId } from "@/modules/admin/actor";
 
 const transitionSchema = z.object({
   to: z.enum([
@@ -69,13 +70,17 @@ export async function POST(
     .from("orders")
     .update({ status: parsed.data.to })
     .eq("id", id);
+  const actor = await currentAdminId();
   await supabase.from("order_events").insert({
     order_id: id,
     status: parsed.data.to,
+    actor,
     note:
       parsed.data.to === "canceled"
-        ? `Canceled by staff: ${parsed.data.reason ?? "no reason given"}`
-        : "Status set by staff.",
+        ? `Canceled by staff${parsed.data.reason ? `: ${parsed.data.reason}` : ""}`
+        : parsed.data.to === "proof_approved"
+          ? "Manually approved by staff (customer approval not waited for); payment capture follows."
+          : `Status set to ${parsed.data.to} by staff.`,
   });
 
   return NextResponse.json({ ok: true });
