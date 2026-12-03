@@ -17,6 +17,9 @@ export default async function DemoOrderStatusPage() {
         <div className="mt-12 rounded-card border border-border bg-surface p-6">
           <OrderTimeline status="prepress_check" />
         </div>
+        <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
+          {dict.orders.demoNote}
+        </p>
       </main>
     </div>
   );

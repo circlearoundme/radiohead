@@ -1,16 +1,7 @@
-import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { getServerDict } from "@/i18n/server";
 import { Reveal } from "@/components/reveal";
 
-
-const footerLinkHrefs = [
-  ["/samples", "samples"],
-  ["/templates", "templates"],
-  ["/legal/imprint", "imprint"],
-  ["/legal/privacy", "privacy"],
-  ["/legal/terms", "terms"],
-] as const;
 
 export async function ContentPage({
   kicker,
@@ -42,13 +33,6 @@ export async function ContentPage({
           </div>
         </Reveal>
       </main>
-      <footer className="flex flex-wrap gap-x-6 gap-y-2 border-t border-border py-8 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
-        {footerLinkHrefs.map(([href, key]) => (
-          <Link key={href} href={href} className="min-h-11 flex items-center transition-colors duration-300 hover:text-foreground">
-            {dict.content.footer[key]}
-          </Link>
-        ))}
-      </footer>
     </div>
   );
 }

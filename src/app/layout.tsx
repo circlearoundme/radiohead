@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
 import { getServerDict } from "@/i18n/server";
 import { DictProvider } from "@/i18n/context";
+import { SiteFooter } from "@/components/site-footer";
+import { CookieConsent } from "@/components/cookie-consent";
 import "./globals.css";
 
 const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
@@ -39,6 +41,10 @@ export default async function RootLayout({
       >
         <DictProvider locale={locale} dict={dict}>
           {children}
+          <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
+            <SiteFooter dict={dict} />
+          </div>
+          <CookieConsent />
         </DictProvider>
       </body>
     </html>

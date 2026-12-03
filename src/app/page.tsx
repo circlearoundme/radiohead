@@ -6,12 +6,17 @@ import { QuickEstimate } from "@/components/quick-estimate";
 import { Faq } from "@/components/faq";
 import { ProductArt } from "@/components/product-art";
 import { getProducts } from "@/modules/catalog/repo";
-import { fromPrice } from "@/modules/catalog/products";
+import { fromPrice, products as staticProducts } from "@/modules/catalog/products";
+import { quoteProduct } from "@/modules/pricing/quote";
 import { familyColor } from "@/modules/catalog/family";
 import { formatPrice, cn } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
 import type { Dict } from "@/i18n/en";
 
+
+function getStaticProduct(slug: string) {
+  return staticProducts.find((p) => p.slug === slug) ?? null;
+}
 
 function productName(dict: Dict, slug: string, fallback: string): string {
   return (dict.products as Record<string, string | undefined>)[slug] ?? fallback;
@@ -144,6 +149,15 @@ function ProductCard({
 }
 
 function PaperStack({ dict }: { dict: Dict }) {
+  const product = getStaticProduct("flyers");
+  const quote = product
+    ? quoteProduct(product, {
+        quantity: 250,
+        options: Object.fromEntries(
+          product.optionGroups.map((g) => [g.name, g.options[0].value]),
+        ),
+      })
+    : null;
   return (
     <div className="relative mx-auto hidden h-96 w-72 sm:block">
       <div
@@ -175,7 +189,9 @@ function PaperStack({ dict }: { dict: Dict }) {
           <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
             {dict.landing.paperCardTotal}
           </span>
-          <span className="font-display text-xl font-bold text-accent">€35.00</span>
+          <span className="font-display text-xl font-bold text-accent">
+            {quote ? formatPrice(quote.totalCents) : "€25.00"}
+          </span>
         </div>
       </div>
     </div>
