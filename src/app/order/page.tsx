@@ -19,7 +19,7 @@ export default async function OrderIndexPage() {
       <SiteHeader dict={dict.header} locale={locale} />
       <main className="py-8">
         <h1 className="font-display text-5xl font-bold tracking-tight">
-          {dict.catalog.title.replace(".", "")}<span className="text-accent">.</span>
+          {dict.catalog.title.replace(".", "")}<span className="text-accent-ink">.</span>
         </h1>
         <p className="mt-2 text-muted-foreground">
           {dict.catalog.sub}

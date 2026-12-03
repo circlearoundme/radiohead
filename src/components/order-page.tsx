@@ -484,7 +484,7 @@ export function OrderPage({ product }: { product: Product }) {
         {product.optionGroups.map((g) => (
           <fieldset key={g.name}>
             <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
-              {g.label} <span className="text-accent">*</span>
+              {g.label} <span className="text-accent-ink">*</span>
             </legend>
             <div
               className="mt-3 flex flex-wrap gap-2"
@@ -601,7 +601,7 @@ export function OrderPage({ product }: { product: Product }) {
           {missingOptions.length > 0 ? (
             <p className="mt-3 text-sm text-muted-foreground">
               {dict.configurator.choose}{" "}
-              <span className="text-accent">
+              <span className="text-accent-ink">
                 {missingOptions.map((g) => g.label).join(", ")}
               </span>{" "}
               {dict.configurator.chooseMissing}
@@ -612,7 +612,7 @@ export function OrderPage({ product }: { product: Product }) {
             </p>
           ) : uploaded ? (
             <div className="mt-3 flex flex-wrap items-center gap-4 border border-border bg-surface p-5">
-              <FileUp className="size-5 text-accent" />
+              <FileUp className="size-5 text-accent-ink" />
               <div className="flex-1">
                 <p className="text-sm font-medium">{uploaded.name}</p>
                 <p className="text-sm text-muted-foreground">
@@ -631,7 +631,7 @@ export function OrderPage({ product }: { product: Product }) {
               <button
                 type="button"
                 onClick={removeFile}
-                className="flex items-center gap-1 border border-border px-3 py-1.5 text-sm transition-colors hover:border-red-600 hover:text-red-600"
+                className="flex items-center gap-1 border border-border px-3 py-1.5 text-sm transition-colors hover:border-danger hover:text-danger"
               >
                 <X className="size-4" />
                 {dict.configurator.remove}
@@ -655,7 +655,7 @@ export function OrderPage({ product }: { product: Product }) {
                 disabled={upload.status === "uploading" || upload.status === "paused"}
                 className="flex w-full items-center gap-4 border border-dashed border-border bg-surface p-6 text-left transition-colors duration-300 hover:border-accent disabled:opacity-50"
               >
-                <FileUp className="size-6 shrink-0 text-accent" />
+                <FileUp className="size-6 shrink-0 text-accent-ink" />
                 <span>
                   <span className="block text-sm font-medium">
                     {dict.configurator.dropHere}
@@ -710,7 +710,7 @@ export function OrderPage({ product }: { product: Product }) {
                       </div>
                     )}
                     {upload.status === "error" && (
-                      <p className="border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
+                      <p className="border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">
                         {upload.error}
                       </p>
                     )}
@@ -729,7 +729,7 @@ export function OrderPage({ product }: { product: Product }) {
             <div className="mt-3 rounded-card border border-border bg-surface p-5">
               {previewLoading && (
                 <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin text-accent" />
+                  <Loader2 className="size-4 animate-spin text-accent-ink" />
                   Loading preview…
                 </p>
               )}
@@ -878,7 +878,7 @@ export function OrderPage({ product }: { product: Product }) {
               type="button"
               onClick={submitOrder}
               disabled={!termsAccepted || placing || registering || pricing || !shownEstimate}
-              className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
+              className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-55"
             >
               {registering
                 ? dict.configurator.uploading
@@ -887,7 +887,7 @@ export function OrderPage({ product }: { product: Product }) {
                   : dict.configurator.placeOrder}
             </button>
             {placeError && (
-              <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
+              <p className="mt-3 border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">
                 {placeError}
               </p>
             )}
@@ -925,14 +925,14 @@ export function OrderPage({ product }: { product: Product }) {
         <div className="mt-4 flex items-baseline justify-between border-t border-border pt-4">
           <span className="font-medium">{dict.configurator.priceEstimate}</span>
           {pricing && !estimate ? (
-            <Loader2 className="size-5 animate-spin text-accent" />
+            <Loader2 className="size-5 animate-spin text-accent-ink" />
           ) : estimate ? (
             <motion.span
               key={estimate.totalCents}
               initial={{ opacity: 0.4, scale: 0.98 }}
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.25 }}
-              className="font-display text-3xl font-bold text-accent"
+              className="font-display text-3xl font-bold text-accent-ink"
             >
               {formatPrice(estimate.totalCents)}
             </motion.span>
@@ -950,7 +950,7 @@ export function OrderPage({ product }: { product: Product }) {
           </p>
         )}
         {estimateError && (
-          <p className="mt-2 text-xs text-red-600">{estimateError}</p>
+          <p className="mt-2 text-xs text-danger">{estimateError}</p>
         )}
         <p className="mt-3 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
           Estimate only. The final price is confirmed before payment.
@@ -976,7 +976,7 @@ function PdfPreview({ pdf, page }: { pdf: OpenedPdf; page: number }) {
   if (!url) {
     return (
       <div className="mt-3 flex h-48 w-32 items-center justify-center border border-border bg-muted">
-        <Loader2 className="size-5 animate-spin text-accent" />
+        <Loader2 className="size-5 animate-spin text-accent-ink" />
       </div>
     );
   }

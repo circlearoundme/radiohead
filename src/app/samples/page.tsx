@@ -23,7 +23,7 @@ export default async function SamplesPage() {
         ))}
       </div>
       <p className="mt-8">
-        <a href="mailto:samples@printhub.example" className="text-accent underline">
+        <a href="mailto:samples@printhub.example" className="text-accent-ink underline">
           samples@printhub.example
         </a>{" "}{dict.content.samples.outro}
       </p>

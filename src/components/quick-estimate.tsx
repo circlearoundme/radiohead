@@ -121,7 +121,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
       </p>
       <Link
         href={`/products/${slug}/order`}
-        className="group mt-6 inline-flex items-center gap-2 border border-foreground bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white"
+        className="group mt-6 inline-flex items-center gap-2 border border-foreground bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
       >
         {dict.landing.configure} {(dict.products as Record<string, string | undefined>)[slug] ?? product?.name}
         <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />

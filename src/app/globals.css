@@ -11,6 +11,7 @@
   --card: #ffffff;
   --border: #e7e3d9;
   --accent: #ff6a00;
+  --accent-ink: #b34a00;
   --accent-soft: #ffede0;
   --success: #0f7a4d;
   --success-soft: #e3f2ea;
@@ -20,6 +21,8 @@
   --warning-soft: #fdf0d4;
   --violet: #6d28d9;
   --violet-soft: #efe7fc;
+  --danger: #b3261e;
+  --danger-soft: #fdecea;
   --radius: 16px;
 }
 
@@ -32,6 +35,7 @@
   --card: #1c1913;
   --border: #2e2a21;
   --accent: #ff6a00;
+  --accent-ink: #ffb266;
   --accent-soft: #33200f;
   --success: #4ade9d;
   --success-soft: #12281e;
@@ -41,6 +45,8 @@
   --warning-soft: #33280d;
   --violet: #b49aff;
   --violet-soft: #241c3a;
+  --danger: #f87171;
+  --danger-soft: #2a1412;
 }
 
 html.color-scheme-dark {
@@ -52,6 +58,7 @@ html.color-scheme-dark {
   --color-foreground: var(--foreground);
   --color-surface: var(--surface);
   --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
@@ -61,6 +68,8 @@ html.color-scheme-dark {
   --color-warning-soft: var(--warning-soft);
   --color-violet: var(--violet);
   --color-violet-soft: var(--violet-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
   --color-card: var(--card);

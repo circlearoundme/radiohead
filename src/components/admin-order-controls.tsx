@@ -21,10 +21,10 @@ const CHIP_COLOR: Record<string, string> = {
   paid_on_hold: "bg-info-soft text-info",
   proof_sent: "bg-violet-soft text-violet",
   proof_approved: "bg-violet-soft text-violet",
-  prepress_check: "bg-accent-soft text-accent",
-  printing: "bg-accent-soft text-accent",
+  prepress_check: "bg-accent-soft text-accent-ink",
+  printing: "bg-accent-soft text-accent-ink",
   ready: "bg-success-soft text-success",
-  payment_failed: "bg-red-50 text-red-600",
+  payment_failed: "bg-danger-soft text-danger",
   payment_expired: "bg-warning-soft text-warning",
   canceled: "bg-muted text-muted-foreground",
 };
@@ -110,7 +110,7 @@ export function AdminOrderControls({
           type="button"
           disabled={!proofFile || busy || status !== "paid_on_hold"}
           onClick={uploadProof}
-          className="border border-foreground px-4 py-2 transition-colors hover:border-accent hover:text-accent disabled:opacity-40"
+          className="border border-foreground px-4 py-2 transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
         >
           Send proof
         </button>
@@ -166,7 +166,7 @@ export function AdminOrderControls({
                       reason: reason.trim(),
                     })
                   }
-                  className="border border-red-600 px-3 py-1.5 text-red-600 transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
+                  className="border border-danger px-3 py-1.5 text-danger transition-colors hover:bg-red-600 hover:text-white disabled:opacity-40"
                 >
                   Confirm cancel
                 </button>
@@ -183,7 +183,7 @@ export function AdminOrderControls({
             <button
               type="button"
               onClick={() => setCancelOpen(true)}
-              className="border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-red-600 hover:text-red-600"
+              className="border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-danger hover:text-danger"
             >
               Cancel order…
             </button>

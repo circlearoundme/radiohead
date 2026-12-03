@@ -36,7 +36,7 @@ export function OrderActions({
           type="button"
           disabled={pending}
           onClick={() => run(() => startCheckout(orderId))}
-          className="border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
+          className="border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-55"
         >
           {pending ? dict.orders.startingCheckout : dict.orders.payNow}
         </button>
@@ -51,10 +51,10 @@ export function OrderActions({
         </button>
       )}
       {pending && (
-        <Loader2 className="ml-3 inline size-4 animate-spin text-accent" />
+        <Loader2 className="ml-3 inline size-4 animate-spin text-accent-ink" />
       )}
       {error && (
-        <p className="mt-3 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-3 border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">
           {error}
         </p>
       )}

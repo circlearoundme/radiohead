@@ -79,7 +79,7 @@ async function Detail({
     <main className="py-8">
       <h1 className="font-display text-4xl font-bold tracking-tight">
         Order {order.id.slice(0, 8)}
-        <span className="text-accent">.</span>
+        <span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-2 text-muted-foreground">
         {ORDER_STATUS_LABELS[order.status as OrderStatus]} ·{" "}
@@ -122,7 +122,7 @@ async function Detail({
                 {f.url ? (
                   <a
                     href={f.url}
-                    className="shrink-0 font-mono text-xs text-accent underline"
+                    className="shrink-0 font-mono text-xs text-accent-ink underline"
                   >
                     download (5 min)
                   </a>

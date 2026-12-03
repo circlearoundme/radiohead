@@ -81,7 +81,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     <div className="mx-auto max-w-sm">
       <h1 className="font-display text-4xl font-bold tracking-tight">
         {mode === "login" ? dict.auth.loginTitle : dict.auth.signupTitle}
-        <span className="text-accent">.</span>
+        <span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-2 text-sm text-muted-foreground">
         {mode === "login" ? dict.auth.loginSub : dict.auth.signupSub}
@@ -131,7 +131,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <button
           type="submit"
           disabled={busy}
-          className="w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-white disabled:opacity-55"
+          className="w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-55"
         >
           {busy ? dict.auth.working : mode === "login" ? dict.auth.signIn : dict.auth.createAccount}
         </button>
@@ -143,7 +143,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         </p>
       )}
       {error && (
-        <p className="mt-4 border-l-2 border-red-600 bg-red-50 p-3 text-sm text-red-700">
+        <p className="mt-4 border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">
           {error}
         </p>
       )}
@@ -156,14 +156,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           {mode === "login" ? (
             <>
               {dict.auth.noAccount}{" "}
-              <Link href="/signup" className="inline-flex min-h-11 items-center text-accent">
+              <Link href="/signup" className="inline-flex min-h-11 items-center text-accent-ink">
                 {dict.auth.createOne}
               </Link>
             </>
           ) : (
             <>
               {dict.auth.alreadyRegistered}{" "}
-              <Link href="/login" className="inline-flex min-h-11 items-center text-accent">
+              <Link href="/login" className="inline-flex min-h-11 items-center text-accent-ink">
                 {dict.auth.signInLink}
               </Link>
             </>
