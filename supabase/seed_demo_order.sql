@@ -1,6 +1,7 @@
--- Demo order for the admin panel. Run in the Supabase SQL editor.
+-- Demo orders for the admin panel. Run in the Supabase SQL editor.
 -- Creates one guest order in "proof_sent" (authorized, proof waiting)
 -- and one in "printing" with due dates, so the panel has something to show.
+-- Safe to re-run: it also backfills tracking numbers on existing demo rows.
 
 do $$
 declare
@@ -24,8 +25,8 @@ begin
     (v_guest1, 'paid_on_hold', 'Payment authorized, held until proof approval'),
     (v_guest1, 'proof_sent', 'Proof uploaded and emailed to the customer');
 
-  insert into orders (id, status, payment_status, total_cents, guest_email, due_date, created_at)
-  values (v_guest2, 'printing', 'paid', 13800, 'jonas.demo@printhub.example', current_date + 1, now() - interval '2 days');
+  insert into orders (id, status, payment_status, total_cents, guest_email, due_date, tracking_number, created_at)
+  values (v_guest2, 'printing', 'paid', 13800, 'jonas.demo@printhub.example', current_date + 1, 'LT-2024-0001', now() - interval '2 days');
 
   insert into order_items (id, order_id, product_id, quantity, specs, unit_price_cents, line_total_cents, price_breakdown)
   values (gen_random_uuid(), v_guest2, 'banners', 2,
@@ -41,3 +42,10 @@ begin
     (v_guest2, 'prepress_check', 'Status set to prepress_check by staff.'),
     (v_guest2, 'printing', 'Status set to printing by staff.');
 end $$;
+
+-- Backfill tracking number on demo orders created by an earlier run of this seed.
+update orders
+  set tracking_number = 'LT-2024-0001'
+  where guest_email = 'jonas.demo@printhub.example'
+    and status = 'printing'
+    and tracking_number is null;

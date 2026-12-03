@@ -181,6 +181,7 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
     approveNote: "Patvirtinant nuskaitomas apmokėjimas ir pradedama gamyba.",
     approved: "Patvirtinote šį maketą. Apmokėjimas nuskaitomas, darbas gamyboje.",
     timeline: "Eiga",
+    tracking: "Jūsų siunta pakeliui. Sekimo numeris:",
     holdNote: "Apmokėjimas tik rezervuoja sumą jūsų kortelėje — nuskaitoma tik patvirtinus gamybos maketą. Patvirtinti darbai nuskaitomi iškart; perfomavus įkainį mažesniu, nuskaitoma mažesnė suma, o likutis grąžinamas automatiškai.",
     proofLink: "Peržiūrėkite gamybos maketą (nuoroda galioja 5 minutes)",
     proofNote: "Peržiūrėkite aukščiau esantį maketą. Patvirtinkite, kad nuskaitytumėte rezervuotą apmokėjimą ir pradėtumėte gamybą. Jei neatsakysite per keletą dienų, maketas patvirtinamas automatiškai.",

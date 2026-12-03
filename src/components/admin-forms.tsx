@@ -4,6 +4,8 @@ import { useState, useTransition } from "react";
 import {
   createProduct,
   setOrderDueDate,
+  setOrderStatus,
+  setOrderTracking,
   updateOptionModifier,
   updateProduct,
   updateTier,
@@ -312,6 +314,118 @@ export function NewProductForm() {
       <button type="button" className={saveBtn} onClick={save} disabled={pending}>
         {pending ? "Creating..." : "Create product"}
       </button>
+    </div>
+  );
+}
+
+export function TrackingForm({
+  orderId,
+  trackingNumber,
+}: {
+  orderId: string;
+  trackingNumber: string | null;
+}) {
+  const [value, setValue] = useState(trackingNumber ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <span className="flex items-center gap-2">
+      <input
+        type="text"
+        aria-label="Tracking number"
+        placeholder="e.g. LT-2024-0001"
+        className="border border-border bg-background px-2 py-1 font-mono text-sm"
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+      />
+      <button
+        type="button"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+        disabled={pending || value === (trackingNumber ?? "")}
+        onClick={() =>
+          start(async () => {
+            const res = await setOrderTracking({
+              orderId,
+              trackingNumber: value,
+            });
+            setError(res.error ?? null);
+          })
+        }
+      >
+        Save
+      </button>
+      {error && <span className="text-xs text-danger">{error}</span>}
+    </span>
+  );
+}
+
+const MANUAL_STATUSES = [
+  "awaiting_payment",
+  "paid_on_hold",
+  "proof_sent",
+  "proof_approved",
+  "received",
+  "prepress_check",
+  "printing",
+  "ready",
+  "canceled",
+] as const;
+
+export function ManualStatusForm({
+  orderId,
+  status,
+}: {
+  orderId: string;
+  status: string;
+}) {
+  const [value, setValue] = useState(status);
+  const [note, setNote] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-center gap-2">
+        <select
+          aria-label="Set status"
+          className="border border-border bg-background px-2 py-1 text-sm"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+        >
+          {MANUAL_STATUSES.map((s) => (
+            <option key={s} value={s}>
+              {s.replaceAll("_", " ")}
+            </option>
+          ))}
+        </select>
+        <input
+          type="text"
+          aria-label="Status note (optional)"
+          placeholder="note (optional)"
+          className="min-w-0 flex-1 border border-border bg-background px-2 py-1 text-sm"
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+        <button
+          type="button"
+          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+          disabled={pending || value === status}
+          onClick={() =>
+            start(async () => {
+              const res = await setOrderStatus({
+                orderId,
+                status: value,
+                note,
+              });
+              setError(res.error ?? null);
+            })
+          }
+        >
+          Set
+        </button>
+      </div>
+      {error && <span className="text-xs text-danger">{error}</span>}
     </div>
   );
 }

@@ -179,6 +179,7 @@ export const en = {
     approveNote: "Approving captures the payment and starts production.",
     approved: "You approved this proof. Payment captured and the job is in production.",
     timeline: "Timeline",
+    tracking: "Your parcel is on the way. Tracking number:",
     holdNote: "Payment authorizes the amount on your card but holds the capture until you approve the production proof. Approved jobs capture immediately; re-quoted jobs capture the lower amount and the rest is released automatically.",
     proofLink: "View your production proof (link valid for 5 minutes)",
     proofNote: "Review the proof above. Approve to capture the held payment and start production. If you do not respond within a few days, the proof is auto-approved.",

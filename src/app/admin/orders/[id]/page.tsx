@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AdminOrderControls, StatusChip } from "@/components/admin-order-controls";
-import { DueDateForm } from "@/components/admin-forms";
+import { DueDateForm, ManualStatusForm, TrackingForm } from "@/components/admin-forms";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
 
@@ -40,7 +40,9 @@ async function Detail({
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, payment_status, total_cents, created_at, buyer_id, proof_sent_at, due_date")
+    .select(
+      "id, status, payment_status, total_cents, created_at, buyer_id, proof_sent_at, due_date, tracking_number",
+    )
     .eq("id", id)
     .maybeSingle();
 
@@ -145,6 +147,21 @@ async function Detail({
           <h2 className="mt-6 font-display text-xl font-bold">Due date</h2>
           <div className="mt-2">
             <DueDateForm orderId={order.id} dueDate={order.due_date ?? null} />
+          </div>
+          <h2 className="mt-6 font-display text-xl font-bold">Tracking</h2>
+          <div className="mt-2">
+            <TrackingForm
+              orderId={order.id}
+              trackingNumber={order.tracking_number ?? null}
+            />
+          </div>
+          <h2 className="mt-6 font-display text-xl font-bold">Set status</h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Manual override — any status, any direction. The change and the actor
+            are logged in the history below.
+          </p>
+          <div className="mt-2">
+            <ManualStatusForm orderId={order.id} status={order.status as string} />
           </div>
           <h2 className="mt-6 font-display text-xl font-bold">Proof</h2>
           <AdminOrderControls orderId={order.id} status={order.status} />

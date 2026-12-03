@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { adminServiceClient } from "./service";
+import { currentAdminId } from "./actor";
 
 type ActionResult = { error?: string };
 
@@ -233,5 +234,99 @@ export async function setOrderDueDate(input: {
 
   revalidatePath(`/admin/orders/${input.orderId}`);
   revalidatePath("/admin/capacity");
+  return {};
+}
+
+const VALID_STATUSES = new Set([
+  "awaiting_payment",
+  "paid_on_hold",
+  "proof_sent",
+  "proof_approved",
+  "received",
+  "prepress_check",
+  "proof_approval",
+  "printing",
+  "ready",
+  "payment_failed",
+  "payment_expired",
+  "canceled",
+]);
+
+export async function setOrderStatus(input: {
+  orderId: string;
+  status: string;
+  note: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  if (!VALID_STATUSES.has(input.status))
+    return { error: "Unknown status." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("status")
+    .eq("id", input.orderId)
+    .maybeSingle();
+  if (!order) return { error: "Order not found." };
+  const from = order.status as string;
+
+  const { error } = await supabase
+    .from("orders")
+    .update({ status: input.status })
+    .eq("id", input.orderId);
+  if (error) return { error: error.message };
+
+  const actor = await currentAdminId();
+  await supabase.from("order_events").insert({
+    order_id: input.orderId,
+    status: input.status,
+    actor,
+    note:
+      input.note.trim() ||
+      `Status manually set from ${from} to ${input.status} by staff.`,
+  });
+
+  revalidatePath(`/admin/orders/${input.orderId}`);
+  revalidatePath("/admin");
+  revalidatePath("/admin/capacity");
+  revalidatePath(`/orders/${input.orderId}`);
+  return {};
+}
+
+export async function setOrderTracking(input: {
+  orderId: string;
+  trackingNumber: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const value = input.trackingNumber.trim() || null;
+  const { data: order } = await supabase
+    .from("orders")
+    .select("status")
+    .eq("id", input.orderId)
+    .maybeSingle();
+  if (!order) return { error: "Order not found." };
+
+  const { error } = await supabase
+    .from("orders")
+    .update({ tracking_number: value })
+    .eq("id", input.orderId);
+  if (error) return { error: error.message };
+
+  const actor = await currentAdminId();
+  await supabase.from("order_events").insert({
+    order_id: input.orderId,
+    status: order.status as string,
+    actor,
+    note: value
+      ? `Tracking number set to ${value} by staff.`
+      : "Tracking number cleared by staff.",
+  });
+
+  revalidatePath(`/admin/orders/${input.orderId}`);
+  revalidatePath(`/orders/${input.orderId}`);
   return {};
 }

@@ -19,6 +19,7 @@ type OrderData = {
   quantity: number;
   fileName: string | null;
   proofUrl: string | null;
+  trackingNumber: string | null;
 };
 
 async function loadOrder(id: string): Promise<OrderData | null> {
@@ -27,7 +28,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, total_cents")
+    .select("id, status, total_cents, tracking_number")
     .eq("id", id)
     .maybeSingle();
   if (!order) return null;
@@ -76,6 +77,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
     quantity: item?.quantity ?? 0,
     fileName: file?.original_filename ?? null,
     proofUrl,
+    trackingNumber: order.tracking_number ?? null,
   };
 }
 
@@ -122,6 +124,12 @@ async function OrderContent({ params, dict }: { params: Promise<{ id: string }>;
         <OrderTimeline status={order?.status ?? "awaiting_payment"} />
       </div>
 
+      {order?.trackingNumber && (
+        <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
+          {dict.orders.tracking}{" "}
+          <span className="font-mono">{order.trackingNumber}</span>
+        </p>
+      )}
       {(!order || order.status === "awaiting_payment") && (
         <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
           {dict.orders.holdNote}
