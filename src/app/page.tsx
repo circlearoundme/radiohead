@@ -94,11 +94,11 @@ function ProductCard({
   return (
     <Link
       href={`/products/${slug}/order`}
-      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[transform,border-color,box-shadow] duration-300 hover:-translate-y-1.5"
+      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[transform,border-color,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-18px_rgba(20,18,14,0.18)]"
       style={{ borderColor: undefined }}
     >
       <span
-        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-300 group-hover:scale-x-100"
+        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
         style={{ background: family.fg }}
       />
       <span className="flex h-28 items-center justify-center border-b border-border bg-muted/40" style={{ background: family.soft }}>
@@ -106,7 +106,7 @@ function ProductCard({
           // eslint-disable-next-line @next/next/no-img-element
           <img src={imageUrl} alt={name} className="h-full w-full object-cover" />
         ) : (
-          <ProductArt slug={slug} className="h-24 w-24 transition-transform duration-300 group-hover:scale-110" />
+          <ProductArt slug={slug} className="h-24 w-24 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110" />
         )}
       </span>
       <span
@@ -133,7 +133,7 @@ function ProductCard({
         {dict.landing.perPiece}
       </p>
       <span
-        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-[transform,opacity] duration-300 group-hover:translate-x-1 group-hover:opacity-100"
+        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-[transform,opacity] duration-400 ease-out group-hover:translate-x-1 group-hover:opacity-100"
         style={{ color: family.fg }}
       >
         {dict.landing.configure}
@@ -220,7 +220,7 @@ export default async function Home() {
                   className="group inline-flex items-center gap-2 border border-transparent bg-accent px-7 py-3.5 font-semibold text-white transition-colors duration-300 hover:border-foreground hover:bg-foreground"
                 >
                   {dict.landing.ctaPrimary}
-                  <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
+                  <ArrowRight className="size-4 transition-transform duration-500 ease-out group-hover:translate-x-1" />
                 </Link>
                 <Link
                   href="/orders/demo"
@@ -313,7 +313,7 @@ export default async function Home() {
                 {dict.landing.process.map((s, i) => (
                   <Reveal key={s.name} delay={i * 0.06}>
                     <li
-                      className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-[padding,background-color] duration-300 hover:pl-3 last:border-b"
+                      className="grid grid-cols-[70px_1fr] items-baseline gap-6 border-t border-border py-7 transition-[padding,background-color] duration-500 ease-out hover:pl-3 last:border-b"
                     >
                       <span className="font-mono text-sm text-accent">
                         {String(i + 1).padStart(2, "0")}
@@ -381,7 +381,7 @@ export default async function Home() {
             ["/legal/privacy", dict.content.footer.privacy],
             ["/legal/terms", dict.content.footer.terms],
           ].map(([href, label]) => (
-            <Link key={href} href={href} className="hover:text-accent">
+            <Link key={href} href={href} className="transition-colors duration-300 hover:text-accent">
               {label}
             </Link>
           ))}
