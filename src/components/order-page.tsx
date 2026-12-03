@@ -544,12 +544,16 @@ export function OrderPage({ product }: { product: Product }) {
             className="mt-3 w-28 border border-border bg-surface px-4 py-2 text-center text-sm focus-visible:outline-none focus-visible:border-accent"
           />
           <div className="mt-3 flex flex-wrap gap-2">
-            {product.tiers.map((t) => (
+            {product.tiers.map((t) => {
+              const inTier =
+                order.quantity >= t.min &&
+                (t.max == null || order.quantity <= t.max);
+              return (
               <RadioChip
                 key={t.min}
                 name="tier"
                 value={String(t.min)}
-                checked={order.quantity === t.min}
+                checked={inTier}
                 onChange={() => setOrder((o) => ({ ...o, quantity: t.min }))}
               >
                 {t.min}+
@@ -557,7 +561,8 @@ export function OrderPage({ product }: { product: Product }) {
                   = {formatPrice(t.unitPriceCents)}/unit
                 </span>
               </RadioChip>
-            ))}
+              );
+            })}
           </div>
         </fieldset>
 
