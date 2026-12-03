@@ -8,6 +8,7 @@ import { ProductArt } from "@/components/product-art";
 import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice, products as staticProducts } from "@/modules/catalog/products";
 import { quoteProduct } from "@/modules/pricing/quote";
+import { maxFileSizeMb } from "@/modules/files/tus-upload";
 import { familyColor } from "@/modules/catalog/family";
 import { formatPrice, cn } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
@@ -364,7 +365,12 @@ export default async function Home() {
               </Reveal>
               <Reveal delay={0.1}>
                 <div className="mt-10">
-                  <Faq faq={dict.landing.faq} />
+                  <Faq
+                    faq={dict.landing.faq.map((f) => ({
+                      ...f,
+                      a: f.a.replace("{max}", String(maxFileSizeMb())),
+                    }))}
+                  />
                 </div>
               </Reveal>
             </div>

@@ -47,7 +47,7 @@ export const lt: Dict = {
       },
       {
         q: "Kokius failus galiu įkelti?",
-        a: "PDF, TIFF, PNG, JPEG, AI ir EPS, iki 500 MB. PDF failai tikrinami jūsų naršyklėje: puslapio dydis, puslapių skaičius ir peržiūra puslapis po puslapio, kol kas nors neišsiųsta.",
+        a: "PDF, TIFF, PNG, JPEG, AI ir EPS, iki {max} MB vienam failui. PDF ir vaizdai gauna aktyvią peržiūrą naršyklėje (puslapio dydis, skaičius, puslapis po puslapio). AI ir EPS failai priimami, bet juos patikrina mūsų maketavimo komanda po užsakymo - naršyklėje peržiūros nėra.",
       },
       {
         q: "Kiek trunka užsakymas?",

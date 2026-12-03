@@ -17,6 +17,16 @@ export default async function PrivacyPage() {
         email on Resend. We never send marketing email. Order files stay in a
         private bucket and are only reachable through short-lived signed links.
       </p>
+      <h2 className="font-display text-xl font-bold text-foreground">Artwork retention</h2>
+      <p>
+        Uploaded artwork is kept only as long as needed to produce, deliver and
+        support your order. Unattached uploads are deleted after 7 days.
+        Artwork for completed orders is deleted 90 days after the order is
+        ready (configurable). Order records themselves - product, price,
+        invoice reference - are kept for the statutory accounting period; the
+        artwork files themselves are not. Deletion runs automatically, and you
+        can request earlier deletion at any time via privacy@printhub.example.
+      </p>
       <h2 className="font-display text-xl font-bold text-foreground">Cookies</h2>
       <p>
         Only functional cookies are used: the <code>locale</code> cookie

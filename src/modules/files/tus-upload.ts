@@ -23,7 +23,7 @@ export const ACCEPT_ATTRIBUTE = ACCEPTED_EXTENSIONS.map((e) => `.${e}`).join(","
 
 export function maxFileSizeMb(): number {
   const raw = Number(process.env.NEXT_PUBLIC_MAX_FILE_MB);
-  return Number.isFinite(raw) && raw > 0 ? raw : 500;
+  return Number.isFinite(raw) && raw > 0 ? raw : 50;
 }
 
 export function hasAcceptedExtension(filename: string): boolean {
