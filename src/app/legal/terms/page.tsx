@@ -43,7 +43,7 @@ export default async function TermsPage() {
       </p>
       <h2 className="font-display text-xl font-bold text-foreground">Dispute resolution</h2>
       <p>
-        EU consumers can use the European Commission's Online Dispute
+        EU consumers can use the European Commission&apos;s Online Dispute
         Resolution platform. This text is a placeholder for legal review and
         must be checked by a qualified lawyer before the shop accepts real
         consumer orders.
