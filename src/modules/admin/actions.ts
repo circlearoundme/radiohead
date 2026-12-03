@@ -89,6 +89,158 @@ export async function updateOptionModifier(input: {
   return {};
 }
 
+const NAME_RE = /^[a-z0-9-]{1,40}$/;
+const VALUE_RE = /^[\w .%&+×÷-]{1,80}$/;
+
+export async function addProductOption(input: {
+  slug: string;
+  name: string;
+  value: string;
+  priceModifierCents: number;
+  groupLabel: string;
+  optionLabel: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  if (!NAME_RE.test(input.name))
+    return {
+      error: 'Group key: lowercase letters, digits, dashes (e.g. "fixing").',
+    };
+  if (!VALUE_RE.test(input.value))
+    return { error: "Value is required (max 80 characters)." };
+  if (!Number.isInteger(input.priceModifierCents))
+    return { error: "Modifier must be a whole number of cents." };
+
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Unknown product." };
+
+  const { error } = await supabase.from("product_options").insert({
+    product_id: product.id,
+    name: input.name,
+    value: input.value,
+    price_modifier_cents: input.priceModifierCents,
+    group_label: input.groupLabel.trim() || input.name,
+    option_label: input.optionLabel.trim() || input.value,
+  });
+  if (error)
+    return {
+      error:
+        error.code === "23505"
+          ? "This value already exists in the group."
+          : error.message,
+    };
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  revalidatePath("/order");
+  revalidatePath(`/order/${input.slug}`);
+  return {};
+}
+
+export async function deleteProductOption(input: {
+  slug: string;
+  name: string;
+  value: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Unknown product." };
+
+  const { error } = await supabase
+    .from("product_options")
+    .delete()
+    .eq("product_id", product.id)
+    .eq("name", input.name)
+    .eq("value", input.value);
+  if (error) return { error: error.message };
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  revalidatePath("/order");
+  revalidatePath(`/order/${input.slug}`);
+  return {};
+}
+
+export async function addTier(input: {
+  slug: string;
+  minQuantity: number;
+  maxQuantity: number;
+  unitPriceCents: number;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  if (
+    !Number.isInteger(input.minQuantity) ||
+    input.minQuantity < 1 ||
+    !Number.isInteger(input.maxQuantity) ||
+    input.maxQuantity < input.minQuantity
+  )
+    return { error: "Tier bounds must be positive, max >= min." };
+  if (!Number.isInteger(input.unitPriceCents) || input.unitPriceCents < 0)
+    return { error: "Unit price must be a whole number of cents." };
+
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Unknown product." };
+
+  const { error } = await supabase.from("pricing_rules").insert({
+    product_id: product.id,
+    min_quantity: input.minQuantity,
+    max_quantity: input.maxQuantity,
+    unit_price_cents: input.unitPriceCents,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  revalidatePath("/order");
+  revalidatePath(`/order/${input.slug}`);
+  return {};
+}
+
+export async function deleteTier(input: {
+  slug: string;
+  minQuantity: number;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Unknown product." };
+
+  const { error } = await supabase
+    .from("pricing_rules")
+    .delete()
+    .eq("product_id", product.id)
+    .eq("min_quantity", input.minQuantity);
+  if (error) return { error: error.message };
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  revalidatePath("/order");
+  revalidatePath(`/order/${input.slug}`);
+  return {};
+}
+
 export async function updateTier(input: {
   slug: string;
   minQuantity: number;
