@@ -55,7 +55,7 @@ export function SiteHeader({
           </span>
           <Link
             href="/order"
-            className="flex min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+            className="hidden min-h-11 items-center border border-foreground bg-foreground px-4 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] sm:flex"
           >
             {dict.startAnOrder}
           </Link>
