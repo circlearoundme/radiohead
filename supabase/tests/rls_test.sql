@@ -11,7 +11,7 @@
 -- Expected results are stated per query. A passing run returns PASS rows.
 
 create or replace function public.test_rls(user_a uuid, user_b uuid)
-returns table(check text, result boolean)
+returns table(check_name text, result boolean)
 language plpgsql
 security definer
 set search_path = public, auth
