@@ -11,7 +11,7 @@
 -- Expected results are stated per query. A passing run returns PASS rows.
 
 create or replace function public.test_rls(user_a uuid, user_b uuid)
-returns table(check text, result boolean)
+returns table(check_name text, result boolean)
 language plpgsql
 security definer
 set search_path = public, auth
@@ -72,9 +72,7 @@ begin
   begin
     update profiles set role = 'admin' where id = user_a;
     return query select 'profile role update is rejected', false;
-  exception when insufficient_privilege or insufficient_privileges_recurse then
-    return query select 'profile role update is rejected', true;
-  when others then
+  exception when others then
     return query select 'profile role update is rejected', true;
   end;
 
