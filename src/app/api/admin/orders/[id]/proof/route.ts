@@ -107,6 +107,33 @@ export async function POST(
     proof_sent_at: new Date().toISOString(),
   };
   if (parsed.data.requotedTotalCents) {
+    // M3 (option A): Stripe cannot capture more than was authorized, so an
+    // upward re-quote would be silently under-collected. Block it -- if the
+    // job genuinely costs more, that is a customer conversation, not a
+    // silent charge. Downward re-quotes capture the lower amount and the
+    // hold on the rest is released automatically.
+    const { data: payment } = await supabase
+      .from("payments")
+      .select("amount_cents")
+      .eq("order_id", id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (
+      payment?.amount_cents &&
+      parsed.data.requotedTotalCents > payment.amount_cents
+    ) {
+      return NextResponse.json(
+        {
+          error: `This re-quote (${(
+            parsed.data.requotedTotalCents / 100
+          ).toFixed(2)} EUR) exceeds the authorized ${(
+            payment.amount_cents / 100
+          ).toFixed(2)} EUR and cannot be captured. Send the proof at the original price or contact the customer.`,
+        },
+        { status: 400 },
+      );
+    }
     updates.total_cents = parsed.data.requotedTotalCents;
   }
 
