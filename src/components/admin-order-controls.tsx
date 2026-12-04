@@ -155,6 +155,11 @@ export function AdminOrderControls({
           {busy ? "Sending…" : "Send proof"}
         </button>
       </div>
+      <p className="text-xs text-muted-foreground">
+        Re-quote in cents — downward only: Stripe cannot capture more than
+        the authorized amount, so an upward re-quote is rejected.
+      </p>
+
       {status !== "paid_on_hold" && (
         <p className="text-xs text-muted-foreground">
           A proof can be sent while the order is paid, on hold. Current status:
