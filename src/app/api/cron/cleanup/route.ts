@@ -11,9 +11,22 @@ function orphanDays(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : 7;
 }
 
-export async function POST(req: NextRequest) {
+function authorized(req: NextRequest): boolean {
   const token = process.env.ADMIN_API_TOKEN;
-  if (!token || req.headers.get("x-admin-token") !== token) {
+  if (token && req.headers.get("x-admin-token") === token) return true;
+  // Vercel Cron: GET with Authorization: Bearer ${CRON_SECRET}
+  const secret = process.env.CRON_SECRET;
+  if (secret && req.headers.get("authorization") === `Bearer ${secret}`) return true;
+  return false;
+}
+
+// Vercel Cron sends GET requests.
+export async function GET(req: NextRequest) {
+  return POST(req);
+}
+
+export async function POST(req: NextRequest) {
+  if (!authorized(req)) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
   }
   if (!isSupabaseConfigured()) {

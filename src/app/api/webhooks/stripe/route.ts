@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
+import { siteUrl } from "@/lib/site-url";
 import { getStripe } from "@/modules/payments/gateway";
 import {
   buyerEmail,
@@ -38,10 +39,15 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
   }
 
+  // M2: when the database is unreachable or a write fails, answer 5xx so
+  // Stripe retries the event instead of silently losing it.
+  let dbFailure = false;
+
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const orderId = session.metadata?.orderId;
     const supabase = await serviceClient();
+    if (!supabase) dbFailure = true;
 
     if (orderId && supabase) {
       const { data: order } = await supabase
@@ -50,7 +56,9 @@ export async function POST(req: Request) {
         .eq("id", orderId)
         .maybeSingle();
 
-      if (order && order.status === "awaiting_payment") {
+      // M1: a declined first card attempt marks the order payment_failed;
+      // the completed session of a later attempt must still be processed.
+      if (order && ["awaiting_payment", "payment_failed", "payment_expired"].includes(order.status)) {
         const guestEmail = session.customer_details?.email ?? null;
         if (guestEmail) {
           await supabase
@@ -100,19 +108,23 @@ export async function POST(req: Request) {
 
         const { data: item } = await supabase
           .from("order_items")
-          .select("product_id")
+          .select("products(name)")
           .eq("order_id", orderId)
           .limit(1)
           .maybeSingle();
+        const productName =
+          (item?.products as unknown as { name: string } | null)?.name ??
+          "your print";
         const email = await buyerEmail(orderId);
         if (email) {
-          const site = process.env.NEXT_PUBLIC_SITE_URL ?? "";
+          // M6: absolute link; NEXT_PUBLIC_SITE_URL or the Vercel URL.
+          const site = siteUrl();
           await sendTransactionalEmail({
             to: email,
-            subject: `Order confirmed — ${(item?.product_id ?? "your print")} (${orderId.slice(0, 8)})`,
+            subject: `Order confirmed — ${productName} (${orderId.slice(0, 8)})`,
             react: OrderConfirmationEmail({
               orderId,
-              productName: item?.product_id ?? "your print",
+              productName,
               totalFormatted: ((session.amount_total ?? 0) / 100).toFixed(2) + " EUR",
               trackUrl: site ? `${site}/orders/${orderId}` : `/orders/${orderId}`,
             }),
@@ -173,6 +185,7 @@ export async function POST(req: Request) {
   if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
     const supabase = await serviceClient();
+    if (!supabase) dbFailure = true;
     if (supabase) {
       const { data: payment } = await supabase
         .from("payments")
@@ -180,17 +193,32 @@ export async function POST(req: Request) {
         .eq("provider_ref", charge.payment_intent as string)
         .maybeSingle();
       if (payment) {
+        // M4: keep the order's real status in the event; only mark the
+        // payment fully refunded when the whole amount is back.
+        const fully = charge.amount_refunded >= charge.amount;
         await supabase
           .from("payments")
-          .update({ status: "refunded" })
+          .update({ status: fully ? "refunded" : "paid" })
           .eq("order_id", payment.order_id);
+        const { data: order } = await supabase
+          .from("orders")
+          .select("status")
+          .eq("id", payment.order_id)
+          .maybeSingle();
         await supabase.from("order_events").insert({
           order_id: payment.order_id,
-          status: "ready",
-          note: `Refund issued (event ${event.id}).`,
+          status: (order?.status as string) ?? "canceled",
+          note: `${fully ? "Refund" : "Partial refund"} issued (event ${event.id}).`,
         });
       }
     }
+  }
+
+  if (dbFailure) {
+    return NextResponse.json(
+      { error: "The database is unreachable; retry this event." },
+      { status: 503 },
+    );
   }
 
   return NextResponse.json({ received: true });

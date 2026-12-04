@@ -32,6 +32,9 @@ describe("mapCatalog", () => {
   it("maps product rows to the Product shape", () => {
     const [product] = mapCatalog(rows);
     expect(product.slug).toBe("flyers");
+    // C2: the product id (uuid) must survive mapping so order code can
+    // reference products by id.
+    expect(product.id).toBe("p1");
     expect(product.sizes[0]).toEqual({
       value: "a5",
       label: "A5",

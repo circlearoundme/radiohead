@@ -58,7 +58,7 @@ async function Detail({
 
   const { data: item } = await supabase
     .from("order_items")
-    .select("product_id, quantity, specs, unit_price_cents")
+    .select("quantity, specs, unit_price_cents, products(name)")
     .eq("order_id", id)
     .limit(1)
     .maybeSingle();
@@ -117,7 +117,7 @@ async function Detail({
           <dl className="mt-2 space-y-1 text-sm">
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Product</dt>
-              <dd>{item?.product_id ?? "—"}</dd>
+              <dd>{(item?.products as unknown as { name: string } | null)?.name ?? "—"}</dd>
             </div>
             <div className="flex justify-between">
               <dt className="text-muted-foreground">Quantity</dt>

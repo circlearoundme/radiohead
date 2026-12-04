@@ -54,6 +54,8 @@ export function mapCatalog(rows: CatalogRows): Product[] {
   }
 
   return rows.products.map((p) => {
+    // C2: the database id (uuid) travels with the product so order code can
+    // reference products by id; static products fall back to the slug.
     const options = optionsByProduct.get(p.id) ?? [];
     const sizes = options
       .filter((o) => o.name === "size")
@@ -90,6 +92,7 @@ export function mapCatalog(rows: CatalogRows): Product[] {
     const turnaround = (p.turnaround?.length ? p.turnaround : ["standard"]) as Turnaround[];
 
     return {
+      id: p.id,
       slug: p.slug,
       name: p.name,
       tagline: p.tagline ?? "",

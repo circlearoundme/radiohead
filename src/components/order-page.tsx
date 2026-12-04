@@ -238,7 +238,6 @@ export function OrderPage({ product }: { product: Product }) {
         delivery: order.delivery,
         vatId: order.vatId || undefined,
         clientOrderId: localOrderId ?? undefined,
-        sizeLabel: selectedSizeLabel,
         size: order.size === "custom" ? undefined : order.size,
         fileIds: [uploaded.recordId],
         termsAccepted: true,
