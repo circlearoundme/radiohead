@@ -72,9 +72,7 @@ begin
   begin
     update profiles set role = 'admin' where id = user_a;
     return query select 'profile role update is rejected', false;
-  exception when insufficient_privilege or insufficient_privileges_recurse then
-    return query select 'profile role update is rejected', true;
-  when others then
+  exception when others then
     return query select 'profile role update is rejected', true;
   end;
 
