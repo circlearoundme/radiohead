@@ -3,6 +3,18 @@ import { adminServiceClient } from "@/modules/admin/service";
 import { StatusChip } from "@/components/admin-order-controls";
 import { formatPrice } from "@/lib/utils";
 
+// PostgREST embeds can come back as an object (many-to-one) or wrapped in an
+// array depending on the client version -- accept both.
+function embedName(v: unknown): string | null {
+  if (Array.isArray(v)) {
+    return (v[0] as { name?: string } | undefined)?.name ?? null;
+  }
+  if (v && typeof v === "object") {
+    return (v as { name?: string }).name ?? null;
+  }
+  return null;
+}
+
 export const metadata = { title: "Capacity — PrintHub admin" };
 
 const ACTIVE_STATUSES = [
@@ -21,7 +33,7 @@ type Row = {
   due_date: string | null;
   created_at: string;
   guest_email: string | null;
-  order_items: { product_id: string; quantity: number }[] | null;
+  order_items: { products: unknown; quantity: number }[] | null;
 };
 
 export default async function AdminCapacityPage() {
@@ -40,11 +52,11 @@ export default async function AdminCapacityPage() {
 
   const { data: orders } = await supabase
     .from("orders")
-    .select("id, status, total_cents, due_date, created_at, guest_email, order_items(product_id, quantity)")
+    .select("id, status, total_cents, due_date, created_at, guest_email, order_items(products(name), quantity)")
     .in("status", [...ACTIVE_STATUSES])
     .order("due_date", { ascending: true, nullsFirst: false })
     .limit(200);
-  const rows = (orders ?? []) as Row[];
+  const rows = (orders ?? []) as unknown as Row[];
 
   const overdue = rows.filter((o) => o.due_date && o.due_date < new Date().toISOString().slice(0, 10));
   const today = rows.filter(
@@ -72,7 +84,7 @@ export default async function AdminCapacityPage() {
                 </Link>
                 <StatusChip status={o.status} />
                 <span className="font-medium">
-                  {o.order_items?.[0]?.quantity ?? "?"} × {o.order_items?.[0]?.product_id ?? "?"}
+                  {o.order_items?.[0]?.quantity ?? "?"} × {embedName(o.order_items?.[0]?.products) ?? "?"}
                 </span>
                 <span className="text-muted-foreground">{formatPrice(o.total_cents)}</span>
                 <span className="ml-auto font-mono text-xs text-muted-foreground">

@@ -15,6 +15,8 @@ export type ProductSize = {
 };
 
 export type Product = {
+  // Database uuid (products.id). Static fallback products use the slug.
+  id: string;
   slug: string;
   name: string;
   tagline: string;
@@ -43,6 +45,7 @@ function tiers(unitPrices: number[]) {
 
 export const products: Product[] = [
   {
+    id: "flyers",
     slug: "flyers",
     name: "Flyers",
     tagline: "Handed out, pinned up, slid under doors",
@@ -82,6 +85,7 @@ export const products: Product[] = [
     imageUrl: null,
   },
   {
+    id: "business-cards",
     slug: "business-cards",
     name: "Business cards",
     tagline: "The thing you hand over when you say what you do",
@@ -118,6 +122,7 @@ export const products: Product[] = [
     imageUrl: null,
   },
   {
+    id: "stickers",
     slug: "stickers",
     name: "Stickers",
     tagline: "Kiss-cut, peeled off one at a time",
@@ -156,6 +161,7 @@ export const products: Product[] = [
     imageUrl: null,
   },
   {
+    id: "banners",
     slug: "banners",
     name: "Banners",
     tagline: "The one hanging outside your shop right now",
@@ -185,6 +191,7 @@ export const products: Product[] = [
     imageUrl: null,
   },
   {
+    id: "posters",
     slug: "posters",
     name: "Posters",
     tagline: "For walls that need more than paint",
@@ -214,6 +221,7 @@ export const products: Product[] = [
     imageUrl: null,
   },
   {
+    id: "folder",
     slug: "folder",
     name: "Folder",
     tagline: "The folded flyer that reads like a small brochure",
@@ -250,6 +258,7 @@ export const products: Product[] = [
     imageUrl: null,
   },
   {
+    id: "letterheads",
     slug: "letterheads",
     name: "Letterheads",
     tagline: "The paper your invoices are printed on",
@@ -278,6 +287,7 @@ export const products: Product[] = [
     imageUrl: null,
   },
   {
+    id: "postcards",
     slug: "postcards",
     name: "Postcards",
     tagline: "Stamped, written on, kept on the fridge",

@@ -1,0 +1,6 @@
+{
+  "crons": [
+    { "path": "/api/cron/auto-approve", "schedule": "0 3 * * *" },
+    { "path": "/api/cron/cleanup", "schedule": "30 3 * * *" }
+  ]
+}

@@ -15,6 +15,18 @@ type OrderRow = {
   product: string | null;
 };
 
+// PostgREST embeds can come back as an object (many-to-one) or wrapped in an
+// array depending on the client version -- accept both.
+function embedName(v: unknown): string | null {
+  if (Array.isArray(v)) {
+    return (v[0] as { name?: string } | undefined)?.name ?? null;
+  }
+  if (v && typeof v === "object") {
+    return (v as { name?: string }).name ?? null;
+  }
+  return null;
+}
+
 async function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -43,7 +55,7 @@ async function OrdersTable({
 
   let query = supabase
     .from("orders")
-    .select("id, status, payment_status, total_cents, created_at, buyer_id, guest_email, order_items(product_id)")
+    .select("id, status, payment_status, total_cents, created_at, buyer_id, guest_email, order_items(products(name))")
     .order("created_at", { ascending: false })
     .limit(100);
   if (status) query = query.eq("status", status);
@@ -59,9 +71,9 @@ async function OrdersTable({
     created_at: string;
     buyer_id: string | null;
     guest_email: string | null;
-    order_items: { product_id: string }[] | null;
+    order_items: { products: unknown }[] | null;
   };
-  const rows = (orders ?? []) as JoinedRow[];
+  const rows = (orders ?? []) as unknown as JoinedRow[];
 
   const emailByBuyer = new Map<string, string | null>();
   await Promise.all(
@@ -84,7 +96,7 @@ async function OrdersTable({
       : o.guest_email
         ? `${o.guest_email} (guest)`
         : null,
-    product: o.order_items?.[0]?.product_id ?? null,
+    product: embedName(o.order_items?.[0]?.products),
   }));
 
   if (withDetails.length === 0) {

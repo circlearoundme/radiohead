@@ -23,7 +23,6 @@ const placeOrderSchema = z.object({
   delivery: z.enum(["pickup", "courier"]).optional(),
   vatId: z.string().min(3).max(20).optional(),
   size: z.string().min(1).max(100).optional(),
-  sizeLabel: z.string().min(1).max(200),
   clientOrderId: z.string().uuid().optional(),
   fileIds: z.array(z.string().uuid()).max(10),
   termsAccepted: z.literal(true),
@@ -64,8 +63,17 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
     };
   }
 
+  // M7: derive the size label server-side from the catalog instead of trusting
+  // the client's free text.
+  const sizeLabel = parsed.data.size
+    ? product.sizes.find((s) => s.value === parsed.data.size)?.label ??
+      parsed.data.size
+    : parsed.data.customSize
+      ? `Custom ${parsed.data.customSize.widthMm} × ${parsed.data.customSize.heightMm} mm`
+      : "Custom";
+
   const specs = {
-    size: parsed.data.sizeLabel,
+    size: sizeLabel,
     options: parsed.data.options,
     turnaround: parsed.data.turnaround,
     delivery: parsed.data.delivery ?? "pickup",

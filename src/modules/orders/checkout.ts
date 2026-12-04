@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { createCheckoutSession } from "@/modules/payments/gateway";
+import { siteUrl } from "@/lib/site-url";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
 export async function startCheckout(orderId: string): Promise<{ error?: string }> {
@@ -19,7 +20,7 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
 
   const { data: order } = await supabaseService
     .from("orders")
-    .select("id, status, total_cents")
+    .select("id, status, total_cents, buyer_id")
     .eq("id", orderId)
     .maybeSingle();
   if (!order) return { error: "Order not found." };
@@ -29,13 +30,15 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
 
   const { data: item } = await supabase
     .from("order_items")
-    .select("product_id, quantity, price_breakdown, specs")
+    .select("quantity, price_breakdown, specs, products(slug)")
     .eq("order_id", orderId)
     .limit(1)
     .maybeSingle();
   if (!item) return { error: "Order item not found." };
 
-  const product = await getProductBySlug(item.product_id);
+  const product = await getProductBySlug(
+    (item.products as unknown as { slug: string } | null)?.slug ?? "",
+  );
   if (!product) return { error: "Product not found." };
 
   let checkoutUrl: string | null = null;
@@ -46,8 +49,13 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
       price: item.price_breakdown as PriceBreakdown,
       currency: "EUR",
       specs: (item.specs as Record<string, unknown>) ?? {},
-      successUrl: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/account/orders/${orderId}?checkout=success`,
-      cancelUrl: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/account/orders/${orderId}?checkout=canceled`,
+      // H4: guests have no account; send them to the public order page.
+      successUrl: order.buyer_id
+        ? `${siteUrl()}/account/orders/${orderId}?checkout=success`
+        : `${siteUrl()}/orders/${orderId}?paid=1`,
+      cancelUrl: order.buyer_id
+        ? `${siteUrl()}/account/orders/${orderId}?checkout=canceled`
+        : `${siteUrl()}/orders/${orderId}?checkout=canceled`,
     });
   } catch (e) {
     return {

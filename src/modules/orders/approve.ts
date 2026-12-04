@@ -9,11 +9,13 @@ import { ConfirmationEmail } from "@/modules/emails/templates/proof-email";
 async function orderProductName(supabase: NonNullable<Awaited<ReturnType<typeof serviceClient>>>, orderId: string): Promise<string> {
   const { data } = await supabase
     .from("order_items")
-    .select("product_id")
+    .select("products(name)")
     .eq("order_id", orderId)
     .limit(1)
     .maybeSingle();
-  return data?.product_id ?? "your order";
+  return (
+    (data?.products as unknown as { name: string } | null)?.name ?? "your order"
+  );
 }
 
 type OrderRow = {
@@ -90,9 +92,12 @@ export async function approveAndCapture(
       .eq("provider_ref", payment.provider_ref);
   }
 
+  // M5: an order with no payment row has no authorization at all -- claiming
+  // one ("authorized") is wrong. Such orders owe nothing (e.g. staff-created
+  // demo/manual orders), so they settle as paid.
   await supabase
     .from("orders")
-    .update({ payment_status: payment ? "paid" : "authorized" })
+    .update({ payment_status: "paid" })
     .eq("id", orderId);
   await supabase.from("order_events").insert({
     order_id: orderId,

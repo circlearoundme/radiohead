@@ -6,17 +6,20 @@ import {
 } from "@/modules/emails/send";
 import { ProofEmail } from "@/modules/emails/templates/proof-email";
 import { isSignedInAdmin } from "@/modules/auth/admin";
+import { siteUrl } from "@/lib/site-url";
 
 async function orderProductName(orderId: string): Promise<string | null> {
   const supabase = await serviceClient();
   if (!supabase) return null;
   const { data } = await supabase
     .from("order_items")
-    .select("product_id")
+    .select("products(name)")
     .eq("order_id", orderId)
     .limit(1)
     .maybeSingle();
-  return data?.product_id ?? null;
+  return (
+    (data?.products as unknown as { name: string } | null)?.name ?? null
+  );
 }
 
 // 2 segments (legacy: <uuid>/<name>) or 3 (uid-prefixed: <uid>/<uuid>/<name>)
@@ -78,7 +81,7 @@ export async function POST(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status")
+    .select("id, status, buyer_id")
     .eq("id", id)
     .maybeSingle();
   if (!order) {
@@ -125,7 +128,11 @@ export async function POST(
       react: ProofEmail({
         orderId: id,
         productName: (await orderProductName(id)) ?? "your order",
-        approveUrl: `${process.env.NEXT_PUBLIC_SITE_URL ?? ""}/account/orders/${id}`,
+        // H4: guests cannot pass the /account login wall; point them at the
+        // public order page where the approve action is also rendered.
+        approveUrl: order.buyer_id
+          ? `${siteUrl()}/account/orders/${id}`
+          : `${siteUrl()}/orders/${id}`,
       }),
     });
   }

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { SiteHeader } from "@/components/site-header";
 import { OrderTimeline } from "@/components/order-timeline";
+import { OrderActions } from "@/components/order-actions";
 import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
@@ -35,7 +36,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
 
   const { data: item } = await supabase
     .from("order_items")
-    .select("product_id, quantity")
+    .select("quantity, products(slug)")
     .eq("order_id", id)
     .limit(1)
     .maybeSingle();
@@ -44,7 +45,8 @@ async function loadOrder(id: string): Promise<OrderData | null> {
     id: order.id,
     status: order.status as OrderStatus,
     totalCents: order.total_cents,
-    productSlug: item?.product_id ?? "",
+    productSlug:
+      (item?.products as unknown as { slug: string } | null)?.slug ?? "",
     quantity: item?.quantity ?? 0,
     trackingNumber: order.tracking_number ?? null,
   };
@@ -95,6 +97,7 @@ async function OrderContent({
               <span className="font-mono">{order.trackingNumber}</span>
             </p>
           )}
+          <OrderActions orderId={order.id} status={order.status} />
         </>
       ) : (
         <>

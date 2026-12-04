@@ -24,37 +24,57 @@ export async function createCheckoutSession(
   const stripe = getStripe();
   if (!stripe) return null;
 
+  // H3: the charge must equal the quoted total. Build the lines explicitly:
+  // pieces + express uplift + courier delivery, with a catch-all so the
+  // sum can never drift from totalCents.
+  const piecesCents = req.price.unitPriceCents * req.price.quantity;
+  const expressCents =
+    req.price.turnaroundMultiplier > 1
+      ? req.price.subtotalCents - piecesCents
+      : 0;
+  const deliveryCents =
+    (req.price as { deliveryCents?: number }).deliveryCents ?? 0;
+  const namedCents = piecesCents + expressCents + deliveryCents;
+  const adjustmentCents = req.price.totalCents - namedCents;
+
+  const extraLine = (cents: number, name: string) => ({
+    quantity: 1,
+    price_data: {
+      currency: req.currency.toLowerCase(),
+      unit_amount: Math.max(0, cents),
+      product_data: { name },
+    },
+  });
+
+  const line_items: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+    {
+      quantity: req.price.quantity,
+      price_data: {
+        currency: req.currency.toLowerCase(),
+        unit_amount: req.price.unitPriceCents,
+        product_data: {
+          name: req.product.name,
+          description: `${req.specs.size ?? ""} · ${req.price.quantity} pcs`,
+        },
+      },
+    },
+  ];
+  if (expressCents > 0)
+    line_items.push(extraLine(expressCents, "Express turnaround"));
+  if (deliveryCents > 0)
+    line_items.push(extraLine(deliveryCents, "Courier delivery"));
+  if (adjustmentCents !== 0)
+    line_items.push(
+      extraLine(adjustmentCents, "Price adjustment (re-quote)"),
+    );
+
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     payment_intent_data: {
       capture_method: "manual",
       metadata: { orderId: req.orderId },
     },
-    line_items: [
-      {
-        quantity: req.price.quantity,
-        price_data: {
-          currency: req.currency.toLowerCase(),
-          unit_amount: req.price.unitPriceCents,
-          product_data: {
-            name: req.product.name,
-            description: `${req.specs.size ?? ""} · ${req.price.quantity} pcs`,
-          },
-        },
-      },
-      ...(req.price.turnaroundMultiplier > 1
-        ? [
-            {
-              quantity: 1,
-              price_data: {
-                currency: req.currency.toLowerCase(),
-                unit_amount: req.price.totalCents - req.price.subtotalCents,
-                product_data: { name: "Express turnaround" },
-              },
-            },
-          ]
-        : []),
-    ],
+    line_items,
     metadata: { orderId: req.orderId },
     success_url: req.successUrl,
     cancel_url: req.cancelUrl,

@@ -35,7 +35,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
 
   const { data: item } = await supabase
     .from("order_items")
-    .select("product_id, quantity")
+    .select("quantity, products(slug)")
     .eq("order_id", id)
     .limit(1)
     .maybeSingle();
@@ -73,7 +73,8 @@ async function loadOrder(id: string): Promise<OrderData | null> {
     id: order.id,
     status: order.status as OrderStatus,
     totalCents: order.total_cents,
-    productSlug: item?.product_id ?? "",
+    productSlug:
+      (item?.products as unknown as { slug: string } | null)?.slug ?? "",
     quantity: item?.quantity ?? 0,
     fileName: file?.original_filename ?? null,
     proofUrl,
