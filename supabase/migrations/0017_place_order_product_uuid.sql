@@ -66,6 +66,10 @@ begin
 end;
 $$;
 
--- CREATE OR REPLACE keeps the ACL, but restate it in case of a fresh project.
-revoke all on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid) from public;
-grant execute on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid) to service_role;
+-- CREATE OR REPLACE keeps the ACL, but restate it in case of a fresh
+-- project. Supabase grants EXECUTE directly to anon/authenticated via
+-- default privileges, so they must be named explicitly.
+revoke all on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)
+  from anon, authenticated, public;
+grant execute on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)
+  to service_role;

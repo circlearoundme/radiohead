@@ -21,9 +21,14 @@ drop policy if exists "buyer can approve own proof" on orders;
 drop policy if exists "users insert own orders" on orders;
 revoke insert on public.orders from anon, authenticated;
 
--- H2: place_order must be callable only by the service role.
-revoke all on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid) from public;
-grant execute on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid) to service_role;
+-- H2: place_order must be callable only by the service role. Supabase's
+-- default privileges grant EXECUTE on new functions DIRECTLY to anon and
+-- authenticated (not via PUBLIC), so revoking from PUBLIC alone removes
+-- nothing -- name the roles explicitly.
+revoke all on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)
+  from anon, authenticated, public;
+grant execute on function public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)
+  to service_role;
 
 -- Drop the dead 7-arg overload from 0006 (replaced by the 8-arg in 0007).
 drop function if exists public.place_order(text, jsonb, int, int, int, jsonb, uuid[]);
