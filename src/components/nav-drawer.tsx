@@ -28,7 +28,13 @@ function useMounted() {
 // block for fixed-position descendants -- rendered inside the header, the
 // drawer was sized to the 68px bar instead of the viewport (crushed and
 // unreadable on desktop).
-export function NavDrawer({ locale }: { locale: Locale }) {
+export function NavDrawer({
+  locale,
+  accountProps,
+}: {
+  locale: Locale;
+  accountProps?: { initialSignedIn?: boolean; initialIsAdmin?: boolean };
+}) {
   const { dict } = useDict();
   const [open, setOpen] = useState(false);
   const mounted = useMounted();
@@ -127,7 +133,10 @@ export function NavDrawer({ locale }: { locale: Locale }) {
                       className="mt-2 flex flex-col gap-1 border-t border-border px-3 pt-3"
                       onClick={() => setOpen(false)}
                     >
-                      <AccountLink />
+                      <AccountLink
+                        initialSignedIn={accountProps?.initialSignedIn}
+                        initialIsAdmin={accountProps?.initialIsAdmin}
+                      />
                     </div>
                   </nav>
                   <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-3">

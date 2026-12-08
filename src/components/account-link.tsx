@@ -6,10 +6,17 @@ import { getSupabaseBrowserClient } from "@/lib/supabase/client";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { useDict } from "@/i18n/context";
 
-export function AccountLink() {
+export function AccountLink({
+  initialSignedIn,
+  initialIsAdmin,
+}: {
+  // Server-rendered session state: correct on the first paint, no pop.
+  initialSignedIn?: boolean;
+  initialIsAdmin?: boolean;
+}) {
   const { dict } = useDict();
-  const [signedIn, setSignedIn] = useState<boolean | null>(() =>
-    isSupabaseConfigured() ? null : false,
+  const [signedIn, setSignedIn] = useState<boolean | null>(
+    initialSignedIn ?? (isSupabaseConfigured() ? null : false),
   );
 
   useEffect(() => {
@@ -24,7 +31,7 @@ export function AccountLink() {
     return () => sub.subscription.unsubscribe();
   }, []);
 
-  const [isAdmin, setIsAdmin] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(Boolean(initialIsAdmin));
 
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
