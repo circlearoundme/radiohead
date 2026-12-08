@@ -84,6 +84,15 @@ export default async function AdminAssetsPage() {
             </span>
           </h2>
           <div className="mt-2">
+            {(kind === "sample" ? samples : templates).length === 0 && (
+              <p className="border-l-2 border-accent bg-accent-soft/60 p-3 text-sm text-muted-foreground">
+                Nothing added yet — the public{" "}
+                {kind === "sample" ? "Samples" : "Templates"} page currently
+                shows built-in placeholder cards with a placeholder PDF.
+                Add your first entry below and it takes over the page
+                immediately.
+              </p>
+            )}
             {(kind === "sample" ? samples : templates).map((a) => (
               <AssetRow key={a.id} asset={a} />
             ))}
