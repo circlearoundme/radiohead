@@ -43,6 +43,42 @@ export async function POST(req: Request) {
   // Stripe retries the event instead of silently losing it.
   let dbFailure = false;
 
+  // Idempotency (0019): claim the event id first. If the insert returns no
+  // row, this event was already processed (retry or concurrent delivery) --
+  // acknowledge and touch nothing. If a later write fails, the claim is
+  // released again before the 5xx so Stripe's retry can reprocess.
+  const HANDLED_TYPES = new Set([
+    "checkout.session.completed",
+    "payment_intent.payment_failed",
+    "checkout.session.expired",
+    "charge.refunded",
+  ]);
+  let claimClient: Awaited<ReturnType<typeof serviceClient>> = null;
+  if (HANDLED_TYPES.has(event.type)) {
+    claimClient = await serviceClient();
+    if (!claimClient) {
+      return NextResponse.json(
+        { error: "The database is unreachable; retry this event." },
+        { status: 503 },
+      );
+    }
+    const { data: claimed, error: claimError } = await claimClient
+      .from("processed_events")
+      .insert({ event_id: event.id, event_type: event.type })
+      .select("event_id")
+      .maybeSingle();
+    if (claimError) {
+      return NextResponse.json(
+        { error: "Could not record the event; retry this event." },
+        { status: 503 },
+      );
+    }
+    if (!claimed) {
+      // Already processed once -- duplicate delivery, no-op.
+      return NextResponse.json({ received: true });
+    }
+  }
+
   if (event.type === "checkout.session.completed") {
     const session = event.data.object as Stripe.Checkout.Session;
     const orderId = session.metadata?.orderId;
@@ -223,6 +259,10 @@ export async function POST(req: Request) {
   }
 
   if (dbFailure) {
+    // Release the claim so Stripe's retry can process the event.
+    if (claimClient) {
+      await claimClient.from("processed_events").delete().eq("event_id", event.id);
+    }
     return NextResponse.json(
       { error: "The database is unreachable; retry this event." },
       { status: 503 },
