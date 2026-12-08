@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import Image from "next/image";
 import { ArrowRight } from "lucide-react";
@@ -14,6 +15,13 @@ import { familyColor } from "@/modules/catalog/family";
 import { formatPrice, cn } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
 import type { Dict } from "@/i18n/en";
+
+export const metadata: Metadata = {
+  alternates: {
+    canonical: "/",
+    languages: { en: "/", lt: "/lt" },
+  },
+};
 
 
 function getStaticProduct(slug: string) {
@@ -216,6 +224,15 @@ function PaperStack({ dict }: { dict: Dict }) {
 
 export default async function Home() {
   const { locale, dict } = await getServerDict();
+  const faqSchema = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: dict.landing.faq.map((f) => ({
+      "@type": "Question",
+      name: f.q,
+      acceptedAnswer: { "@type": "Answer", text: f.a },
+    })),
+  };
   const products = await getProducts();
   const [featured, ...rest] = products;
 
@@ -383,6 +400,10 @@ export default async function Home() {
               </Reveal>
               <Reveal delay={0.1}>
                 <div className="mt-10">
+                  <script
+                    type="application/ld+json"
+                    dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+                  />
                   <Faq
                     faq={dict.landing.faq.map((f) => ({
                       ...f,

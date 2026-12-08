@@ -3,6 +3,21 @@ import { getSupabaseRouteClient } from "@/lib/supabase/route";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
 export async function middleware(request: NextRequest) {
+  // Crawlable Lithuanian routes: /lt/<path> renders the same page with the
+  // locale cookie set for this request. English stays on bare paths, so
+  // crawlers see two stable URLs and the site can declare hreflang.
+  if (request.nextUrl.pathname === "/lt" || request.nextUrl.pathname.startsWith("/lt/")) {
+    const headers = new Headers(request.headers);
+    const existing = request.headers.get("cookie");
+    const cookie = existing?.includes("locale=lt")
+      ? existing
+      : `${existing ? `${existing}; ` : ""}locale=lt`;
+    headers.set("cookie", cookie);
+    const rewritten = request.nextUrl.clone();
+    rewritten.pathname = request.nextUrl.pathname.replace(/^\/lt/, "") || "/";
+    return NextResponse.rewrite(rewritten, { request: { headers } });
+  }
+
   if (!isSupabaseConfigured()) {
     return NextResponse.next();
   }

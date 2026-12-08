@@ -38,7 +38,7 @@ export const metadata: Metadata = {
       "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
   },
   twitter: {
-    card: "summary",
+    card: "summary_large_image",
     title: "PrintHub — printing, simply handled",
     description:
       "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
@@ -68,6 +68,17 @@ export default async function RootLayout({
           <CookieConsent />
         </DictProvider>
         <Analytics />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "PrintHub",
+              url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://radiohead-gold.vercel.app").replace(/\/$/, ""),
+            }),
+          }}
+        />
       </body>
     </html>
   );
