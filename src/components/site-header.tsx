@@ -46,7 +46,11 @@ export function SiteHeader({
             </Link>
           </div>
           <MobileMenu locale={locale} />
-          <AccountLink />
+          {/* Desktop: account/admin links sit in the bar. Mobile: they live
+              inside the burger menu (MobileMenu renders its own copy). */}
+          <span className="hidden items-center gap-5 sm:flex">
+            <AccountLink />
+          </span>
           <span className="hidden sm:flex">
             <ThemeToggle />
           </span>

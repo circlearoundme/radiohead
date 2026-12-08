@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDict } from "@/i18n/context";
+import { AccountLink } from "@/components/account-link";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { Locale } from "@/i18n/index";
@@ -93,6 +94,12 @@ export function MobileMenu({ locale }: { locale: Locale }) {
                     {l.label}
                   </Link>
                 ))}
+                <div
+                  className="flex flex-col gap-1 border-t border-border px-3 pt-2"
+                  onClick={() => setOpen(false)}
+                >
+                  <AccountLink />
+                </div>
                 <div className="mt-1 flex items-center justify-between gap-4 border-t border-border px-3 py-3">
                   <LanguageSwitcher locale={locale} />
                   <ThemeToggle />
