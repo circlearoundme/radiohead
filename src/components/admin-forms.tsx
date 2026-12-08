@@ -138,15 +138,15 @@ export function OptionRow({
 
   return (
     <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
-      <span className="text-sm">
+      <span className="min-w-0 truncate text-sm">
         {optionLabel}
         <span className="ml-2 font-mono text-xs text-muted-foreground">{name}/{value}</span>
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex shrink-0 items-center gap-2">
         <input
           type="number"
           aria-label={`${optionLabel} modifier in cents`}
-          className="w-24 border border-border bg-background px-2 py-1 text-sm"
+          className="w-full max-w-24 border border-border bg-background px-2 py-1 text-sm"
           value={cents}
           onChange={(e) => setCents(Number(e.target.value))}
         />
@@ -200,14 +200,14 @@ export function TierRow({
 
   return (
     <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
-      <span className="font-mono text-sm">
+      <span className="min-w-0 font-mono text-sm">
         {minQuantity}–{maxQuantity}
       </span>
-      <span className="flex items-center gap-2">
+      <span className="flex shrink-0 items-center gap-2">
         <input
           type="number"
           aria-label={`unit price for tier ${minQuantity} in cents`}
-          className="w-24 border border-border bg-background px-2 py-1 text-sm"
+          className="w-full max-w-24 border border-border bg-background px-2 py-1 text-sm"
           value={cents}
           onChange={(e) => setCents(Number(e.target.value))}
         />
@@ -276,7 +276,7 @@ export function AddOptionForm({
             type="text"
             aria-label="New group key"
             placeholder="group key, e.g. fixing"
-            className="w-40 border border-border bg-background px-2 py-1 font-mono text-sm"
+            className="w-full max-w-40 border border-border bg-background px-2 py-1 font-mono text-sm"
             value={newName}
             onChange={(e) => setNewName(e.target.value.toLowerCase())}
           />
@@ -284,7 +284,7 @@ export function AddOptionForm({
             type="text"
             aria-label="New group label"
             placeholder="Group label, e.g. Fixing"
-            className="w-44 border border-border bg-background px-2 py-1 text-sm"
+            className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
             value={newGroupLabel}
             onChange={(e) => setNewGroupLabel(e.target.value)}
           />
@@ -294,7 +294,7 @@ export function AddOptionForm({
         type="text"
         aria-label={isNewGroup ? "First value" : "New value"}
         placeholder="value"
-        className="w-40 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full max-w-40 border border-border bg-background px-2 py-1 text-sm"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
@@ -302,7 +302,7 @@ export function AddOptionForm({
         type="text"
         aria-label="Option label"
         placeholder="label (optional)"
-        className="w-44 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
         value={optionLabel}
         onChange={(e) => setOptionLabel(e.target.value)}
       />
@@ -310,7 +310,7 @@ export function AddOptionForm({
         type="number"
         aria-label="Price modifier in cents"
         placeholder="cents"
-        className="w-24 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full max-w-24 border border-border bg-background px-2 py-1 text-sm"
         value={cents}
         onChange={(e) => setCents(Number(e.target.value))}
       />
@@ -357,7 +357,7 @@ export function AddTierForm({ slug }: { slug: string }) {
         type="number"
         aria-label="Minimum quantity"
         placeholder="from"
-        className="w-24 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full max-w-24 border border-border bg-background px-2 py-1 text-sm"
         value={min}
         onChange={(e) => setMin(e.target.value)}
       />
@@ -365,7 +365,7 @@ export function AddTierForm({ slug }: { slug: string }) {
         type="number"
         aria-label="Maximum quantity"
         placeholder="to"
-        className="w-24 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full max-w-24 border border-border bg-background px-2 py-1 text-sm"
         value={max}
         onChange={(e) => setMax(e.target.value)}
       />
@@ -373,7 +373,7 @@ export function AddTierForm({ slug }: { slug: string }) {
         type="number"
         aria-label="Unit price in cents"
         placeholder="cents/piece"
-        className="w-28 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full max-w-28 border border-border bg-background px-2 py-1 text-sm"
         value={cents}
         onChange={(e) => setCents(e.target.value)}
       />
