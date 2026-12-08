@@ -76,9 +76,9 @@ export function NavDrawer({ locale }: { locale: Locale }) {
 
       {mounted &&
         createPortal(
-          <AnimatePresence>
-            {open && (
-              <>
+          <>
+            <AnimatePresence>
+              {open && (
                 <motion.button
                   type="button"
                   aria-label="Close menu"
@@ -89,14 +89,21 @@ export function NavDrawer({ locale }: { locale: Locale }) {
                   transition={{ duration: 0.2 }}
                   onClick={() => setOpen(false)}
                 />
-                <motion.aside
-                  id={panelId}
-                  className="motion-managed fixed inset-y-0 right-0 z-50 flex w-[min(320px,88vw)] flex-col border-l border-border bg-surface shadow-xl"
-                  initial={{ x: "100%" }}
-                  animate={{ x: 0 }}
-                  exit={{ x: "100%" }}
-                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-                >
+              )}
+            </AnimatePresence>
+            {/* Always mounted, translated off-screen when closed: the
+                content is rendered with the page (preloaded -- no mount
+                pop on first open), and opening is a pure slide. */}
+            <motion.aside
+              id={panelId}
+              aria-hidden={!open}
+              inert={!open}
+              className="motion-managed fixed inset-y-0 right-0 z-50 flex w-[min(320px,88vw)] flex-col border-l border-border bg-surface shadow-xl"
+              initial={{ x: "100%" }}
+              animate={{ x: open ? 0 : "100%" }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+              style={{ visibility: open ? "visible" : "hidden" }}
+            >
                   <nav className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
                     <Link
                       href="/order"
@@ -128,9 +135,7 @@ export function NavDrawer({ locale }: { locale: Locale }) {
                     <ThemeToggle />
                   </div>
                 </motion.aside>
-              </>
-            )}
-          </AnimatePresence>,
+          </>,
           document.body,
         )}
     </>

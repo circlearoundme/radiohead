@@ -43,12 +43,11 @@ export function AccountLink() {
     });
   }, [signedIn]);
 
-  const label =
-    signedIn === null
-      ? dict.header.account
-      : signedIn
-        ? dict.header.myOrders
-        : dict.header.signIn;
+  const label = signedIn ? dict.header.myOrders : dict.header.signIn;
+
+  // Unknown auth state renders nothing: the real label appears once when
+  // the session resolves, instead of a placeholder flipping in view.
+  if (signedIn === null) return null;
 
   return (
     <>

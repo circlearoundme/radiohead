@@ -14,5 +14,6 @@ test("nav drawer spans the viewport on desktop", async ({ page }) => {
   expect(Math.round(box.x + box.width)).toBe(1440);
   await expect(page.getByText("Start an order")).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(panel).toHaveCount(0);
+  // The panel stays mounted (preloaded) and hides when closed.
+  await expect(panel).not.toBeVisible();
 });
