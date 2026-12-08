@@ -64,7 +64,7 @@ export function Reveal({
   return (
     <motion.div
       ref={ref}
-      className={className}
+      className={className ? `motion-managed ${className}` : "motion-managed"}
       initial={false}
       animate={shown ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
       transition={{ duration: 0.7, delay, ease: [0.21, 0.47, 0.32, 0.98] }}

@@ -99,6 +99,14 @@ body * {
     transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* Elements animated by framer-motion (drawer, reveals) set `transform`
+   every frame; the global transition above would fight that animation and
+   stutter -- especially on mobile. JS-driven elements opt out. */
+body *.motion-managed,
+body *.motion-managed * {
+  transition-property: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   body,
   body * {

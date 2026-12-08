@@ -82,7 +82,7 @@ export function NavDrawer({ locale }: { locale: Locale }) {
                 <motion.button
                   type="button"
                   aria-label="Close menu"
-                  className="fixed inset-0 z-40 cursor-default bg-foreground/20 backdrop-blur-sm"
+                  className="motion-managed fixed inset-0 z-40 cursor-default bg-foreground/20 backdrop-blur-sm"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
@@ -91,7 +91,7 @@ export function NavDrawer({ locale }: { locale: Locale }) {
                 />
                 <motion.aside
                   id={panelId}
-                  className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,88vw)] flex-col border-l border-border bg-surface shadow-xl"
+                  className="motion-managed fixed inset-y-0 right-0 z-50 flex w-[min(320px,88vw)] flex-col border-l border-border bg-surface shadow-xl"
                   initial={{ x: "100%" }}
                   animate={{ x: 0 }}
                   exit={{ x: "100%" }}
