@@ -111,7 +111,7 @@ export function NavDrawer({ locale }: { locale: Locale }) {
                         key={l.href}
                         href={l.href}
                         onClick={() => setOpen(false)}
-                        className="flex min-h-11 items-center px-3 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:bg-accent-soft hover:text-foreground"
+                        className="flex min-h-11 items-center px-3 font-display text-sm font-medium tracking-tight text-foreground transition-colors duration-200 hover:bg-accent-soft hover:text-accent-ink"
                       >
                         {l.label}
                       </Link>

@@ -55,14 +55,14 @@ export function AccountLink() {
       {isAdmin && (
         <Link
           href="/admin"
-          className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-accent-ink transition-colors duration-200 hover:text-foreground"
+          className="flex min-h-11 items-center font-display text-sm font-semibold tracking-tight text-accent-ink transition-colors duration-200 hover:text-foreground"
         >
           {dict.header.admin}
         </Link>
       )}
       <Link
         href={signedIn ? "/account" : "/login"}
-        className="flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
+        className="flex min-h-11 items-center font-display text-sm font-medium tracking-tight text-foreground transition-colors duration-200 hover:text-accent-ink"
       >
         {label}
       </Link>
