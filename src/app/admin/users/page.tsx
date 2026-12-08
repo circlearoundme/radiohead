@@ -1,7 +1,7 @@
 import { adminServiceClient } from "@/modules/admin/service";
 import { RoleForm } from "@/components/admin-forms";
 
-export const metadata = { title: "Users — PrintHub admin" };
+export const metadata = { title: "Users (admin)" };
 
 export default async function AdminUsersPage() {
   const supabase = await adminServiceClient();

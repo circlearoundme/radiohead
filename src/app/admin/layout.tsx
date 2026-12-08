@@ -4,6 +4,11 @@ import { SiteHeader } from "@/components/site-header";
 import { isSignedInAdminDetailed } from "@/modules/auth/admin";
 import { getServerDict } from "@/i18n/server";
 
+export const metadata = {
+  title: { default: "Admin (PrintHub)", template: "%s (PrintHub)" },
+  robots: { index: false, follow: false },
+};
+
 
 
 export default async function AdminLayout({

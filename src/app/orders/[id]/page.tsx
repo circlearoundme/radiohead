@@ -9,6 +9,11 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Dict } from "@/i18n/en";
 import { formatPrice } from "@/lib/utils";
 
+export const metadata = {
+  // Private pages carry no SEO value and must stay out of indexes.
+  robots: { index: false, follow: false },
+};
+
 
 type OrderData = {
   id: string;

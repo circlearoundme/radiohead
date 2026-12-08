@@ -9,6 +9,21 @@ import { getServerDict } from "@/i18n/server";
 
 
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  return {
+    title: product ? `Order ${product.name}` : "Order",
+    description: product
+      ? `Configure ${product.name.toLowerCase()} — sizes, stocks and finishes, instant price, PDF upload.`
+      : "Configure a print product and get an instant price.",
+  };
+}
+
 export function generateStaticParams() {
   return staticProducts.map((p) => ({ slug: p.slug }));
 }

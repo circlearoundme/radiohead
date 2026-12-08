@@ -1,6 +1,6 @@
 import { NewProductForm } from "@/components/admin-forms";
 
-export const metadata = { title: "New product — PrintHub admin" };
+export const metadata = { title: "New product (admin)" };
 
 export default function AdminNewProductPage() {
   return (

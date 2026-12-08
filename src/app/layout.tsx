@@ -20,9 +20,29 @@ const spaceMono = Space_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PrintHub — printing, simply handled",
+  metadataBase: new URL(
+    (process.env.NEXT_PUBLIC_SITE_URL ??
+      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")).replace(/\/$/, ""),
+  ),
+  title: {
+    default: "PrintHub — printing, simply handled",
+    template: "%s — PrintHub",
+  },
   description:
     "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
+  openGraph: {
+    type: "website",
+    siteName: "PrintHub",
+    title: "PrintHub — printing, simply handled",
+    description:
+      "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
+  },
+  twitter: {
+    card: "summary",
+    title: "PrintHub — printing, simply handled",
+    description:
+      "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
+  },
 };
 
 export default async function RootLayout({
