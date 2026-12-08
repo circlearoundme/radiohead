@@ -54,12 +54,11 @@ export async function POST(req: NextRequest) {
   const staleOrderIds = (staleOrders ?? []).map((o) => o.id);
 
   // 2. Orphaned uploads never attached to an order.
-  let query = supabase
+  const { data: orphans } = await supabase
     .from("order_files")
     .select("id, storage_key, role, created_at")
     .is("order_id", null)
     .lt("created_at", orphanCutoff);
-  const { data: orphans } = await query;
 
   const staleFiles =
     staleOrderIds.length > 0

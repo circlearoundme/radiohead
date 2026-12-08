@@ -130,7 +130,7 @@ export default async function AdminProductDetailPage({
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Applies only to the <em>Custom</em> size in the configurator. The
-          customer's width × height (in mm) gives an area in mm²; the bracket
+          customer&apos;s width × height (in mm) gives an area in mm²; the bracket
           it falls into multiplies the tier unit price.
         </p>
         <table className="mt-4 w-full max-w-lg text-sm">

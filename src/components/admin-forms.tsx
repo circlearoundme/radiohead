@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { HelpMark } from "@/components/help-mark";
 import {
   addProductOption,
@@ -449,6 +450,7 @@ export function RoleForm({
 }
 
 export function NewProductForm() {
+  const router = useRouter();
   const [form, setForm] = useState({
     name: "",
     slug: "",
@@ -472,7 +474,7 @@ export function NewProductForm() {
         maxQuantity: Math.max(1, Math.round(Number(form.maxQuantity) || 1)),
       });
       if (res.error) setError(res.error);
-      else window.location.href = "/admin/products";
+      else router.push("/admin/products");
     });
   }
 
