@@ -1,0 +1,271 @@
+"use client";
+
+import { useRef, useState, useTransition } from "react";
+import {
+  createAsset,
+  deleteAsset,
+  updateAsset,
+} from "@/modules/admin/actions";
+import type { Asset } from "@/modules/assets/repo";
+import { formatAssetBytes } from "@/modules/assets/repo";
+
+const input =
+  "w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
+const label =
+  "font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground";
+
+export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
+  const fileInput = useRef<HTMLInputElement | null>(null);
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [category, setCategory] = useState("");
+  const [sortOrder, setSortOrder] = useState("0");
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  async function submit() {
+    setError(null);
+    if (!title.trim()) {
+      setError("A title is required.");
+      return;
+    }
+    setBusy(true);
+    let uploaded: {
+      fileKey: string;
+      fileName: string;
+      fileSize: number;
+    } | null = null;
+    try {
+      if (file) {
+        const body = new FormData();
+        body.append("file", file);
+        const res = await fetch("/api/admin/assets/upload", {
+          method: "POST",
+          body,
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setError(data.error ?? "Upload failed.");
+          return;
+        }
+        uploaded = data;
+      }
+      start(async () => {
+        const res = await createAsset({
+          kind,
+          title,
+          description,
+          category,
+          fileKey: uploaded?.fileKey ?? null,
+          fileName: uploaded?.fileName ?? null,
+          fileSize: uploaded?.fileSize ?? null,
+          sortOrder: Number(sortOrder) || 0,
+        });
+        setError(res.error ?? null);
+        if (!res.error) {
+          setTitle("");
+          setDescription("");
+          setCategory("");
+          setSortOrder("0");
+          setFile(null);
+          if (fileInput.current) fileInput.current.value = "";
+        }
+      });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <p className={label}>Title</p>
+        <input
+          className={input}
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          placeholder={kind === "sample" ? "e.g. Flyer sample pack" : "e.g. A5 flyer template"}
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <p className={label}>Description</p>
+        <textarea
+          rows={2}
+          className={input}
+          value={description}
+          onChange={(e) => setDescription(e.target.value)}
+          placeholder="Shown in the download popup on the site"
+        />
+      </div>
+      <div>
+        <p className={label}>Category (optional)</p>
+        <input
+          className={input}
+          value={category}
+          onChange={(e) => setCategory(e.target.value)}
+          placeholder="e.g. Flyers"
+        />
+      </div>
+      <div>
+        <p className={label}>Sort order (lower first)</p>
+        <input
+          type="number"
+          className={input}
+          value={sortOrder}
+          onChange={(e) => setSortOrder(e.target.value)}
+        />
+      </div>
+      <div className="sm:col-span-2">
+        <p className={label}>PDF (optional — a placeholder download is used without one)</p>
+        <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 border border-foreground px-4 py-2 text-sm transition-colors duration-300 hover:border-accent hover:text-accent-ink">
+          {file ? "Change file…" : "Choose PDF…"}
+          <input
+            ref={fileInput}
+            type="file"
+            accept="application/pdf"
+            className="sr-only"
+            onChange={(e) => setFile(e.target.files?.[0] ?? null)}
+          />
+        </label>
+        {file && (
+          <span className="ml-3 font-mono text-xs text-accent-ink">
+            {file.name} ({formatAssetBytes(file.size)})
+          </span>
+        )}
+      </div>
+      <div className="sm:col-span-2">
+        <button
+          type="button"
+          disabled={busy || pending || !title.trim()}
+          onClick={submit}
+          className="mt-2 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-50"
+        >
+          {busy || pending ? "Saving…" : `Add ${kind}`}
+        </button>
+        {error && <p className="mt-2 text-sm text-danger">{error}</p>}
+      </div>
+    </div>
+  );
+}
+
+export function AssetRow({ asset }: { asset: Asset }) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState(asset.title);
+  const [description, setDescription] = useState(asset.description ?? "");
+  const [category, setCategory] = useState(asset.category ?? "");
+  const [sortOrder, setSortOrder] = useState(String(asset.sortOrder));
+  const [active, setActive] = useState(asset.active);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="border-b border-border py-3 last:border-b-0">
+      <div className="flex items-center justify-between gap-4">
+        <span className="min-w-0 truncate text-sm">
+          {asset.title}
+          {asset.category && (
+            <span className="ml-2 font-mono text-xs text-muted-foreground">
+              {asset.category}
+            </span>
+          )}
+          {!asset.active && (
+            <span className="ml-2 font-mono text-xs text-danger">inactive</span>
+          )}
+          {asset.fileName && (
+            <span className="ml-2 font-mono text-xs text-muted-foreground">
+              {formatAssetBytes(asset.fileSize)}
+            </span>
+          )}
+        </span>
+        <span className="flex shrink-0 items-center gap-2">
+          <button
+            type="button"
+            className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+            onClick={() => setOpen((v) => !v)}
+          >
+            {open ? "Close" : "Edit"}
+          </button>
+          <button
+            type="button"
+            className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+            disabled={pending}
+            onClick={() => {
+              if (!window.confirm(`Delete "${asset.title}"?`)) return;
+              start(async () => {
+                const res = await deleteAsset({ id: asset.id });
+                setError(res.error ?? null);
+              });
+            }}
+          >
+            Delete
+          </button>
+        </span>
+      </div>
+      {open && (
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <p className={label}>Title</p>
+            <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} />
+          </div>
+          <div className="sm:col-span-2">
+            <p className={label}>Description</p>
+            <textarea
+              rows={2}
+              className={input}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
+          </div>
+          <div>
+            <p className={label}>Category</p>
+            <input className={input} value={category} onChange={(e) => setCategory(e.target.value)} />
+          </div>
+          <div>
+            <p className={label}>Sort order</p>
+            <input
+              type="number"
+              className={input}
+              value={sortOrder}
+              onChange={(e) => setSortOrder(e.target.value)}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm sm:col-span-2">
+            <input
+              type="checkbox"
+              className="accent-accent size-3"
+              checked={active}
+              onChange={(e) => setActive(e.target.checked)}
+            />
+            Visible on the site
+          </label>
+          <div className="sm:col-span-2">
+            <button
+              type="button"
+              disabled={pending}
+              onClick={() =>
+                start(async () => {
+                  const res = await updateAsset({
+                    id: asset.id,
+                    title,
+                    description,
+                    category,
+                    sortOrder: Number(sortOrder) || 0,
+                    active,
+                  });
+                  setError(res.error ?? null);
+                  if (!res.error) setOpen(false);
+                })
+              }
+              className="border border-foreground px-4 py-2 text-sm transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
+            >
+              Save
+            </button>
+            {error && <span className="ml-3 text-xs text-danger">{error}</span>}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,96 @@
+import { adminServiceClient } from "@/modules/admin/service";
+import { AddAssetForm, AssetRow } from "@/components/admin-assets";
+import type { Asset, AssetKind } from "@/modules/assets/repo";
+
+export const metadata = { title: "Samples & templates (admin)" };
+
+type Row = {
+  id: string;
+  kind: AssetKind;
+  title: string;
+  description: string | null;
+  category: string | null;
+  file_key: string | null;
+  file_name: string | null;
+  file_size: number | null;
+  sort_order: number;
+  active: boolean;
+  updated_at: string;
+};
+
+export default async function AdminAssetsPage() {
+  const supabase = await adminServiceClient();
+
+  if (!supabase) {
+    return (
+      <main className="py-16">
+        <h1 className="font-display text-4xl font-bold tracking-tight">
+          Samples &amp; templates<span className="text-accent-ink">.</span>
+        </h1>
+        <p className="mt-3 max-w-[52ch] text-muted-foreground">
+          The database is not configured, so assets cannot be managed here.
+        </p>
+      </main>
+    );
+  }
+
+  const { data } = await supabase
+    .from("assets")
+    .select(
+      "id, kind, title, description, category, file_key, file_name, file_size, sort_order, active, updated_at",
+    )
+    .order("kind")
+    .order("sort_order")
+    .order("created_at");
+
+  const rows = (data ?? []) as Row[];
+  const toAsset = (r: Row): Asset => ({
+    id: r.id,
+    kind: r.kind,
+    title: r.title,
+    description: r.description,
+    category: r.category,
+    fileKey: r.file_key,
+    fileName: r.file_name,
+    fileSize: r.file_size,
+    sortOrder: r.sort_order,
+    active: r.active,
+    updatedAt: r.updated_at,
+  });
+
+  const samples = rows.filter((r) => r.kind === "sample").map(toAsset);
+  const templates = rows.filter((r) => r.kind === "template").map(toAsset);
+
+  return (
+    <main className="py-16">
+      <h1 className="font-display text-4xl font-bold tracking-tight">
+        Samples &amp; templates<span className="text-accent-ink">.</span>
+      </h1>
+      <p className="mt-3 max-w-[60ch] text-muted-foreground">
+        Everything added here appears on the public Samples and Templates
+        pages with a download popup. Without an uploaded PDF, the download
+        uses a placeholder file.
+      </p>
+
+      {(["sample", "template"] as const).map((kind) => (
+        <section
+          key={kind}
+          className="mt-8 rounded-card border border-border bg-surface p-6"
+        >
+          <h2 className="font-display text-xl font-bold">
+            {kind === "sample" ? "Samples" : "Templates"}
+            <span className="ml-2 font-mono text-sm text-muted-foreground">
+              {(kind === "sample" ? samples : templates).length}
+            </span>
+          </h2>
+          <div className="mt-2">
+            {(kind === "sample" ? samples : templates).map((a) => (
+              <AssetRow key={a.id} asset={a} />
+            ))}
+          </div>
+          <AddAssetForm kind={kind} />
+        </section>
+      ))}
+    </main>
+  );
+}

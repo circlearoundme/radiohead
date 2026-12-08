@@ -31,6 +31,7 @@ export default async function AdminLayout({
           ["/admin/capacity", "Capacity"],
           ["/admin/products", "Products"],
           ["/admin/users", "Users"],
+          ["/admin/assets", "Samples & templates"],
         ].map(([href, label]) => (
           <Link
             key={href}

@@ -482,3 +482,85 @@ export async function setOrderTracking(input: {
   revalidatePath(`/orders/${input.orderId}`);
   return {};
 }
+
+// ---- Samples & templates (assets) ----
+
+export async function createAsset(input: {
+  kind: "sample" | "template";
+  title: string;
+  description: string;
+  category: string;
+  fileKey: string | null;
+  fileName: string | null;
+  fileSize: number | null;
+  sortOrder: number;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  if (!input.title.trim()) return { error: "A title is required." };
+
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { error } = await supabase.from("assets").insert({
+    kind: input.kind,
+    title: input.title.trim(),
+    description: input.description.trim() || null,
+    category: input.category.trim() || null,
+    file_key: input.fileKey,
+    file_name: input.fileName,
+    file_size: input.fileSize,
+    sort_order: Math.max(0, Math.round(input.sortOrder)) || 0,
+    active: true,
+  });
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/assets");
+  revalidatePath("/samples");
+  revalidatePath("/templates");
+  return {};
+}
+
+export async function updateAsset(input: {
+  id: string;
+  title: string;
+  description: string;
+  category: string;
+  sortOrder: number;
+  active: boolean;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { error } = await supabase
+    .from("assets")
+    .update({
+      title: input.title.trim(),
+      description: input.description.trim() || null,
+      category: input.category.trim() || null,
+      sort_order: Math.max(0, Math.round(input.sortOrder)),
+      active: input.active,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", input.id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/assets");
+  revalidatePath("/samples");
+  revalidatePath("/templates");
+  return {};
+}
+
+export async function deleteAsset(input: { id: string }): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { error } = await supabase.from("assets").delete().eq("id", input.id);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/assets");
+  revalidatePath("/samples");
+  revalidatePath("/templates");
+  return {};
+}
