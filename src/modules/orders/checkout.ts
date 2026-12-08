@@ -20,7 +20,7 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
 
   const { data: order } = await supabaseService
     .from("orders")
-    .select("id, status, total_cents, buyer_id")
+    .select("id, status, total_cents, buyer_id, access_token")
     .eq("id", orderId)
     .maybeSingle();
   if (!order) return { error: "Order not found." };
@@ -52,10 +52,10 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
       // H4: guests have no account; send them to the public order page.
       successUrl: order.buyer_id
         ? `${siteUrl()}/account/orders/${orderId}?checkout=success`
-        : `${siteUrl()}/orders/${orderId}?paid=1`,
+        : `${siteUrl()}/orders/${orderId}?paid=1&t=${order.access_token}`,
       cancelUrl: order.buyer_id
         ? `${siteUrl()}/account/orders/${orderId}?checkout=canceled`
-        : `${siteUrl()}/orders/${orderId}?checkout=canceled`,
+        : `${siteUrl()}/orders/${orderId}?checkout=canceled&t=${order.access_token}`,
     });
   } catch (e) {
     return {

@@ -81,7 +81,7 @@ export async function POST(
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, buyer_id")
+    .select("id, status, buyer_id, access_token")
     .eq("id", id)
     .maybeSingle();
   if (!order) {
@@ -159,7 +159,7 @@ export async function POST(
         // public order page where the approve action is also rendered.
         approveUrl: order.buyer_id
           ? `${siteUrl()}/account/orders/${id}`
-          : `${siteUrl()}/orders/${id}`,
+          : `${siteUrl()}/orders/${id}?t=${order.access_token}`,
       }),
     });
   }
