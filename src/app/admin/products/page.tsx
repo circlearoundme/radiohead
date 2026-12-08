@@ -2,7 +2,7 @@ import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { formatPrice } from "@/lib/utils";
 
-export const metadata = { title: "Products — PrintHub admin" };
+export const metadata = { title: "Products (admin)" };
 
 export default async function AdminProductsPage() {
   const supabase = await adminServiceClient();

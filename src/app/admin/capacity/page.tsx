@@ -49,7 +49,7 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
   );
 }
 
-export const metadata = { title: "Capacity — PrintHub admin" };
+export const metadata = { title: "Capacity (admin)" };
 
 const ACTIVE_STATUSES = [
   "paid_on_hold",

@@ -2,6 +2,11 @@ import { OrderTimeline } from "@/components/order-timeline";
 import { SiteHeader } from "@/components/site-header";
 import { getServerDict } from "@/i18n/server";
 
+export const metadata = {
+  // Private pages carry no SEO value and must stay out of indexes.
+  robots: { index: false, follow: false },
+};
+
 
 export default async function DemoOrderStatusPage() {
   const { locale, dict } = await getServerDict();

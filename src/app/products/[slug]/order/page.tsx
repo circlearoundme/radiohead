@@ -9,6 +9,28 @@ import { getServerDict } from "@/i18n/server";
 
 
 
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const product = await getProductBySlug(slug);
+  return {
+    title: product ? `Order ${product.name}` : "Order",
+    alternates: {
+      canonical: `/products/${slug}/order`,
+      languages: {
+        en: `/products/${slug}/order`,
+        lt: `/lt/products/${slug}/order`,
+      },
+    },
+    description: product
+      ? `Configure ${product.name.toLowerCase()} — sizes, stocks and finishes, instant price, PDF upload.`
+      : "Configure a print product and get an instant price.",
+  };
+}
+
 export function generateStaticParams() {
   return staticProducts.map((p) => ({ slug: p.slug }));
 }
@@ -22,6 +44,22 @@ export default async function ProductOrderPage({
   const { locale, dict } = await getServerDict();
   const product = await getProductBySlug(slug);
   if (!product) notFound();
+
+  const productSchema = {
+    "@context": "https://schema.org",
+    "@type": "Product",
+    name: product.name,
+    description: product.description,
+    offers: {
+      "@type": "AggregateOffer",
+      priceCurrency: "EUR",
+      lowPrice: (Math.min(...product.tiers.map((t) => t.unitPriceCents)) / 100).toFixed(2),
+      highPrice: (Math.max(...product.tiers.map((t) => t.unitPriceCents)) / 100).toFixed(2),
+      offerCount: product.tiers.length,
+      // All catalog products are orderable; availability stays in stock.
+      availability: "https://schema.org/InStock",
+    },
+  };
 
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
@@ -41,6 +79,11 @@ export default async function ProductOrderPage({
         <p className="mt-1 text-sm text-muted-foreground">
           {dict.catalog.from} {formatPrice(fromPrice(product))} {dict.landing.perPiece}
         </p>
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+        />
+
         <OrderPage product={product} />
       </main>
     </div>

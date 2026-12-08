@@ -1,22 +1,27 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { LOCALES, type Locale } from "@/i18n/index";
 import { cn } from "@/lib/utils";
 
 export function LanguageSwitcher({ locale }: { locale: Locale }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [pending, startTransition] = useTransition();
 
   async function switchTo(next: Locale) {
     if (next === locale) return;
+    // Remember the choice for bare-path visits...
     await fetch("/api/locale", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ locale: next }),
     });
-    startTransition(() => router.refresh());
+    // ...and navigate to the crawlable locale URL: /lt/<path> for LT,
+    // the bare path for EN.
+    const bare = pathname.replace(/^\/lt(?=\/|$)/, "") || "/";
+    startTransition(() => router.push(next === "lt" ? `/lt${bare}` : bare));
   }
 
   return (

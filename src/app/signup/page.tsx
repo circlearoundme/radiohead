@@ -3,6 +3,11 @@ import { SiteHeader } from "@/components/site-header";
 import { AuthForm } from "@/components/auth-form";
 import { getServerDict } from "@/i18n/server";
 
+export const metadata = {
+  // Private pages carry no SEO value and must stay out of indexes.
+  robots: { index: false, follow: false },
+};
+
 
 
 export default async function SignupPage() {

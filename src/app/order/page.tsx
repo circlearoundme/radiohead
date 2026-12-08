@@ -9,6 +9,16 @@ import { ProductArt } from "@/components/product-art";
 import { formatPrice } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
 
+export const metadata = {
+  title: "Order printing online",
+  alternates: {
+    canonical: "/order",
+    languages: { en: "/order", lt: "/lt/order" },
+  },
+  description:
+    "Pick a product, configure sizes, stocks and finishes, and get an instant price for your print run.",
+};
+
 
 
 export default async function OrderIndexPage() {

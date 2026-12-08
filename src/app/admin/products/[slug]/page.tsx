@@ -21,7 +21,7 @@ const EXAMPLE_DIMS: { maxAreaMm2: number; example: string }[] = [
   { maxAreaMm2: 6_000_000, example: "up to 3 × 2 m" },
 ];
 
-export const metadata = { title: "Product — PrintHub admin" };
+export const metadata = { title: "Product (admin)" };
 
 export default async function AdminProductDetailPage({
   params,
