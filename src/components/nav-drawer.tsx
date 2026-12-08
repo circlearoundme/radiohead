@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { useDict } from "@/i18n/context";
@@ -9,12 +10,28 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { Locale } from "@/i18n/index";
 
+const noopSubscribe = () => () => {};
+const getTrue = () => true;
+const getFalse = () => false;
+
+// True only after client hydration; portals are client-only.
+function useMounted() {
+  return useSyncExternalStore(noopSubscribe, getTrue, getFalse);
+}
+
 // One navigation drawer for every breakpoint. It slides in from the right
 // over a dimmed backdrop; Escape, the backdrop and every navigation close it,
 // and focus returns to the toggle button.
+//
+// The overlay and panel render through a portal to document.body: the header
+// uses backdrop-blur, and a backdrop-filter makes its element a containing
+// block for fixed-position descendants -- rendered inside the header, the
+// drawer was sized to the 68px bar instead of the viewport (crushed and
+// unreadable on desktop).
 export function NavDrawer({ locale }: { locale: Locale }) {
   const { dict } = useDict();
   const [open, setOpen] = useState(false);
+  const mounted = useMounted();
   const panelId = "site-nav-drawer";
   const toggleRef = useRef<HTMLButtonElement>(null);
 
@@ -57,61 +74,65 @@ export function NavDrawer({ locale }: { locale: Locale }) {
         />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <>
-            <motion.button
-              type="button"
-              aria-label="Close menu"
-              className="fixed inset-0 z-40 cursor-default bg-foreground/20 backdrop-blur-sm"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              onClick={() => setOpen(false)}
-            />
-            <motion.aside
-              id={panelId}
-              className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,88vw)] flex-col border-l border-border bg-surface shadow-xl"
-              initial={{ x: "100%" }}
-              animate={{ x: 0 }}
-              exit={{ x: "100%" }}
-              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            >
-              <nav className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
-                <Link
-                  href="/order"
+      {mounted &&
+        createPortal(
+          <AnimatePresence>
+            {open && (
+              <>
+                <motion.button
+                  type="button"
+                  aria-label="Close menu"
+                  className="fixed inset-0 z-40 cursor-default bg-foreground/20 backdrop-blur-sm"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.2 }}
                   onClick={() => setOpen(false)}
-                  className="flex min-h-12 items-center justify-center border border-foreground bg-foreground px-4 text-center text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+                />
+                <motion.aside
+                  id={panelId}
+                  className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,88vw)] flex-col border-l border-border bg-surface shadow-xl"
+                  initial={{ x: "100%" }}
+                  animate={{ x: 0 }}
+                  exit={{ x: "100%" }}
+                  transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
                 >
-                  {dict.header.startAnOrder}
-                </Link>
-                <div className="my-1 h-px bg-border" />
-                {links.map((l) => (
-                  <Link
-                    key={l.href}
-                    href={l.href}
-                    onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center px-3 font-mono text-xs uppercase tracking-[0.12em] transition-colors duration-200 hover:bg-accent-soft hover:text-foreground text-muted-foreground"
-                  >
-                    {l.label}
-                  </Link>
-                ))}
-                <div
-                  className="mt-2 flex flex-col gap-1 border-t border-border px-3 pt-3"
-                  onClick={() => setOpen(false)}
-                >
-                  <AccountLink />
-                </div>
-              </nav>
-              <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-3">
-                <LanguageSwitcher locale={locale} />
-                <ThemeToggle />
-              </div>
-            </motion.aside>
-          </>
+                  <nav className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
+                    <Link
+                      href="/order"
+                      onClick={() => setOpen(false)}
+                      className="flex min-h-12 items-center justify-center border border-foreground bg-foreground px-4 text-center text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+                    >
+                      {dict.header.startAnOrder}
+                    </Link>
+                    <div className="my-1 h-px bg-border" />
+                    {links.map((l) => (
+                      <Link
+                        key={l.href}
+                        href={l.href}
+                        onClick={() => setOpen(false)}
+                        className="flex min-h-11 items-center px-3 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:bg-accent-soft hover:text-foreground"
+                      >
+                        {l.label}
+                      </Link>
+                    ))}
+                    <div
+                      className="mt-2 flex flex-col gap-1 border-t border-border px-3 pt-3"
+                      onClick={() => setOpen(false)}
+                    >
+                      <AccountLink />
+                    </div>
+                  </nav>
+                  <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-3">
+                    <LanguageSwitcher locale={locale} />
+                    <ThemeToggle />
+                  </div>
+                </motion.aside>
+              </>
+            )}
+          </AnimatePresence>,
+          document.body,
         )}
-      </AnimatePresence>
     </>
   );
 }
