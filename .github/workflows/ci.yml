@@ -32,7 +32,7 @@ jobs:
     # RLS test queries need a live Supabase project. Runs only when the
     # repository defines the connection as a secret; skipped otherwise.
     runs-on: ubuntu-latest
-    if: ${{ vars.SUPABASE_DB_URL != '' }}
+    if: ${{ secrets.SUPABASE_DB_URL != '' }}
     steps:
       - uses: actions/checkout@v4
       - name: Run RLS test queries

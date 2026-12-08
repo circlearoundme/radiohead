@@ -1,19 +1,62 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import Link from "next/link";
-import { getLocalOrder, getLocalOrders, type LocalOrder } from "@/modules/orders/local";
+import {
+  getLocalOrder,
+  getLocalOrders,
+  type LocalOrder,
+} from "@/modules/orders/local";
 import { useDict } from "@/i18n/context";
 import { formatPrice } from "@/lib/utils";
 import { OrderTimeline } from "@/components/order-timeline";
 
+const EMPTY: LocalOrder[] = [];
+const KEY = "printhub-local-orders";
+
+// localStorage-backed store for useSyncExternalStore. The snapshot is cached
+// by the raw storage string so React sees a stable reference between calls.
+let snapshotCache: { raw: string | null; value: LocalOrder[] } | null = null;
+
+function subscribe(callback: () => void) {
+  window.addEventListener("storage", callback);
+  return () => window.removeEventListener("storage", callback);
+}
+
+function getSnapshot(): LocalOrder[] {
+  let raw: string | null = null;
+  try {
+    raw = localStorage.getItem(KEY);
+  } catch {}
+  if (snapshotCache && snapshotCache.raw === raw) return snapshotCache.value;
+  const value = raw ? getLocalOrders() : EMPTY;
+  snapshotCache = { raw, value };
+  return value;
+}
+
+function getServerSnapshot(): LocalOrder[] {
+  return EMPTY;
+}
+
+const noopSubscribe = () => () => {};
+const getTrue = () => true;
+const getFalse = () => false;
+
+// True only after hydration on the client; false during SSR and the
+// pre-hydration paint. Keeps rendering client-only data lint-clean and
+// free of hydration mismatches.
+function useMounted() {
+  return useSyncExternalStore(noopSubscribe, getTrue, getFalse);
+}
+
 export function LocalOrdersList() {
   const { dict } = useDict();
-  const [orders, setOrders] = useState<LocalOrder[] | null>(null);
-
-  useEffect(() => {
-    setOrders(getLocalOrders());
-  }, []);
+  const mounted = useMounted();
+  const orders = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
 
   return (
     <div>
@@ -24,7 +67,7 @@ export function LocalOrdersList() {
         {dict.orders.local.note}
       </p>
       <div className="mt-8">
-        {orders === null ? null : orders.length > 0 ? (
+        {!mounted ? null : orders.length > 0 ? (
           <div className="rounded-card border border-border bg-surface">
             {orders.map((o) => (
               <Link
@@ -57,15 +100,15 @@ export function LocalOrdersList() {
 
 export function LocalOrderDetail({ id }: { id: string }) {
   const { dict } = useDict();
-  const [order, setOrder] = useState<LocalOrder | null>(null);
-  const [ready, setReady] = useState(false);
+  const mounted = useMounted();
+  const orders = useSyncExternalStore(
+    subscribe,
+    getSnapshot,
+    getServerSnapshot,
+  );
+  const order = id && orders.length ? getLocalOrder(id) : null;
 
-  useEffect(() => {
-    setOrder(getLocalOrder(id));
-    setReady(true);
-  }, [id]);
-
-  if (!ready) return null;
+  if (!mounted) return null;
 
   if (!order) {
     return (

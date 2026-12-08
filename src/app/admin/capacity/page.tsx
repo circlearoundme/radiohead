@@ -15,6 +15,40 @@ function embedName(v: unknown): string | null {
   return null;
 }
 
+// Hoisted out of the page component: creating components during render
+// breaks react-hooks/static-components and remounts on every render.
+function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string }) {
+  return (
+    <section className="rounded-card border border-border bg-surface p-6">
+      <h2 className="flex items-baseline gap-3 font-display text-xl font-bold">
+        {title}
+        <span className={`font-mono text-sm ${tone}`}>{rows.length}</span>
+      </h2>
+      {rows.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">Empty.</p>
+      ) : (
+        <ul className="mt-3 divide-y divide-border">
+          {rows.map((o) => (
+            <li key={o.id} className="flex flex-wrap items-baseline gap-x-3 py-3 text-sm">
+              <Link href={`/admin/orders/${o.id}`} className="font-mono text-accent-ink">
+                {o.id.slice(0, 8)}
+              </Link>
+              <StatusChip status={o.status} />
+              <span className="font-medium">
+                {o.order_items?.[0]?.quantity ?? "?"} × {embedName(o.order_items?.[0]?.products) ?? "?"}
+              </span>
+              <span className="text-muted-foreground">{formatPrice(o.total_cents)}</span>
+              <span className="ml-auto font-mono text-xs text-muted-foreground">
+                {o.due_date ? `due ${new Date(o.due_date).toLocaleDateString()}` : "no due date"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 export const metadata = { title: "Capacity — PrintHub admin" };
 
 const ACTIVE_STATUSES = [
@@ -65,38 +99,6 @@ export default async function AdminCapacityPage() {
   const upcoming = rows.filter(
     (o) => !o.due_date || o.due_date > new Date().toISOString().slice(0, 10),
   );
-
-  function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string }) {
-    return (
-      <section className="rounded-card border border-border bg-surface p-6">
-        <h2 className="flex items-baseline gap-3 font-display text-xl font-bold">
-          {title}
-          <span className={`font-mono text-sm ${tone}`}>{rows.length}</span>
-        </h2>
-        {rows.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">Empty.</p>
-        ) : (
-          <ul className="mt-3 divide-y divide-border">
-            {rows.map((o) => (
-              <li key={o.id} className="flex flex-wrap items-baseline gap-x-3 py-3 text-sm">
-                <Link href={`/admin/orders/${o.id}`} className="font-mono text-accent-ink">
-                  {o.id.slice(0, 8)}
-                </Link>
-                <StatusChip status={o.status} />
-                <span className="font-medium">
-                  {o.order_items?.[0]?.quantity ?? "?"} × {embedName(o.order_items?.[0]?.products) ?? "?"}
-                </span>
-                <span className="text-muted-foreground">{formatPrice(o.total_cents)}</span>
-                <span className="ml-auto font-mono text-xs text-muted-foreground">
-                  {o.due_date ? `due ${new Date(o.due_date).toLocaleDateString()}` : "no due date"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-    );
-  }
 
   return (
     <main className="py-16">
