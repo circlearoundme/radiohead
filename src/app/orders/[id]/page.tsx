@@ -17,6 +17,8 @@ type OrderData = {
   productSlug: string;
   quantity: number;
   trackingNumber: string | null;
+  accessToken: string;
+  buyerId: string | null;
 };
 
 async function loadOrder(id: string): Promise<OrderData | null> {
@@ -29,7 +31,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
 
   const { data: order } = await supabase
     .from("orders")
-    .select("id, status, total_cents, tracking_number")
+    .select("id, status, total_cents, tracking_number, access_token, buyer_id")
     .eq("id", id)
     .maybeSingle();
   if (!order) return null;
@@ -49,7 +51,23 @@ async function loadOrder(id: string): Promise<OrderData | null> {
       (item?.products as unknown as { slug: string } | null)?.slug ?? "",
     quantity: item?.quantity ?? 0,
     trackingNumber: order.tracking_number ?? null,
+    accessToken: order.access_token,
+    buyerId: order.buyer_id ?? null,
   };
+}
+
+// The order UUID leaks into emails, logs and referrers, so the UUID alone
+// must not grant read access: signed-in buyers see their own orders, and
+// everyone else needs the per-order access token from the tracking link.
+async function canViewOrder(order: OrderData, token: string | undefined) {
+  if (token && token === order.accessToken) return true;
+  if (order.buyerId) {
+    const { getSupabaseServerClient } = await import("@/lib/supabase/server");
+    const userClient = await getSupabaseServerClient();
+    const user = userClient ? await userClient.auth.getUser() : null;
+    if (user?.data.user?.id === order.buyerId) return true;
+  }
+  return false;
 }
 
 async function OrderContent({
@@ -58,12 +76,15 @@ async function OrderContent({
   dict,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ paid?: string }>;
+  searchParams: Promise<{ paid?: string; t?: string }>;
   dict: Dict;
 }) {
   const { id } = await params;
-  const { paid } = await searchParams;
-  const order = await loadOrder(id);
+  const { paid, t } = await searchParams;
+  const loaded = await loadOrder(id);
+  // Unauthorized visitors get the same "not found" as a missing order --
+  // no signal that the id exists.
+  const order = loaded && (await canViewOrder(loaded, t)) ? loaded : null;
 
   return (
     <main className="py-16">

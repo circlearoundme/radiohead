@@ -119,6 +119,14 @@ export async function POST(req: Request) {
         if (email) {
           // M6: absolute link; NEXT_PUBLIC_SITE_URL or the Vercel URL.
           const site = siteUrl();
+          const { data: orderRow } = await supabase
+            .from("orders")
+            .select("access_token")
+            .eq("id", orderId)
+            .maybeSingle();
+          const trackQuery = orderRow?.access_token
+            ? `?t=${orderRow.access_token}`
+            : "";
           await sendTransactionalEmail({
             to: email,
             subject: `Order confirmed — ${productName} (${orderId.slice(0, 8)})`,
@@ -126,7 +134,7 @@ export async function POST(req: Request) {
               orderId,
               productName,
               totalFormatted: ((session.amount_total ?? 0) / 100).toFixed(2) + " EUR",
-              trackUrl: site ? `${site}/orders/${orderId}` : `/orders/${orderId}`,
+              trackUrl: site ? `${site}/orders/${orderId}${trackQuery}` : `/orders/${orderId}${trackQuery}`,
             }),
           });
         }
