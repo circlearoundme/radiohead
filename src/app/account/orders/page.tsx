@@ -95,7 +95,7 @@ export default async function AccountOrdersPage() {
   const { locale, dict } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader dict={dict.header} locale={locale} />
+      <SiteHeader locale={locale} />
       <Suspense fallback={<main className="py-16" />}>
         <OrdersList dict={dict} />
       </Suspense>

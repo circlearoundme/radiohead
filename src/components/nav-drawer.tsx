@@ -9,10 +9,13 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import type { Locale } from "@/i18n/index";
 
-export function MobileMenu({ locale }: { locale: Locale }) {
+// One navigation drawer for every breakpoint. It slides in from the right
+// over a dimmed backdrop; Escape, the backdrop and every navigation close it,
+// and focus returns to the toggle button.
+export function NavDrawer({ locale }: { locale: Locale }) {
   const { dict } = useDict();
   const [open, setOpen] = useState(false);
-  const panelId = "mobile-nav-panel";
+  const panelId = "site-nav-drawer";
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -33,7 +36,7 @@ export function MobileMenu({ locale }: { locale: Locale }) {
   ];
 
   return (
-    <div className="sm:hidden">
+    <>
       <button
         ref={toggleRef}
         type="button"
@@ -67,15 +70,15 @@ export function MobileMenu({ locale }: { locale: Locale }) {
               transition={{ duration: 0.2 }}
               onClick={() => setOpen(false)}
             />
-            <motion.div
+            <motion.aside
               id={panelId}
-              className="absolute inset-x-5 top-full z-50 border border-border bg-surface shadow-lg"
-              initial={{ opacity: 0, y: -8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: "easeOut" }}
+              className="fixed inset-y-0 right-0 z-50 flex w-[min(320px,88vw)] flex-col border-l border-border bg-surface shadow-xl"
+              initial={{ x: "100%" }}
+              animate={{ x: 0 }}
+              exit={{ x: "100%" }}
+              transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
             >
-              <nav className="flex flex-col p-2">
+              <nav className="flex flex-1 flex-col gap-2 overflow-y-auto p-4">
                 <Link
                   href="/order"
                   onClick={() => setOpen(false)}
@@ -83,32 +86,32 @@ export function MobileMenu({ locale }: { locale: Locale }) {
                 >
                   {dict.header.startAnOrder}
                 </Link>
-                <div className="my-2 h-px bg-border" />
+                <div className="my-1 h-px bg-border" />
                 {links.map((l) => (
                   <Link
                     key={l.href}
                     href={l.href}
                     onClick={() => setOpen(false)}
-                    className="flex min-h-11 items-center px-3 text-sm font-medium transition-colors duration-200 hover:bg-accent-soft"
+                    className="flex min-h-11 items-center px-3 font-mono text-xs uppercase tracking-[0.12em] transition-colors duration-200 hover:bg-accent-soft hover:text-foreground text-muted-foreground"
                   >
                     {l.label}
                   </Link>
                 ))}
                 <div
-                  className="flex flex-col gap-1 border-t border-border px-3 pt-2"
+                  className="mt-2 flex flex-col gap-1 border-t border-border px-3 pt-3"
                   onClick={() => setOpen(false)}
                 >
                   <AccountLink />
                 </div>
-                <div className="mt-1 flex items-center justify-between gap-4 border-t border-border px-3 py-3">
-                  <LanguageSwitcher locale={locale} />
-                  <ThemeToggle />
-                </div>
               </nav>
-            </motion.div>
+              <div className="flex items-center justify-between gap-4 border-t border-border px-4 py-3">
+                <LanguageSwitcher locale={locale} />
+                <ThemeToggle />
+              </div>
+            </motion.aside>
           </>
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 }

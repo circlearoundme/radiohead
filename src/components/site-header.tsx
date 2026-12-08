@@ -1,18 +1,13 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AccountLink } from "@/components/account-link";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LanguageSwitcher } from "@/components/language-switcher";
-import { MobileMenu } from "@/components/mobile-menu";
-import type { Dict } from "@/i18n/en";
+import { NavDrawer } from "@/components/nav-drawer";
 import type { Locale } from "@/i18n/index";
 
 export function SiteHeader({
-  dict,
   locale,
   className,
 }: {
-  dict: Pick<Dict["header"], "products" | "trackAnOrder" | "startAnOrder">;
   locale: Locale;
   className?: string;
 }) {
@@ -31,32 +26,15 @@ export function SiteHeader({
           Print<span className="text-accent-ink">Hub</span>
         </Link>
         <nav className="flex items-center gap-5 lg:gap-7">
-          <div className="hidden items-center gap-7 sm:flex">
-            <Link
-              href="/order"
-              className="link-sweep flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
-            >
-              {dict.products}
-            </Link>
-            <Link
-              href="/orders/demo"
-              className="link-sweep flex min-h-11 items-center font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-200 hover:text-foreground"
-            >
-              {dict.trackAnOrder}
-            </Link>
-          </div>
-          <MobileMenu locale={locale} />
-          {/* Desktop: account/admin links sit in the bar. Mobile: they live
-              inside the burger menu (MobileMenu renders its own copy). */}
+          {/* All navigation lives in the drawer (every breakpoint): the
+              burger opens a right-side slide-out with the order CTA, the
+              nav links, account/admin links, and the theme + language
+              toggles. The account link also stays in the bar on desktop
+              for one-tap access. */}
           <span className="hidden items-center gap-5 sm:flex">
             <AccountLink />
           </span>
-          <span className="hidden sm:flex">
-            <ThemeToggle />
-          </span>
-          <span className="hidden sm:flex">
-            <LanguageSwitcher locale={locale} />
-          </span>
+          <NavDrawer locale={locale} />
         </nav>
       </div>
     </header>

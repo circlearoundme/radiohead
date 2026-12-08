@@ -11,7 +11,7 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { locale, dict } = await getServerDict();
+  const { locale } = await getServerDict();
   const adminState = await isSignedInAdminDetailed();
   if (!adminState.ok) {
     redirect(`/login?next=/admin&reason=${adminState.reason}`);
@@ -19,7 +19,7 @@ export default async function AdminLayout({
 
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader dict={dict.header} locale={locale} />
+      <SiteHeader locale={locale} />
       <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-b border-border font-mono text-xs uppercase tracking-[0.12em]">
         {[
           ["/admin", "Orders"],

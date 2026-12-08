@@ -12,10 +12,10 @@ export async function ContentPage({
   title: string;
   children: React.ReactNode;
 }) {
-  const { locale, dict } = await getServerDict();
+  const { locale } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader dict={dict.header} locale={locale} />
+      <SiteHeader locale={locale} />
       <main className="py-14 sm:py-20">
         <Reveal>
           <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
