@@ -164,6 +164,9 @@ export function AssetRow({ asset }: { asset: Asset }) {
     <div className="border-b border-border py-3 last:border-b-0">
       <div className="flex items-center justify-between gap-4">
         <span className="min-w-0 truncate text-sm">
+          <span className="mr-2 inline-block bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+            {asset.kind}
+          </span>
           {asset.title}
           {asset.category && (
             <span className="ml-2 font-mono text-xs text-muted-foreground">
@@ -266,6 +269,49 @@ export function AssetRow({ asset }: { asset: Asset }) {
           </div>
         </div>
       )}
+    </div>
+  );
+}
+
+export function AssetsSearchList({ assets }: { assets: Asset[] }) {
+  const [query, setQuery] = useState("");
+  const q = query.trim().toLowerCase();
+
+  const filtered = q
+    ? assets.filter((a) =>
+        [a.title, a.description ?? "", a.category ?? "", a.kind]
+          .join(" ")
+          .toLowerCase()
+          .includes(q),
+      )
+    : assets;
+
+  return (
+    <div>
+      <input
+        type="search"
+        aria-label="Search samples and templates"
+        placeholder="Search by title, category, description…"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className="w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+      />
+      <p className="mt-2 font-mono text-xs text-muted-foreground">
+        {filtered.length} of {assets.length}
+        {q ? ` matching “${query.trim()}”` : ""}
+      </p>
+      <div className="mt-2">
+        {filtered.length === 0 && (
+          <p className="py-4 text-sm text-muted-foreground">
+            {assets.length === 0
+              ? "Nothing here yet — add your first sample or template below."
+              : "No results for this search."}
+          </p>
+        )}
+        {filtered.map((a) => (
+          <AssetRow key={a.id} asset={a} />
+        ))}
+      </div>
     </div>
   );
 }
