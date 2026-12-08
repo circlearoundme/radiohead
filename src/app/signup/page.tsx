@@ -6,10 +6,10 @@ import { getServerDict } from "@/i18n/server";
 
 
 export default async function SignupPage() {
-  const { locale, dict } = await getServerDict();
+  const { locale } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader dict={dict.header} locale={locale} />
+      <SiteHeader locale={locale} />
       <main className="py-20">
         <Suspense fallback={null}>
           <AuthForm mode="signup" />

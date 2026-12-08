@@ -221,7 +221,7 @@ export default async function Home() {
 
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader dict={dict.header} locale={locale} />
+      <SiteHeader locale={locale} />
 
       <main>
         <section className="relative overflow-hidden border-b border-border">

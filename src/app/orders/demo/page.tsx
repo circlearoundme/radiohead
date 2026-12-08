@@ -7,7 +7,7 @@ export default async function DemoOrderStatusPage() {
   const { locale, dict } = await getServerDict();
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
-      <SiteHeader dict={dict.header} locale={locale} />
+      <SiteHeader locale={locale} />
       <main className="max-w-3xl py-16">
         <p className="text-sm tracking-widest text-muted-foreground uppercase">
           {dict.orders.demoId}
