@@ -215,12 +215,28 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
   },
   content: {
     samples: {
+      card: {
+        download: "Atsisiųsti PDF",
+        category: "Kategorija",
+        updated: "Atnaujinta",
+        placeholderFile: "Laikinasis PDF — tikras failas tuoj bus",
+        noDescription: "Aprašymo dar nėra.",
+        empty: "Pavyzdžių atsiuntimai ruošiami — užsukite netrukus.",
+      },
       kicker: "Pavyzdžiai",
       title: "Apžiūrėkite popierių prieš įsipareigodami",
       intro: "Kiekvienas ekranas truputį meluoja. Nemokamas pavyzdžių paketas turi visus popierius ir apdirbimus, kuriuos naudojame — patirkite blizgesį, raistą ir svorį savo rankomis, dar neišleisdami cento.",
       outro: "Parašykite į samples@printhub.example su pašto adresu, ir paketą išsiųsime per dvi darbo dienas. Nemokamai ir verslui, ir vartotojams.",
     },
     templates: {
+      card: {
+        download: "Atsisiųsti PDF",
+        category: "Kategorija",
+        updated: "Atnaujinta",
+        placeholderFile: "Laikinasis PDF — tikras failas tuoj bus",
+        noDescription: "Aprašymo dar nėra.",
+        empty: "Šablonų atsiuntimai ruošiami — užsukite netrukus.",
+      },
       kicker: "Šablonai",
       title: "Pradėkite nuo teisingo failo",
       intro: "Dauguma perspaudų nutinka todėl, kad failas buvo šiek tiek neteisingai paruoštas. Mūsų šablonai taisyklingąkirpimo dydį, parašą ir ramybės zoną, kad jūsų maketas priešspaudos patikrą pereitų iš pirmo karto.",

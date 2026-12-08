@@ -213,12 +213,28 @@ export const en = {
   },
   content: {
     samples: {
+      card: {
+        download: "Download PDF",
+        category: "Category",
+        updated: "Updated",
+        placeholderFile: "Placeholder PDF — the real file is coming soon",
+        noDescription: "No description yet.",
+        empty: "Sample downloads are being prepared — check back soon.",
+      },
       kicker: "Samples",
       title: "Feel the paper before you commit",
       intro: "Every screen lies a little. Our free sample pack contains all paper stocks and finishes we print on, so you can judge gloss, grain and weight with your own hands before spending a cent.",
       outro: "Write to samples@printhub.example with your postal address and we ship a pack within two working days. Free for businesses and consumers alike.",
     },
     templates: {
+      card: {
+        download: "Download PDF",
+        category: "Category",
+        updated: "Updated",
+        placeholderFile: "Placeholder PDF — the real file is coming soon",
+        noDescription: "No description yet.",
+        empty: "Template downloads are being prepared — check back soon.",
+      },
       kicker: "Templates",
       title: "Start from a correct file",
       intro: "Most reprints happen because the file was set up slightly wrong. Our templates carry the right trim size, bleed and quiet zone, so your artwork passes the prepress check on the first try.",

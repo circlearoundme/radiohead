@@ -1,0 +1,52 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { isSignedInAdmin } from "@/modules/auth/admin";
+
+// Admin-guarded PDF upload into the public `assets` bucket (service role).
+export async function POST(req: NextRequest) {
+  if (!(await isSignedInAdmin())) {
+    return NextResponse.json({ error: "Not authorized." }, { status: 401 });
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  if (!url || !key) {
+    return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
+  }
+
+  const form = await req.formData();
+  const file = form.get("file");
+  if (!(file instanceof File)) {
+    return NextResponse.json({ error: "No file provided." }, { status: 400 });
+  }
+  if (file.size > 50 * 1024 * 1024) {
+    return NextResponse.json({ error: "Maximum size is 50 MB." }, { status: 400 });
+  }
+  const type = file.type || "application/pdf";
+  if (!type.startsWith("application/pdf") && type !== "application/zip") {
+    return NextResponse.json(
+      { error: "Only PDF files are accepted." },
+      { status: 400 },
+    );
+  }
+
+  const { createClient } = await import("@supabase/supabase-js");
+  const supabase = createClient(url, key);
+
+  const safeName = encodeURIComponent(file.name || "file.pdf");
+  const storageKey = `${crypto.randomUUID()}/${safeName}`;
+  const { error } = await supabase.storage
+    .from("assets")
+    .upload(storageKey, file, {
+      contentType: type,
+      cacheControl: "3600",
+    });
+  if (error) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+
+  return NextResponse.json({
+    fileKey: storageKey,
+    fileName: file.name,
+    fileSize: file.size,
+  });
+}
