@@ -133,7 +133,8 @@ export default async function AdminProductDetailPage({
           customer&apos;s width × height (in mm) gives an area in mm²; the bracket
           it falls into multiplies the tier unit price.
         </p>
-        <table className="mt-4 w-full max-w-lg text-sm">
+        <div className="mt-4 w-full max-w-lg overflow-x-auto">
+        <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
               <th className="py-1.5 font-normal">Area</th>
@@ -160,6 +161,7 @@ export default async function AdminProductDetailPage({
             </tr>
           </tbody>
         </table>
+        </div>
         <p className="mt-3 text-xs text-muted-foreground">
           Each side is limited to 1–{CUSTOM_SIZE_MAX_MM.toLocaleString()} mm in
           the configurator. Example: 250 × 250 mm = 62,500 mm² → 1.5× — so a
