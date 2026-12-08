@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
 import Link from "next/link";
+import Image from "next/image";
 import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
@@ -38,12 +39,18 @@ export default async function OrderIndexPage() {
                     style={{ background: family.fg }}
                   />
                   <span
-                    className="flex h-28 items-center justify-center border-b border-border"
+                    className="relative flex h-28 items-center justify-center border-b border-border"
                     style={{ background: family.soft }}
                   >
                     {p.imageUrl ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={p.imageUrl} alt={p.name} className="h-full w-full object-cover" />
+                      <Image
+                        src={p.imageUrl}
+                        alt={p.name}
+                        fill
+                        sizes="(min-width: 1024px) 340px, 100vw"
+                        className="object-cover"
+                        unoptimized
+                      />
                     ) : (
                       <ProductArt slug={p.slug} className="h-24 w-24 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110" />
                     )}

@@ -19,3 +19,12 @@ CHROME_PATH=<chrome> npx lighthouse http://127.0.0.1:3117/ \
 ```
 
 Commit `lighthouserc.json` guardrails: fail CI if performance drops below 90 or LCP exceeds 2.5 s on these three pages.
+
+## next/image on product cards (re-measure after this change)
+
+Product cards and the uploaded-file preview now use `next/image` with
+`unoptimized` -- admin-entered image URLs can be any host, so the optimizer
+(and its `remotePatterns` allowlist) is bypassed; lazy-loading and layout
+stability still apply. Re-measure LCP on the landing page after merging:
+once image hosts are known, switch to explicit `remotePatterns` and drop
+`unoptimized` to enable AVIF/WebP resizing.

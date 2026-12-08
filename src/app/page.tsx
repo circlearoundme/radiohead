@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { ArrowRight } from "lucide-react";
 import { SiteHeader } from "@/components/site-header";
 import { Reveal } from "@/components/reveal";
@@ -111,10 +112,19 @@ function ProductCard({
         className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
         style={{ background: family.fg }}
       />
-      <span className="flex h-28 items-center justify-center border-b border-border bg-muted/40" style={{ background: family.soft }}>
+      <span className="relative flex h-28 items-center justify-center border-b border-border bg-muted/40" style={{ background: family.soft }}>
         {imageUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={imageUrl} alt={name} className="h-full w-full object-cover" />
+          // Admin-entered image URLs can be any host, so the image is
+          // served unoptimized (no remotePatterns allowlist needed);
+          // lazy-loading and layout stability still apply.
+          <Image
+            src={imageUrl}
+            alt={name}
+            fill
+            sizes="(min-width: 1024px) 340px, 100vw"
+            className="object-cover"
+            unoptimized
+          />
         ) : (
           <ProductArt slug={slug} className="h-24 w-24 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110" />
         )}

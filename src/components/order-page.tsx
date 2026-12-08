@@ -1,5 +1,7 @@
 "use client";
 
+import Image from "next/image";
+
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, FileUp, Loader2, Pause, Play, RotateCcw, X } from "lucide-react";
@@ -789,11 +791,16 @@ export function OrderPage({ product }: { product: Product }) {
                 </>
               )}
               {previewUrl && !previewLoading && (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
+                <Image
                   src={previewUrl}
                   alt={uploaded.name}
+                  width={0}
+                  height={0}
+                  sizes="100vw"
                   className="max-h-96 w-auto border border-border"
+                  // Signed, short-lived Supabase URLs: no optimizer, just
+                  // lazy-loading and stable markup.
+                  unoptimized
                 />
               )}
             </div>
