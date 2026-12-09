@@ -644,3 +644,87 @@ export async function updateSettings(input: {
   revalidatePath("/order");
   return {};
 }
+
+// ---- B2B invoicing (Stripe) ----
+
+export async function sendOrderInvoice(input: {
+  orderId: string;
+}): Promise<{ error?: string; hostedUrl?: string }> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("id, status, buyer_id, guest_email, total_cents")
+    .eq("id", input.orderId)
+    .maybeSingle();
+  if (!order) return { error: "Order not found." };
+  if (order.status !== "awaiting_payment")
+    return { error: "Only orders awaiting payment can be invoiced." };
+
+  // One invoice per order, ever: refuse if a payments row already exists.
+  const { data: existingPayment } = await supabase
+    .from("payments")
+    .select("id")
+    .eq("order_id", input.orderId)
+    .maybeSingle();
+  if (existingPayment)
+    return { error: "This order already has a payment or invoice." };
+
+  let email: string | null = order.guest_email ?? null;
+  if (!email && order.buyer_id) {
+    const { data } = await supabase.auth.admin.getUserById(order.buyer_id);
+    email = data?.user?.email ?? null;
+  }
+  if (!email)
+    return { error: "No customer email on this order; add one first." };
+
+  const { data: item } = await supabase
+    .from("order_items")
+    .select("quantity, price_breakdown, specs, products(slug, name)")
+    .eq("order_id", input.orderId)
+    .limit(1)
+    .maybeSingle();
+  if (!item) return { error: "Order item not found." };
+
+  const { getProductBySlug } = await import("@/modules/catalog/repo");
+  const product = await getProductBySlug(
+    (item.products as unknown as { slug: string } | null)?.slug ?? "",
+  );
+  if (!product) return { error: "Product not found." };
+
+  const { createOrderInvoice } = await import("@/modules/payments/gateway");
+  const result = await createOrderInvoice({
+    orderId: input.orderId,
+    email,
+    product,
+    price: item.price_breakdown as never,
+    currency: "EUR",
+    specs: (item.specs as Record<string, unknown>) ?? {},
+    daysUntilDue: 14,
+  });
+  if (!result.ok) return { error: result.error };
+
+  const actor = await currentAdminId();
+  await supabase.from("payments").insert({
+    order_id: input.orderId,
+    provider: "stripe_invoice",
+    provider_ref: result.invoiceId!,
+    amount_cents: order.total_cents,
+    status: "invoiced",
+  });
+  await supabase.from("order_events").insert({
+    order_id: input.orderId,
+    status: order.status,
+    actor,
+    note: `Stripe invoice ${result.invoiceId} emailed to ${email} (14-day terms).`,
+  });
+  await supabase
+    .from("orders")
+    .update({ payment_status: "invoiced" })
+    .eq("id", input.orderId);
+
+  revalidatePath(`/admin/orders/${input.orderId}`);
+  return { hostedUrl: result.hostedUrl };
+}

@@ -25,9 +25,18 @@ running server sees (booleans only, no secrets).
 1. Create a Stripe account, take the **test** secret key: `STRIPE_SECRET_KEY`.
 2. Add a webhook endpoint pointing at `https://<your-domain>/api/webhooks/stripe`.
    Subscribe to: `checkout.session.completed`, `checkout.session.expired`,
-   `payment_intent.payment_failed`, `charge.refunded`. Copy the signing secret
+   `payment_intent.payment_failed`, `charge.refunded`, `invoice.paid`,
+   `invoice.payment_failed`. Copy the signing secret
    to `STRIPE_WEBHOOK_SECRET`.
-3. Pay with test card 4242 4242 4242 4242. The money flow: the session uses
+3. Optional, B2B: from an awaiting-payment order's admin page, "Send Stripe
+   invoice" emails the customer a hosted invoice with 14-day terms
+   (`collection_method: send_invoice`). The `invoice.paid` webhook marks the
+   order's payment paid; card checkout is disabled for invoiced orders.
+4. Optional, Stripe Tax: register in Stripe (Settings → Tax), add
+   `STRIPE_TAX_ENABLED=true`, and redeploy. While it is on, checkout line
+   items are sent net and Stripe computes VAT / reverse-charge itself; while
+   it is off (default), totals are charged as quoted with our own 21% VAT.
+5. Pay with test card 4242 4242 4242 4242. The money flow: the session uses
    `capture_method: manual`, so checkout only authorizes; the order moves to
    `paid_on_hold`; when you approve the proof (customer click or the
    auto-approve cron) the PaymentIntent is captured; re-quoted jobs capture the

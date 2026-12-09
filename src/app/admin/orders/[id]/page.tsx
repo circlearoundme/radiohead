@@ -4,6 +4,7 @@ import { AdminOrderControls, StatusChip } from "@/components/admin-order-control
 import {
   DeleteOrderForm,
   DueDateForm,
+  InvoiceForm,
   ManualStatusForm,
   TrackingForm,
 } from "@/components/admin-forms";
@@ -194,6 +195,20 @@ async function Detail({
               trackingNumber={order.tracking_number ?? null}
             />
           </div>
+          {order.status === "awaiting_payment" && (
+            <section className="mt-6 border-t border-border pt-6">
+              <h2 className="font-display text-xl font-bold">Invoice instead</h2>
+              <p className="mt-1 max-w-[52ch] text-xs text-muted-foreground">
+                For B2B customers: email a Stripe invoice with 14-day terms.
+                They pay on Stripe&apos;s page (card or SEPA); reminders are
+                automatic. Card checkout is disabled for the order afterwards.
+              </p>
+              <div className="mt-3">
+                <InvoiceForm orderId={order.id} />
+              </div>
+            </section>
+          )}
+
           <h2 className="mt-6 font-display text-xl font-bold">Set status</h2>
           <p className="mt-1 text-xs text-muted-foreground">
             Manual override — any status, any direction. The change and the actor

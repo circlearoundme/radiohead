@@ -10,6 +10,7 @@ import {
   deleteOrder,
   deleteProductOption,
   deleteTier,
+  sendOrderInvoice,
   setOrderDueDate,
   setOrderStatus,
   setOrderTracking,
@@ -690,6 +691,45 @@ export function DeleteOrderForm({ orderId }: { orderId: string }) {
         {pending ? "Deleting…" : "Delete order"}
       </button>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+    </div>
+  );
+}
+
+// B2B: email a Stripe invoice for an awaiting-payment order. The customer
+// pays on Stripe's hosted invoice page (card, SEPA); reminders are automatic.
+export function InvoiceForm({ orderId }: { orderId: string }) {
+  const [error, setError] = useState<string | null>(null);
+  const [url, setUrl] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div>
+      <button
+        type="button"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
+        disabled={pending}
+        onClick={() => {
+          const ok = window.confirm(
+            "Email this customer a Stripe invoice with 14-day payment terms? Card checkout will be disabled for the order.",
+          );
+          if (!ok) return;
+          start(async () => {
+            const res = await sendOrderInvoice({ orderId });
+            setError(res.error ?? null);
+            setUrl(res.hostedUrl ?? null);
+          });
+        }}
+      >
+        {pending ? "Invoicing…" : "Send Stripe invoice"}
+      </button>
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+      {url && (
+        <p className="mt-2 break-all text-xs">
+          <a className="text-accent-ink underline" href={url} target="_blank" rel="noreferrer">
+            Open the hosted invoice
+          </a>
+        </p>
+      )}
     </div>
   );
 }

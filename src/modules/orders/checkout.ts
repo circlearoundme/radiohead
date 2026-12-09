@@ -28,6 +28,16 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
     return { error: "This order does not need a payment." };
   }
 
+  // An invoice already exists for this order: card checkout would double-bill.
+  const { data: payment } = await supabaseService
+    .from("payments")
+    .select("id")
+    .eq("order_id", orderId)
+    .maybeSingle();
+  if (payment) {
+    return { error: "This order is invoiced and pays by invoice." };
+  }
+
   const { data: item } = await supabase
     .from("order_items")
     .select("quantity, price_breakdown, specs, products(slug)")
