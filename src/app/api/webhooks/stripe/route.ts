@@ -8,6 +8,18 @@ import {
 } from "@/modules/emails/send";
 import { OrderConfirmationEmail } from "@/modules/emails/templates/order-confirmation-email";
 
+async function orderStatus(
+  supabase: NonNullable<Awaited<ReturnType<typeof serviceClient>>>,
+  orderId: string,
+): Promise<string | null> {
+  const { data } = await supabase
+    .from("orders")
+    .select("status")
+    .eq("id", orderId)
+    .maybeSingle();
+  return (data?.status as string) ?? null;
+}
+
 async function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
@@ -52,6 +64,8 @@ export async function POST(req: Request) {
     "payment_intent.payment_failed",
     "checkout.session.expired",
     "charge.refunded",
+    "invoice.paid",
+    "invoice.payment_failed",
   ]);
   let claimClient: Awaited<ReturnType<typeof serviceClient>> = null;
   if (HANDLED_TYPES.has(event.type)) {
@@ -80,10 +94,24 @@ export async function POST(req: Request) {
   }
 
   if (event.type === "checkout.session.completed") {
-    const session = event.data.object as Stripe.Checkout.Session;
-    const orderId = session.metadata?.orderId;
     const supabase = await serviceClient();
     if (!supabase) dbFailure = true;
+
+    // Plan requirement: take the state from the object that owns it,
+    // retrieved fresh -- a late or duplicate event must not write stale
+    // state. If the retrieval fails, 5xx so Stripe retries.
+    let session: Stripe.Checkout.Session;
+    try {
+      session = await stripe.checkout.sessions.retrieve(
+        (event.data.object as Stripe.Checkout.Session).id,
+      );
+    } catch {
+      return NextResponse.json(
+        { error: "Could not retrieve the session." },
+        { status: 500 },
+      );
+    }
+    const orderId = session.metadata?.orderId;
 
     if (orderId && supabase) {
       const { data: order } = await supabase
@@ -255,6 +283,49 @@ export async function POST(req: Request) {
           note: `${fully ? "Refund" : "Partial refund"} issued (event ${event.id}).`,
         });
       }
+    }
+  }
+
+  // B2B invoices: the order's money state follows the invoice. The order's
+  // workflow status stays with staff -- an invoice settling does not move the
+  // job through prepress, printing or ready.
+  if (event.type === "invoice.paid") {
+    const invoice = event.data.object as Stripe.Invoice;
+    const orderId = invoice.metadata?.orderId;
+    const supabase = await serviceClient();
+    if (!supabase) dbFailure = true;
+    if (orderId && supabase) {
+      await supabase
+        .from("payments")
+        .update({ status: "paid" })
+        .eq("provider_ref", invoice.id);
+      await supabase
+        .from("orders")
+        .update({ payment_status: "paid" })
+        .eq("id", orderId);
+      await supabase.from("order_events").insert({
+        order_id: orderId,
+        status: (await orderStatus(supabase, orderId)) ?? "awaiting_payment",
+        note: `Invoice ${invoice.number ?? invoice.id} paid (event ${event.id}).`,
+      });
+    }
+  }
+
+  if (event.type === "invoice.payment_failed") {
+    const invoice = event.data.object as Stripe.Invoice;
+    const orderId = invoice.metadata?.orderId;
+    const supabase = await serviceClient();
+    if (!supabase) dbFailure = true;
+    if (orderId && supabase) {
+      await supabase
+        .from("orders")
+        .update({ payment_status: "failed" })
+        .eq("id", orderId);
+      await supabase.from("order_events").insert({
+        order_id: orderId,
+        status: (await orderStatus(supabase, orderId)) ?? "awaiting_payment",
+        note: `Invoice payment failed (event ${event.id}); Stripe retries automatically.`,
+      });
     }
   }
 

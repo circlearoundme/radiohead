@@ -26,6 +26,7 @@ type OrderRow = {
 
 type PaymentRow = {
   provider_ref: string;
+  provider: string;
   amount_cents: number;
 };
 
@@ -75,7 +76,7 @@ export async function approveAndCapture(
     .limit(1)
     .maybeSingle<PaymentRow>();
 
-  if (payment?.provider_ref) {
+  if (payment?.provider_ref && payment.provider !== "stripe_invoice") {
     const amount = captureAmountCents(order.total_cents, payment.amount_cents);
     const result = await capturePaymentIntent(payment.provider_ref, amount ?? undefined);
     if (!result.ok) {
@@ -94,10 +95,12 @@ export async function approveAndCapture(
 
   // M5: an order with no payment row has no authorization at all -- claiming
   // one ("authorized") is wrong. Such orders owe nothing (e.g. staff-created
-  // demo/manual orders), so they settle as paid.
+  // demo/manual orders), so they settle as paid. Invoice-backed orders keep
+  // their invoiced state until the invoice webhook reports it paid.
+  const invoiceBacked = payment?.provider === "stripe_invoice";
   await supabase
     .from("orders")
-    .update({ payment_status: "paid" })
+    .update({ payment_status: invoiceBacked ? "invoiced" : "paid" })
     .eq("id", orderId);
   await supabase.from("order_events").insert({
     order_id: orderId,
