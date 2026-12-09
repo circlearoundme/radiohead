@@ -128,5 +128,25 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
     data: { user },
   } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
 
-  redirect(user ? `/account/orders/${orderId}` : `/orders/${orderId}`);
+  if (user) {
+    redirect(`/account/orders/${orderId}`);
+  }
+
+  // Guests land on the public tracking page, which only shows the order with
+  // the per-order access token -- without it the page reads as unauthorized
+  // right after placing.
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  let token = "";
+  if (url && key) {
+    const { createClient } = await import("@supabase/supabase-js");
+    const service = createClient(url, key);
+    const { data: row } = await service
+      .from("orders")
+      .select("access_token")
+      .eq("id", orderId)
+      .maybeSingle();
+    token = row?.access_token ?? "";
+  }
+  redirect(`/orders/${orderId}${token ? `?t=${token}` : ""}`);
 }
