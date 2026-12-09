@@ -1,17 +1,25 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
-import { Inter, Space_Grotesk, Space_Mono } from "next/font/google";
+import { Bricolage_Grotesque, Jost, Space_Mono } from "next/font/google";
 import { getServerDict } from "@/i18n/server";
 import { DictProvider } from "@/i18n/context";
 import { SiteFooter } from "@/components/site-footer";
 import { CookieConsent } from "@/components/cookie-consent";
 import "./globals.css";
 
-const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-space-grotesk",
+// Typography (museum-inspired, open equivalents of the Frans Hals Museum
+// identity by KesselsKramer):
+// - Display: Bricolage Grotesque -- in the spirit of Raisonne (Commercial
+//   Type), their quirky display face.
+// - Body: Jost -- a Futura homage, matching Twentieth Century (Monotype).
+// - Mono: Space Mono stays for prices, ids and kickers (functional data).
+const bricolage = Bricolage_Grotesque({
+  variable: "--font-bricolage",
   subsets: ["latin"],
-  weight: ["500", "700"],
+});
+const jost = Jost({
+  variable: "--font-jost",
+  subsets: ["latin"],
 });
 const spaceMono = Space_Mono({
   variable: "--font-space-mono",
@@ -58,7 +66,7 @@ export default async function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
       </head>
       <body
-        className={`${inter.variable} ${spaceGrotesk.variable} ${spaceMono.variable} antialiased`}
+        className={`${bricolage.variable} ${jost.variable} ${spaceMono.variable} antialiased`}
       >
         <DictProvider locale={locale} dict={dict}>
           {children}
