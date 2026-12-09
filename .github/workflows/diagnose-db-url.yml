@@ -3,8 +3,8 @@ name: Diagnose SUPABASE_DB_URL
 # Temporary diagnostic. The rls job keeps reporting success while skipping,
 # which means `secrets.SUPABASE_DB_URL` is empty for this repository -- and a
 # workflow cannot enumerate secrets, so the only way to find out *where* the
-# value landed is to ask for the candidates by name and print whether each one
-# is set. Nothing here prints a value or a password: sets are reported as
+# value landed is to ask for the plausible names by name and print whether each
+# one is set. Nothing here prints a value or a password: sets are reported as
 # "set (N chars)", and the URL is parsed into scheme/user/host/port only.
 #
 # Delete this file once the rls job runs for real.
@@ -21,31 +21,61 @@ jobs:
   diagnose:
     runs-on: ubuntu-latest
     env:
-      DB_URL_SECRET: ${{ secrets.SUPABASE_DB_URL }}
-      DB_URL_VAR: ${{ vars.SUPABASE_DB_URL }}
-      DB_URL_SECRET_TYPO: ${{ secrets.SUPABASE_DB }}
-      DB_URL_SECRET_ALT: ${{ secrets.SUPABASE_POSTGRES_URL }}
-      DB_URL_SECRET_LOWER: ${{ secrets.supabase_db_url }}
+      REPO: ${{ github.repository }}
+      S_SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      V_SUPABASE_DB_URL: ${{ vars.SUPABASE_DB_URL }}
+      S_SUPABASE_DB_URL_TRAILING: ${{ secrets['SUPABASE_DB_URL '] }}
+      S_SUPABASE_DB_URL_LEADING: ${{ secrets[' SUPABASE_DB_URL'] }}
+      S_SUPABASE_DB: ${{ secrets.SUPABASE_DB }}
+      S_SUPABASE_DBURL: ${{ secrets.SUPABASE_DBURL }}
+      S_DB_URL: ${{ secrets.DB_URL }}
+      S_DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      S_POSTGRES_URL: ${{ secrets.POSTGRES_URL }}
+      S_SUPABASE_POSTGRES_URL: ${{ secrets.SUPABASE_POSTGRES_URL }}
+      S_SUPABASE_DB_CONNECTION: ${{ secrets.SUPABASE_DB_CONNECTION }}
+      S_SUPABASE_CONNECTION_STRING: ${{ secrets.SUPABASE_CONNECTION_STRING }}
+      S_SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      S_SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      S_SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+      S_STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
     steps:
       - name: Which store holds the value
         run: |
           report() {
             if [ -n "$2" ]; then
-              printf '%-30s set (%s chars)\n' "$1" "$(printf %s "$2" | wc -c | tr -d ' ')"
+              printf '%-34s set (%s chars)\n' "$1" "$(printf %s "$2" | wc -c | tr -d ' ')"
             else
-              printf '%-30s unset\n' "$1"
+              printf '%-34s unset\n' "$1"
             fi
           }
-          report "secrets.SUPABASE_DB_URL" "$DB_URL_SECRET"
-          report "vars.SUPABASE_DB_URL" "$DB_URL_VAR"
-          report "secrets.SUPABASE_DB" "$DB_URL_SECRET_TYPO"
-          report "secrets.SUPABASE_POSTGRES_URL" "$DB_URL_SECRET_ALT"
-          report "secrets.supabase_db_url" "$DB_URL_SECRET_LOWER"
+          echo "repository this workflow sees: $REPO"
+          echo
+          echo "-- the name the workflow reads --"
+          report "secrets.SUPABASE_DB_URL" "$S_SUPABASE_DB_URL"
+          report "vars.SUPABASE_DB_URL" "$V_SUPABASE_DB_URL"
+          echo
+          echo "-- same value, different spelling --"
+          report "secrets['SUPABASE_DB_URL ']" "$S_SUPABASE_DB_URL_TRAILING"
+          report "secrets[' SUPABASE_DB_URL']" "$S_SUPABASE_DB_URL_LEADING"
+          report "secrets.SUPABASE_DB" "$S_SUPABASE_DB"
+          report "secrets.SUPABASE_DBURL" "$S_SUPABASE_DBURL"
+          report "secrets.DB_URL" "$S_DB_URL"
+          report "secrets.DATABASE_URL" "$S_DATABASE_URL"
+          report "secrets.POSTGRES_URL" "$S_POSTGRES_URL"
+          report "secrets.SUPABASE_POSTGRES_URL" "$S_SUPABASE_POSTGRES_URL"
+          report "secrets.SUPABASE_DB_CONNECTION" "$S_SUPABASE_DB_CONNECTION"
+          report "secrets.SUPABASE_CONNECTION_STRING" "$S_SUPABASE_CONNECTION_STRING"
+          echo
+          echo "-- is this the right repository? --"
+          report "secrets.SUPABASE_DB_PASSWORD" "$S_SUPABASE_DB_PASSWORD"
+          report "secrets.SUPABASE_ACCESS_TOKEN" "$S_SUPABASE_ACCESS_TOKEN"
+          report "secrets.SUPABASE_SERVICE_ROLE_KEY" "$S_SUPABASE_SERVICE_ROLE_KEY"
+          report "secrets.STRIPE_SECRET_KEY" "$S_STRIPE_SECRET_KEY"
 
       - name: Shape of the value (no password)
-        if: env.DB_URL_SECRET != ''
+        if: env.S_SUPABASE_DB_URL != ''
         run: |
-          url="$DB_URL_SECRET"
+          url="$S_SUPABASE_DB_URL"
           scheme="${url%%://*}"
           rest="${url#*://}"
           # Drop the credentials when present, so only user/host/port survive.
@@ -75,9 +105,9 @@ jobs:
           echo "query sslmode=require."
 
       - name: Can it connect
-        if: env.DB_URL_SECRET != ''
+        if: env.S_SUPABASE_DB_URL != ''
         run: |
-          out=$(psql "$DB_URL_SECRET" -v ON_ERROR_STOP=1 \
+          out=$(psql "$S_SUPABASE_DB_URL" -v ON_ERROR_STOP=1 \
                 -c 'select current_user as connected_as, inet_server_addr() as server' 2>&1)
           status=$?
           echo "exit status: $status"
