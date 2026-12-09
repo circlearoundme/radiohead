@@ -26,7 +26,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
 
   return (
     <div
-      className="flex items-center border border-border font-mono text-[11px] uppercase tracking-[0.1em]"
+      className="flex items-center border border-border font-label text-[11px] uppercase tracking-[0.06em]"
       role="group"
       aria-label="Language"
     >

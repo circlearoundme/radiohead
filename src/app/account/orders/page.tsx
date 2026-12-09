@@ -40,7 +40,7 @@ async function OrdersList({ dict }: { dict: Dict }) {
 
   return (
     <main className="py-16">
-      <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="flex items-center gap-2.5 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
         <span className="inline-block size-[9px] bg-accent" />
         {dict.header.account}
       </p>
@@ -60,7 +60,7 @@ async function OrdersList({ dict }: { dict: Dict }) {
                 href={`/account/orders/${o.id}`}
                 className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-border p-5 transition-[background-color] duration-300 last:border-b-0 hover:bg-accent-soft/40 sm:grid-cols-[1fr_12rem_8rem_8rem]"
               >
-                <span className="font-mono text-sm">{o.id.slice(0, 8)}</span>
+                <span className="font-label text-sm">{o.id.slice(0, 8)}</span>
                 <span className="hidden text-sm text-muted-foreground sm:block">
                   {new Date(o.created_at).toLocaleDateString()}
                 </span>

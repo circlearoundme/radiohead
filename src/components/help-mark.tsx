@@ -4,7 +4,7 @@ export function HelpMark({ text }: { text: string }) {
       <button
         type="button"
         aria-label={text}
-        className="flex size-4 translate-y-[-1px] items-center justify-center rounded-full border border-border bg-surface font-mono text-[10px] leading-none text-muted-foreground transition-colors duration-300 hover:border-accent hover:text-accent-ink"
+        className="flex size-4 translate-y-[-1px] items-center justify-center rounded-full border border-border bg-surface font-label text-[10px] leading-none text-muted-foreground transition-colors duration-300 hover:border-accent hover:text-accent-ink"
       >
         ?
       </button>

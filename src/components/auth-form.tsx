@@ -97,7 +97,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       <form onSubmit={onSubmit} className="mt-8 space-y-4">
         {mode === "signup" && (
           <label className="block">
-            <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+            <span className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
               {dict.auth.name}
             </span>
             <input
@@ -109,7 +109,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </label>
         )}
         <label className="block">
-          <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             Email
           </span>
           <input
@@ -122,7 +122,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           />
         </label>
         <label className="block">
-          <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             Password
           </span>
           <input

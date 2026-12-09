@@ -1,9 +1,22 @@
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { AdminOrderControls, StatusChip } from "@/components/admin-order-controls";
-import { DueDateForm, ManualStatusForm, TrackingForm } from "@/components/admin-forms";
+import {
+  DeleteOrderForm,
+  DueDateForm,
+  ManualStatusForm,
+  TrackingForm,
+} from "@/components/admin-forms";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
+
+// Mirrors DELETABLE_ORDER_STATUSES in modules/admin/actions.ts.
+const DELETABLE_STATUSES = new Set([
+  "canceled",
+  "awaiting_payment",
+  "payment_failed",
+  "payment_expired",
+]);
 
 type FileRow = {
   id: string;
@@ -144,21 +157,21 @@ async function Detail({
                 className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-b border-border py-1.5 last:border-b-0"
               >
                 <span className="min-w-0 flex-1 basis-48 truncate">
-                  <span className="mr-2 inline-block px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em]">
+                  <span className="mr-2 inline-block px-1.5 py-0.5 font-label text-[10px] uppercase tracking-[0.06em]">
                     {f.role}
                   </span>
                   {f.original_filename ?? f.storage_key}
                 </span>
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-label text-xs text-muted-foreground">
                   {formatBytes(f.size_bytes)}
                 </span>
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-label text-xs text-muted-foreground">
                   {new Date(f.created_at).toLocaleString()}
                 </span>
                 {artworkLinks[i]?.url ? (
                   <a
                     href={artworkLinks[i].url!}
-                    className="shrink-0 font-mono text-xs text-accent-ink underline"
+                    className="shrink-0 font-label text-xs text-accent-ink underline"
                   >
                     download (5 min)
                   </a>
@@ -192,6 +205,19 @@ async function Detail({
           <h2 className="mt-6 font-display text-xl font-bold">Proof</h2>
           <AdminOrderControls orderId={order.id} status={order.status} />
 
+          {DELETABLE_STATUSES.has(order.status as string) && (
+            <section className="mt-8 border-t border-border pt-6">
+              <h2 className="font-display text-xl font-bold">Danger zone</h2>
+              <p className="mt-1 max-w-[52ch] text-xs text-muted-foreground">
+                Canceled or never-paid order: it can be deleted together with
+                its uploaded files. Paid orders are kept for accounting.
+              </p>
+              <div className="mt-3">
+                <DeleteOrderForm orderId={order.id} />
+              </div>
+            </section>
+          )}
+
           <h2 className="mt-8 font-display text-xl font-bold">History</h2>
           <ol className="mt-3 space-y-2">
             {((events ?? []) as {
@@ -201,13 +227,13 @@ async function Detail({
               actor: string | null;
             }[]).map((e) => (
               <li key={e.created_at} className="flex flex-wrap items-baseline gap-x-3 text-sm">
-                <span className="font-mono text-xs text-muted-foreground">
+                <span className="font-label text-xs text-muted-foreground">
                   {new Date(e.created_at).toLocaleString()}
                 </span>
                 <StatusChip status={e.status} />
                 {e.note && <span className="text-muted-foreground">{e.note}</span>}
                 {e.actor && (
-                  <span className="font-mono text-[11px] text-muted-foreground">
+                  <span className="font-label text-[11px] text-muted-foreground">
                     actor {e.actor.slice(0, 8)}
                   </span>
                 )}

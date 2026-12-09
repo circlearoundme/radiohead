@@ -93,7 +93,7 @@ async function OrderContent({
 
   return (
     <main className="py-16">
-      <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="flex items-center gap-2.5 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
         <span className="inline-block size-[9px] bg-accent" />
         {dict.orders.order}
       </p>
@@ -120,7 +120,7 @@ async function OrderContent({
           {order.trackingNumber && (
             <p className="mt-6 border-l-2 border-accent bg-accent-soft p-4 text-sm">
               {dict.orders.tracking}{" "}
-              <span className="font-mono">{order.trackingNumber}</span>
+              <span className="font-label">{order.trackingNumber}</span>
             </p>
           )}
           <OrderActions orderId={order.id} status={order.status} />

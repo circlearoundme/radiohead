@@ -38,7 +38,7 @@ export default async function AdminProductsPage() {
       <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
+            <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
               <th className="p-4 text-left">Product</th>
               <th className="p-4 text-left">Base price</th>
               <th className="p-4 text-left">Qty range</th>
@@ -52,10 +52,10 @@ export default async function AdminProductsPage() {
                   <Link href={`/admin/products/${p.slug}`} className="font-medium text-accent-ink">
                     {p.name}
                   </Link>
-                  <span className="ml-2 font-mono text-xs text-muted-foreground">{p.slug}</span>
+                  <span className="ml-2 font-label text-xs text-muted-foreground">{p.slug}</span>
                 </td>
                 <td className="p-4">{formatPrice(p.base_price_cents)}</td>
-                <td className="p-4 font-mono text-xs">
+                <td className="p-4 font-label text-xs">
                   {p.default_quantity}–{p.max_quantity}
                 </td>
                 <td className="p-4">{p.active ? "Yes" : "Hidden"}</td>

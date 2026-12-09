@@ -54,7 +54,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
 
   return (
     <div className="rounded-card border border-border bg-surface p-8">
-      <p className="font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
         {dict.landing.estimatorTitle}
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
@@ -88,7 +88,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
             aria-pressed={quantity === q}
             onClick={() => setQuantity(q)}
             className={cn(
-              "flex min-h-11 items-center border px-3.5 font-mono text-xs uppercase tracking-[0.1em] transition-colors duration-300",
+              "flex min-h-11 items-center border px-3.5 font-label text-xs uppercase tracking-[0.06em] transition-colors duration-300",
               quantity === q
                 ? "border-foreground bg-foreground text-background"
                 : "border-border bg-surface text-muted-foreground hover:border-foreground",

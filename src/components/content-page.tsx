@@ -18,7 +18,7 @@ export async function ContentPage({
       <SiteHeader locale={locale} />
       <main className="py-14 sm:py-20">
         <Reveal>
-          <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+          <p className="flex items-center gap-2 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             <span className="size-[9px] bg-accent" />
             {kicker}
           </p>

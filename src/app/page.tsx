@@ -42,7 +42,7 @@ function Kicker({
   return (
     <p
       className={cn(
-        "flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em]",
+        "flex items-center gap-2.5 font-label text-xs uppercase tracking-[0.06em]",
         dark ? "text-[#9b968a]" : "text-muted-foreground",
       )}
     >
@@ -138,7 +138,7 @@ function ProductCard({
         )}
       </span>
       <span
-        className="mt-5 font-mono text-xs uppercase tracking-[0.14em]"
+        className="mt-5 font-label text-xs uppercase tracking-[0.06em]"
         style={{ color: family.fg }}
       >
         /{String(index + 1).padStart(2, "0")}
@@ -210,7 +210,7 @@ function PaperStack({ dict }: { dict: Dict }) {
           <div className="h-2 w-2/3 bg-muted" />
         </div>
         <div className="flex items-center justify-between">
-          <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.landing.paperCardTotal}
           </span>
           <span className="font-display text-xl font-bold text-accent-ink">
@@ -287,7 +287,7 @@ export default async function Home() {
             </div>
             <div className="relative">
               <p
-                className="animate-fade-up absolute -top-6 right-2 z-10 rotate-2 font-mono text-xs text-accent-ink sm:-top-7 sm:right-6"
+                className="animate-fade-up absolute -top-6 right-2 z-10 rotate-2 font-label text-xs text-accent-ink sm:-top-7 sm:right-6"
                 style={{ animationDelay: "0.5s" }}
                 aria-hidden
               >
@@ -304,7 +304,7 @@ export default async function Home() {
           <div className="grid gap-8 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent-ink">/02</span>
+                <span className="font-label text-sm text-accent-ink">/02</span>
               </div>
             </Reveal>
             <Reveal>
@@ -317,7 +317,7 @@ export default async function Home() {
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent-ink">/03</span>
+                <span className="font-label text-sm text-accent-ink">/03</span>
                 <Kicker>{dict.landing.productsKicker}</Kicker>
               </div>
             </Reveal>
@@ -362,7 +362,7 @@ export default async function Home() {
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent-ink">/04</span>
+                <span className="font-label text-sm text-accent-ink">/04</span>
               </div>
             </Reveal>
             <div>
@@ -379,7 +379,7 @@ export default async function Home() {
                         aria-hidden
                         className="absolute inset-y-0 left-0 w-[3px] origin-top scale-y-0 bg-accent transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-y-100"
                       />
-                      <span className="font-mono text-sm text-accent-ink transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1">
+                      <span className="font-label text-sm text-accent-ink transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:translate-x-1">
                         {String(i + 1).padStart(2, "0")}
                       </span>
                       <div>
@@ -401,7 +401,7 @@ export default async function Home() {
           <div className="grid gap-10 sm:grid-cols-[230px_1fr]">
             <Reveal>
               <div>
-                <span className="font-mono text-sm text-accent-ink">/05</span>
+                <span className="font-label text-sm text-accent-ink">/05</span>
               </div>
             </Reveal>
             <div>
@@ -447,7 +447,7 @@ export default async function Home() {
             </a>
           </div>
         </Reveal>
-        <div className="mt-12 flex flex-wrap gap-x-6 gap-y-2 font-mono text-xs uppercase tracking-[0.12em] text-[#8d8878]">
+        <div className="mt-12 flex flex-wrap gap-x-6 gap-y-2 font-label text-xs uppercase tracking-[0.07em] text-[#8d8878]">
           {[
             ["/samples", dict.content.footer.samples],
             ["/templates", dict.content.footer.templates],

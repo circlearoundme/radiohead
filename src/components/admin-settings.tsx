@@ -17,7 +17,7 @@ export function SettingsForm({
   return (
     <div>
       <label className="block">
-        <span className="font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground">
+        <span className="font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground">
           Minimum order value (EUR)
         </span>
         <input

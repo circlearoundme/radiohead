@@ -51,7 +51,7 @@ export function AssetCards({
               <FileDown className="size-4 shrink-0 text-muted-foreground transition-[color,translate] duration-300 group-hover:translate-x-0.5 group-hover:text-accent-ink" />
             </span>
             {a.category && (
-              <span className="mt-1 block font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
+              <span className="mt-1 block font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
                 {a.category}
               </span>
             )}
@@ -103,14 +103,14 @@ export function AssetCards({
                   </button>
                 </div>
                 {selected.category && (
-                  <p className="mt-1 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
+                  <p className="mt-1 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
                     {strings.category}: {selected.category}
                   </p>
                 )}
                 <p className="mt-3 text-sm leading-relaxed text-foreground">
                   {selected.description || strings.noDescription}
                 </p>
-                <p className="mt-3 font-mono text-xs text-muted-foreground">
+                <p className="mt-3 font-label text-xs text-muted-foreground">
                   {strings.updated} {new Date(selected.updatedAt).toLocaleDateString()}
                   {selected.fileSize ? ` · ${formatAssetBytes(selected.fileSize)}` : ""}
                 </p>
@@ -122,7 +122,7 @@ export function AssetCards({
                   <FileDown className="size-4" />
                   {strings.download}
                 </a>
-                <p className="mt-2 text-center font-mono text-[11px] text-muted-foreground">
+                <p className="mt-2 text-center font-label text-[11px] text-muted-foreground">
                   {selected.fileName ? "PDF" : strings.placeholderFile}
                 </p>
               </motion.div>

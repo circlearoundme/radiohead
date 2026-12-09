@@ -444,7 +444,7 @@ export function OrderPage({
     <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
       <div className="space-y-8">
         <fieldset>
-          <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.size}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
@@ -502,7 +502,7 @@ export function OrderPage({
 
         {product.optionGroups.map((g) => (
           <fieldset key={g.name}>
-            <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+            <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
               {g.label} <span className="text-accent-ink">*</span>
             </legend>
             <div
@@ -536,7 +536,7 @@ export function OrderPage({
         ))}
 
         <fieldset>
-          <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.quantity}
           </legend>
           <input
@@ -580,7 +580,7 @@ export function OrderPage({
         </fieldset>
 
         <fieldset>
-          <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.turnaround}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Turnaround">
@@ -599,7 +599,7 @@ export function OrderPage({
         </fieldset>
 
         <fieldset>
-          <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.delivery}
           </legend>
           <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Delivery">
@@ -623,7 +623,7 @@ export function OrderPage({
         </fieldset>
 
         <fieldset>
-          <legend className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.artwork}
           </legend>
           {missingOptions.length > 0 ? (
@@ -713,7 +713,7 @@ export function OrderPage({
                             style={{ width: `${upload.percent}%` }}
                           />
                         </div>
-                        <span className="font-mono text-xs text-muted-foreground">
+                        <span className="font-label text-xs text-muted-foreground">
                           {upload.percent}%
                         </span>
                         {upload.status === "uploading" ? (
@@ -751,7 +751,7 @@ export function OrderPage({
 
         {uploaded && (
           <section>
-            <h3 className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+            <h3 className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
               Preview
             </h3>
             <div className="mt-3 rounded-card border border-border bg-surface p-5">
@@ -768,7 +768,7 @@ export function OrderPage({
               )}
               {previewPdf && !previewLoading && (
                 <>
-                  <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                  <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
                     {previewPdf.pageCount} page{previewPdf.pageCount > 1 ? "s" : ""} ·{" "}
                     {previewPdf.widthMm} × {previewPdf.heightMm} mm
                   </p>
@@ -784,7 +784,7 @@ export function OrderPage({
                       >
                         <ChevronLeft className="size-4" />
                       </button>
-                      <span className="font-mono text-xs text-muted-foreground">
+                      <span className="font-label text-xs text-muted-foreground">
                         Page {previewPage} of {previewPdf.pageCount}
                       </span>
                       <button
@@ -891,7 +891,7 @@ export function OrderPage({
               )}
 
             <label className="mt-4 block">
-              <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+              <span className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
                 {dict.configurator.vatIdLabel}
               </span>
               <input
@@ -995,7 +995,7 @@ export function OrderPage({
         {estimateError && (
           <p className="mt-2 text-xs text-danger">{estimateError}</p>
         )}
-        <p className="mt-3 font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
+        <p className="mt-3 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
           Estimate only. The final price is confirmed before payment.
         </p>
       </aside>

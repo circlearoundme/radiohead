@@ -107,7 +107,7 @@ async function OrdersTable({
     <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
       <table className="w-full text-sm">
         <thead>
-          <tr className="border-b border-border font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
+          <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
             <th className="p-4 text-left">Order</th>
             <th className="p-4 text-left">Product</th>
             <th className="p-4 text-left">Customer</th>
@@ -122,7 +122,7 @@ async function OrdersTable({
               <td className="p-4">
                 <Link
                   href={`/admin/orders/${o.id}`}
-                  className="font-mono text-accent-ink"
+                  className="font-label text-accent-ink"
                 >
                   {o.id.slice(0, 8)}
                 </Link>
@@ -158,7 +158,7 @@ async function AdminContent({
       </h1>
       <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
         <label className="block">
-          <span className="block font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="block font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             Status
           </span>
           <select
@@ -175,7 +175,7 @@ async function AdminContent({
           </select>
         </label>
         <label className="block">
-          <span className="block font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <span className="block font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             Date
           </span>
           <input

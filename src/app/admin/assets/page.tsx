@@ -85,7 +85,7 @@ export default async function AdminAssetsPage() {
         <section className="mt-8 rounded-card border border-border bg-surface p-6">
           <h2 className="font-display text-xl font-bold">
             All entries
-            <span className="ml-2 font-mono text-sm text-muted-foreground">
+            <span className="ml-2 font-label text-sm text-muted-foreground">
               {all.length}
             </span>
           </h2>
@@ -102,7 +102,7 @@ export default async function AdminAssetsPage() {
         >
           <h2 className="font-display text-xl font-bold">
             Add {kind === "sample" ? "a sample" : "a template"}
-            <span className="ml-2 font-mono text-sm text-muted-foreground">
+            <span className="ml-2 font-label text-sm text-muted-foreground">
               {kind === "sample" ? samples.length : templates.length} existing
             </span>
           </h2>

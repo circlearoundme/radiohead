@@ -22,7 +22,7 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
     <section className="rounded-card border border-border bg-surface p-6">
       <h2 className="flex items-baseline gap-3 font-display text-xl font-bold">
         {title}
-        <span className={`font-mono text-sm ${tone}`}>{rows.length}</span>
+        <span className={`font-label text-sm ${tone}`}>{rows.length}</span>
       </h2>
       {rows.length === 0 ? (
         <p className="mt-3 text-sm text-muted-foreground">Empty.</p>
@@ -30,7 +30,7 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
         <ul className="mt-3 divide-y divide-border">
           {rows.map((o) => (
             <li key={o.id} className="flex flex-wrap items-baseline gap-x-3 py-3 text-sm">
-              <Link href={`/admin/orders/${o.id}`} className="font-mono text-accent-ink">
+              <Link href={`/admin/orders/${o.id}`} className="font-label text-accent-ink">
                 {o.id.slice(0, 8)}
               </Link>
               <StatusChip status={o.status} />
@@ -38,7 +38,7 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
                 {o.order_items?.[0]?.quantity ?? "?"} × {embedName(o.order_items?.[0]?.products) ?? "?"}
               </span>
               <span className="text-muted-foreground">{formatPrice(o.total_cents)}</span>
-              <span className="ml-auto font-mono text-xs text-muted-foreground">
+              <span className="ml-auto font-label text-xs text-muted-foreground">
                 {o.due_date ? `due ${new Date(o.due_date).toLocaleDateString()}` : "no due date"}
               </span>
             </li>

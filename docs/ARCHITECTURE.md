@@ -105,8 +105,9 @@ seedably upserts the full product line, plus public-read RLS policies.
 ## Design system
 
 The visual language follows the Vaisine Collective site: warm paper palette
-with `#FF6A00` accent, Bricolage Grotesque display type (museum-inspired), Jost body type (Futura homage), Space Mono for labels and
-kickers (small caps, wide tracking, 9px accent square), ink-dark contact
+with `#FF6A00` accent, Bricolage Grotesque display type (museum-inspired), Jost body type (Futura homage), and Bricolage Grotesque again for
+kickers/labels (small caps, relaxed tracking, 9px accent square) — no
+monospace anywhere; ink-dark contact
 block, and the corner system: buttons, chips and inputs are square, cards use
 16px radius. Motion stays calm: staggered fade-up entrances and framer-motion
 transitions, no looping animations.
