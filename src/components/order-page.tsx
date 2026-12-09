@@ -221,6 +221,14 @@ export function OrderPage({
       ? { ...shownEstimate, totalCents: minOrderCents }
       : shownEstimate;
 
+  // What stands between the customer and the order — shown as chips under
+  // the greyed-out submit button so it is never a mystery why it is disabled.
+  const missingSteps: string[] = missingOptions.map((g) => g.label);
+  if (order.size === "custom" && !customSizeValid)
+    missingSteps.push(dict.configurator.missingSize);
+  if (!uploaded) missingSteps.push(dict.configurator.missingFile);
+  if (!termsAccepted) missingSteps.push(dict.configurator.missingTerms);
+
   async function submitOrder() {
     if (!uploaded || !termsAccepted || !shownEstimate) return;
     setPlacing(true);
@@ -920,7 +928,13 @@ export function OrderPage({
             <button
               type="button"
               onClick={submitOrder}
-              disabled={!termsAccepted || placing || registering || pricing || !shownEstimate}
+              disabled={
+                missingSteps.length > 0 ||
+                placing ||
+                registering ||
+                pricing ||
+                !shownEstimate
+              }
               className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-55"
             >
               {registering
@@ -929,6 +943,21 @@ export function OrderPage({
                   ? dict.configurator.placing
                   : dict.configurator.placeOrder}
             </button>
+            {missingSteps.length > 0 && (
+              <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                <span className="font-label uppercase tracking-[0.06em]">
+                  {dict.configurator.stillNeeded}:
+                </span>
+                {missingSteps.map((step) => (
+                  <span
+                    key={step}
+                    className="rounded-full border border-border px-2.5 py-1"
+                  >
+                    {step}
+                  </span>
+                ))}
+              </p>
+            )}
             {placeError && (
               <p className="mt-3 border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">
                 {placeError}
