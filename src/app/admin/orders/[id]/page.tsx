@@ -9,6 +9,7 @@ import {
   TrackingForm,
 } from "@/components/admin-forms";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
+import { HelpMark } from "@/components/help-mark";
 import { formatPrice } from "@/lib/utils";
 import { requireAdmin } from "@/modules/auth/require-admin";
 
@@ -73,10 +74,37 @@ async function Detail({
 
   const { data: item } = await supabase
     .from("order_items")
-    .select("quantity, specs, unit_price_cents, products(name)")
+    .select("quantity, specs, unit_price_cents, products(name, slug)")
     .eq("order_id", id)
     .limit(1)
     .maybeSingle();
+
+  // Suppliers registered for the ordered product (migration 0026).
+  let suppliers: { id: string; name: string; email: string | null; phone: string | null }[] = [];
+  const productSlug = (item?.products as unknown as { slug?: string } | null)?.slug;
+  if (productSlug) {
+    const { data: productRow } = await supabase
+      .from("products")
+      .select("id")
+      .eq("slug", productSlug)
+      .maybeSingle();
+    if (productRow) {
+      const { data: links } = await supabase
+        .from("product_suppliers")
+        .select("suppliers(id, name, email, phone)")
+        .eq("product_id", productRow.id);
+      suppliers = ((links ?? []) as unknown as {
+        suppliers: {
+          id: string;
+          name: string;
+          email: string | null;
+          phone: string | null;
+        }[];
+      }[])
+        .map((r) => r.suppliers?.[0])
+        .filter((sup): sup is NonNullable<typeof sup> => Boolean(sup));
+    }
+  }
 
   const { data: files } = await supabase
     .from("order_files")
@@ -145,6 +173,28 @@ async function Detail({
               </div>
             ))}
           </dl>
+          <h2 className="mt-6 font-display text-xl font-bold">
+            Suppliers
+            <HelpMark text="Everyone registered to produce this product. Staff pick who takes a given job." />
+          </h2>
+          {suppliers.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              No suppliers registered for this product yet.
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-1 text-sm">
+              {suppliers.map((sup) => (
+                <li key={sup.id} className="flex flex-wrap gap-x-3">
+                  <span>{sup.name}</span>
+                  {(sup.email || sup.phone) && (
+                    <span className="text-muted-foreground">
+                      {[sup.email, sup.phone].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="rounded-card border border-border bg-surface p-6">
