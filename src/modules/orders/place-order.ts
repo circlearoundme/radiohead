@@ -1,6 +1,5 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import { getProductBySlug } from "@/modules/catalog/repo";
@@ -28,7 +27,9 @@ const placeOrderSchema = z.object({
   termsAccepted: z.literal(true),
 });
 
-export async function placeOrder(input: unknown): Promise<{ error?: string }> {
+export async function placeOrder(
+  input: unknown,
+): Promise<{ error?: string; redirectTo?: string }> {
   const parsed = placeOrderSchema.safeParse(input);
   if (!parsed.success) {
     return { error: "Invalid order." };
@@ -129,7 +130,7 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
   } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
 
   if (user) {
-    redirect(`/account/orders/${orderId}`);
+    return { redirectTo: `/account/orders/${orderId}` };
   }
 
   // Guests land on the public tracking page, which only shows the order with
@@ -148,5 +149,7 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
       .maybeSingle();
     token = row?.access_token ?? "";
   }
-  redirect(`/orders/${orderId}${token ? `?t=${token}` : ""}`);
+  // The client navigates itself: a redirect() thrown inside a server action
+  // surfaces as a NEXT_REDIRECT error when awaited in a client try/catch.
+  return { redirectTo: `/orders/${orderId}${token ? `?t=${token}` : ""}` };
 }

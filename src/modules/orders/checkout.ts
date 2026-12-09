@@ -1,13 +1,14 @@
 "use server";
 
-import { redirect } from "next/navigation";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { createCheckoutSession } from "@/modules/payments/gateway";
 import { siteUrl } from "@/lib/site-url";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
-export async function startCheckout(orderId: string): Promise<{ error?: string }> {
+export async function startCheckout(
+  orderId: string,
+): Promise<{ error?: string; redirectTo?: string }> {
   const supabase = await getSupabaseServerClient();
   if (!supabase) {
     return { error: "Payments are not configured in this environment." };
@@ -73,9 +74,12 @@ export async function startCheckout(orderId: string): Promise<{ error?: string }
     };
   }
 
+  // Return the target instead of calling redirect(): a redirect thrown inside
+  // a server action surfaces as a NEXT_REDIRECT error when the client's
+  // await sits in a try/catch. The client navigates itself.
   if (!checkoutUrl) {
     return { error: "Stripe is not configured; payment is unavailable." };
   }
 
-  redirect(checkoutUrl);
+  return { redirectTo: checkoutUrl };
 }
