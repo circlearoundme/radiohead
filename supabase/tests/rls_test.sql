@@ -1,14 +1,18 @@
--- RLS verification queries for PrintHub.
--- Run as a superuser (postgres) in the Supabase SQL editor after applying
--- all migrations and creating at least two test users.
+-- RLS verification for PrintHub. Runs unattended; the whole file is the test.
 --
--- Setup (adjust ids to your test users):
---   set auth.uid = '<user-a-uuid>' via the request cookies in Supabase test
---   harness, or use supabase.test / pgTAP. The queries below use the
---   `auth.uid()` context of the caller, so run them with:
---     select test_rls('<user-a>', '<user-b>');
+--   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
 --
--- Expected results are stated per query. A passing run returns PASS rows.
+-- It needs a connection *as the `postgres` role* (the function is SECURITY
+-- DEFINER and switches roles while it works), and it writes: two throwaway
+-- auth users, their profiles (via the signup trigger), an order each and a few
+-- order_files rows. Everything it creates it also removes, so it is safe to
+-- re-run — but point it at a disposable or branch database, not production.
+--
+-- The function is the assertions; the runner at the bottom of this file calls
+-- it, prints the table and raises if any row is not true, so CI fails instead
+-- of printing a nice list nobody reads.
+--
+-- The ids below are fixed so the fixtures are reproducible.
 
 create or replace function public.test_rls(user_a uuid, user_b uuid)
 returns table(check_name text, result boolean)
@@ -141,20 +145,89 @@ begin
 end;
 $$;
 
--- Expected output when run with two real user ids:
---   anon cannot read orders ............ true
---   other users cannot read foreign ..... true
---   buyer can read own order ............ true
---   buyer cannot read proof rows ....... true
---   buyer can read own artwork rows .... true
---   non-admin cannot read any proof .... true
---   user reads own profile .............. true
---   user cannot read another profile ... true
---   profile role update is rejected .... true
---   authenticated cannot insert profiles  true
---   authenticated cannot delete profiles  true
---   anon cannot read any profile ....... true
---   anon cannot read organizations ..... true
---   anon has no organizations privilege . true
---   legacy order-files read policy is dropped  true
---   artwork bucket limit is 50 MB ...... true
+-- A passing run prints 19 rows and every result is true:
+--   anon cannot execute place_order
+--   anon cannot read any profile
+--   anon cannot read orders
+--   anon cannot read organizations
+--   anon has no organizations privilege
+--   artwork bucket limit is 50 MB
+--   authenticated cannot delete profiles
+--   authenticated cannot insert profiles
+--   buyer can read own artwork rows
+--   buyer can read own order
+--   buyer cannot read proof rows
+--   buyer proof approval via DB is rejected
+--   direct order insert is rejected
+--   legacy order-files read policy is dropped
+--   non-admin cannot read any proof row
+--   other users cannot read foreign orders
+--   profile role update is rejected
+--   user cannot read another profile
+--   user reads own profile
+
+-- =====================================================================
+-- Runner: fixtures, assertions, cleanup.
+-- =====================================================================
+
+-- Two throwaway users. The on_auth_user_created trigger (migration 0004)
+-- creates their profiles rows, which the profile assertions rely on. The token
+-- columns carry unique values because they are unique in GoTrue.
+insert into auth.users (
+  id, instance_id, aud, role, email, encrypted_password, email_confirmed_at,
+  created_at, updated_at, confirmation_token, recovery_token,
+  email_change_token_new, email_change
+)
+values
+  (
+    '00000000-0000-4000-8000-0000000000a1',
+    '00000000-0000-0000-0000-000000000000',
+    'authenticated', 'authenticated', 'rls-suite-a@example.test', 'x',
+    now(), now(), now(),
+    gen_random_uuid()::text, gen_random_uuid()::text,
+    gen_random_uuid()::text, gen_random_uuid()::text
+  ),
+  (
+    '00000000-0000-4000-8000-0000000000b2',
+    '00000000-0000-0000-0000-000000000000',
+    'authenticated', 'authenticated', 'rls-suite-b@example.test', 'x',
+    now(), now(), now(),
+    gen_random_uuid()::text, gen_random_uuid()::text,
+    gen_random_uuid()::text, gen_random_uuid()::text
+  )
+on conflict (id) do nothing;
+
+drop table if exists rls_results;
+
+create temp table rls_results as
+  select * from public.test_rls(
+    '00000000-0000-4000-8000-0000000000a1',
+    '00000000-0000-4000-8000-0000000000b2'
+  );
+
+select check_name, result from rls_results order by check_name, result;
+
+do $$
+declare
+  failed int;
+  names text;
+begin
+  select count(*) filter (where result is not true),
+         string_agg(check_name, '; ') filter (where result is not true)
+    into failed, names
+    from rls_results;
+
+  if failed > 0 then
+    raise exception 'RLS: % assertion(s) failed: %', failed, names;
+  end if;
+
+  raise notice 'RLS: all % assertions passed', (select count(*) from rls_results);
+end;
+$$;
+
+-- Throwaway users go too; profiles cascade from auth.users.
+delete from auth.users
+where id in (
+  '00000000-0000-4000-8000-0000000000a1',
+  '00000000-0000-4000-8000-0000000000b2'
+);

@@ -19,6 +19,7 @@ import {
   updateTier,
   setUserRole,
 } from "@/modules/admin/actions";
+import { canTransition, type OrderStatus } from "@/modules/orders/status";
 
 const input =
   "w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
@@ -567,6 +568,8 @@ const MANUAL_STATUSES = [
   "prepress_check",
   "printing",
   "ready",
+  "payment_failed",
+  "payment_expired",
   "canceled",
 ] as const;
 
@@ -582,6 +585,12 @@ export function ManualStatusForm({
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
+  // Only legal edges are offered; the action enforces the same rule. The
+  // current status stays selectable so the control shows where the order is.
+  const options = MANUAL_STATUSES.filter(
+    (s) => s === status || canTransition(status as OrderStatus, s),
+  );
+
   return (
     <div className="space-y-2">
       <div className="flex items-center gap-2">
@@ -591,7 +600,7 @@ export function ManualStatusForm({
           value={value}
           onChange={(e) => setValue(e.target.value)}
         >
-          {MANUAL_STATUSES.map((s) => (
+          {options.map((s) => (
             <option key={s} value={s}>
               {s.replaceAll("_", " ")}
             </option>

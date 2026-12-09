@@ -5,6 +5,8 @@ import { isSignedInAdmin } from "@/modules/auth/admin";
 import { adminServiceClient } from "./service";
 import { currentAdminId } from "./actor";
 import { recordAdminAudit } from "./audit";
+import { canTransition, type OrderStatus } from "@/modules/orders/status";
+import { approveAndCapture } from "@/modules/orders/approve";
 
 type ActionResult = { error?: string };
 
@@ -435,7 +437,34 @@ export async function setOrderStatus(input: {
     .eq("id", input.orderId)
     .maybeSingle();
   if (!order) return { error: "Order not found." };
-  const from = order.status as string;
+  const from = order.status as OrderStatus;
+
+  // proof_approved means "paid and cleared for production" -- the same
+  // invariant the transition route and approveProof keep. A status override is
+  // not a way around the capture.
+  if (input.status === "proof_approved") {
+    const result = await approveAndCapture(input.orderId, {
+      actor: await currentAdminId(),
+      manualByStaff: true,
+    });
+    if (!result.ok) {
+      return {
+        error: "The payment could not be captured, so the order was not approved.",
+      };
+    }
+    revalidatePath(`/admin/orders/${input.orderId}`);
+    revalidatePath("/admin");
+    return {};
+  }
+
+  // Otherwise the state machine is an invariant, not a suggestion: the
+  // override exists to unstick an order along a legal edge (printing -> ready),
+  // not to skip prepress or rewind a finished job.
+  if (!canTransition(from, input.status as OrderStatus)) {
+    return {
+      error: `An order cannot move from ${from.replaceAll("_", " ")} to ${input.status.replaceAll("_", " ")}.`,
+    };
+  }
 
   const { error } = await supabase
     .from("orders")

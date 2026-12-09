@@ -47,13 +47,24 @@ export async function POST(req: NextRequest) {
     Date.now() - orphanDays() * 24 * 60 * 60 * 1000,
   ).toISOString();
 
-  // 1. Artwork of finished orders past the retention window.
-  const { data: staleOrders } = await supabase
-    .from("orders")
-    .select("id")
-    .eq("status", "ready")
-    .lt("created_at", retentionCutoff);
-  const staleOrderIds = (staleOrders ?? []).map((o) => o.id);
+  // 1. Artwork of orders nobody is waiting on any more. A completed job keeps
+  //    its files for the retention window; a canceled or abandoned one was
+  //    never printed, so its artwork only gets the orphan window.
+  const [{ data: finished }, { data: abandoned }] = await Promise.all([
+    supabase
+      .from("orders")
+      .select("id")
+      .eq("status", "ready")
+      .lt("created_at", retentionCutoff),
+    supabase
+      .from("orders")
+      .select("id")
+      .in("status", ["canceled", "payment_failed", "payment_expired"])
+      .lt("created_at", orphanCutoff),
+  ]);
+  const staleOrderIds = [
+    ...new Set([...(finished ?? []), ...(abandoned ?? [])].map((o) => o.id)),
+  ];
 
   // 2. Orphaned uploads never attached to an order.
   const { data: orphans } = await supabase
@@ -90,6 +101,7 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     artworkRetentionDays: retentionDays(),
+    abandonedOrderArtworkDays: orphanDays(),
     orphanUploadDays: orphanDays(),
     objectsDeleted,
     rowsDeleted,

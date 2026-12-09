@@ -105,7 +105,11 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // /api/webhooks and /api/cron are machine endpoints: they carry no session
+  // cookie, so the auth lookup below is pure latency on them, and a Supabase
+  // auth outage would turn into a webhook outage. They authenticate their
+  // caller themselves (Stripe signature, shared secret).
   matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/webhooks|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|woff2?)$).*)",
   ],
 };

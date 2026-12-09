@@ -252,7 +252,7 @@ curl -sI "$SITE/" | grep -i 'content-security-policy'
 curl -sI "$SITE/account" | grep -i 'x-robots-tag'
 ```
 
-`supabase/tests/rls_test.sql` covers the database side: 16 assertions,
+`supabase/tests/rls_test.sql` covers the database side: 19 assertions,
 including the new profile/organization/storage-policy checks.
 
 ---
@@ -286,10 +286,14 @@ step is skipped still reports **success**. The first green `rls` run on PR #89
 never ran a single query. A notice step now says so explicitly.
 
 `SUPABASE_DB_URL` is not set in this repository, which means
-`supabase/tests/rls_test.sql` — all 16 assertions, including the ones that
-prove `profiles` is no longer world-readable — has not been executed against a
-live database. That is the highest-value five minutes of work left on this
-list: add the secret, or run the file by hand in the SQL editor.
+`supabase/tests/rls_test.sql` — every assertion, including the ones that prove
+`profiles` is no longer world-readable — has not been executed against a live
+database. That is the highest-value five minutes of work left on this list: add
+the secret, or run the file by hand.
+
+F4 (fourth pass) closes the other half of this: the file used to *print* its
+results, so even a real run only failed if a human read the output. The runner
+now raises, and `docs/SECURITY.md` spells out the connection string.
 
 ## R3 — `proof_approved` could be set without capturing (fixed)
 
@@ -343,25 +347,9 @@ verification queries below are the authority on which case you are in.
 
 ## Reported, not changed
 
-- **Abandoned-order artwork is never deleted.** `cleanup` removes artwork for
-  `ready` orders after `ARTWORK_RETENTION_DAYS` and orphan uploads after
-  `ORPHAN_UPLOAD_DAYS`, but files attached to `canceled`, `payment_failed` or
-  `payment_expired` orders live forever. `/legal/privacy` only promises the
-  `ready` case, so nothing is misrepresented — it is data minimisation, not a
-  breach. Extending the query is a one-line change and a deletion policy, so it
-  wants a decision rather than a patch.
-- **Middleware authenticates machine routes.** `/api/webhooks/stripe` and
-  `/api/cron/*` need no session, but every request runs `getUser()` against
-  Supabase before reaching them. An auth outage therefore becomes a webhook
-  outage, and it is pure latency on the Stripe path. Excluding those paths from
-  the matcher would help; it was left alone because it also changes which routes
-  get cookie refresh and CSP headers.
-- **`setOrderStatus` bypasses `canTransition`.** The admin action accepts any
-  known status from any other, which is deliberate for staff overrides (`refund
-  done, reopen`, `stuck job, mark ready`) but means the state machine is not an
-  invariant. Note that it *can* still be used to reach `proof_approved` without
-  capture (R3's fix covers the route, not this action). Worth a guard if the
-  business wants the invariant enforced.
+Three items were reported here and left alone. All three are fixed in the
+fourth pass, which follows this section (F1: abandoned-order artwork,
+F2: middleware on machine endpoints, F3: the `setOrderStatus` override).
 
 ## Verification for this pass
 
@@ -410,6 +398,106 @@ had been red for every run, so a user-visible regression sat in it unnoticed.
 
 `playwright.config.ts` also keeps a trace on failure now, so the next one comes
 with the DOM and the network instead of a bare assertion message.
+
+# Recheck after the fixes (fourth pass)
+
+Scope: the three items the third pass reported and did not change, plus the RLS
+suite itself. No new findings — every change here closes something already
+written down above. `0024_storage_policy_reapply.sql` was applied by hand at the
+start of this pass, so R6 is confirmed rather than mitigated now.
+
+## F1 — Abandoned-order artwork was never deleted (fixed)
+
+`/api/cron/cleanup` deleted artwork in two cases: `ready` orders older than
+`ARTWORK_RETENTION_DAYS`, and uploads never attached to an order (`order_id is
+null`) older than `ORPHAN_UPLOAD_DAYS`. A canceled, failed or expired checkout
+fell between the two: it has an order, so it is not an orphan, and it is not
+`ready`, so its files were kept forever.
+
+The intent of the first rule is "the customer may still need a reprint"; an
+order that was never printed has no such claim, so it now gets the orphan
+window instead, in one extra query that runs alongside the existing one:
+
+```ts
+.in("status", ["canceled", "payment_failed", "payment_expired"])
+.lt("created_at", orphanCutoff)
+```
+
+Both result sets are merged through a `Set`, so an id matched by both is deleted
+once, and the response gained `abandonedOrderArtworkDays` so an operator reading
+the cron log can see which window applied. `/legal/privacy` needs no change: it
+promises deletion after the retention window, and this only makes that truer.
+
+## F2 — Middleware authenticated machine endpoints (fixed)
+
+The matcher ran `/api/webhooks/stripe` and `/api/cron/*` through the same
+`getUser()` call as a page load. Neither carries a session cookie, both verify
+their caller themselves (Stripe signature, `CRON_SECRET`), and the round-trip
+had two costs: latency on the Stripe path, and a Supabase auth outage becoming a
+webhook outage — the one place where a missed request means a paid order that
+never advances.
+
+Both prefixes are now in the matcher's negative lookahead. The trade-off the
+third pass hesitated over is real but small: these routes no longer get the
+middleware's cookie refresh or CSP header, and neither reads cookies or renders
+HTML. Everything else is still matched.
+
+## F3 — `setOrderStatus` bypassed the state machine (fixed)
+
+The admin override accepted any known status from any other, and could reach
+`proof_approved` without capturing — the same hole R3 closed on the transition
+route.
+
+Two changes, deliberately at different layers:
+
+- `setOrderStatus` sends `proof_approved` through `approveAndCapture` with
+  `manualByStaff: true`, so the status cannot be set unless the capture
+  succeeds. The override stays available (that is its purpose: unstick a job,
+  mark a stuck print ready) but every other target must be a legal edge of
+  `canTransition`, and an illegal one returns an explanation instead of writing.
+- `ManualStatusForm` filters its options with the same `canTransition`, so the
+  dropdown cannot offer a move the server will refuse. The current status stays
+  in the list so the control still shows where the order is.
+
+`payment_failed` and `payment_expired` were missing from the dropdown's list
+entirely, which made the legal `payment_failed -> awaiting_payment` recovery
+impossible from the UI; they are in it now.
+
+## F4 — The RLS suite printed, but never failed (fixed)
+
+`supabase/tests/rls_test.sql` is a `security definer` function returning
+`(check_name, result)`. CI ran it and the job passed whatever came back: a run
+that returned `false` for every row was green. The file is now a runnable test.
+A runner at the bottom creates two throwaway `auth.users` (fixed ids, so the
+fixtures are reproducible; unique GoTrue token columns; `on conflict do
+nothing`), calls the function, prints the table, and raises an exception naming
+the failed assertions if any `result` is not true — which `ON_ERROR_STOP=1`
+turns into a failed job. It then deletes the users, and `profiles` cascades.
+
+That makes the whole thing unattended, which is what it always claimed to be:
+before, it needed a human to read 19 rows and a second human to paste two real
+user ids into it. `docs/SECURITY.md` now documents the connection string, which
+is the part that is easy to get wrong: `postgres` role, session pooler on 5432
+(direct is IPv6-only, transaction pooler breaks `SET ROLE` and the temp table),
+URL-encoded password, `?sslmode=require`, disposable database.
+
+## Verification for this pass
+
+```bash
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
+# 19 rows, every result true, then: NOTICE: RLS: all 19 assertions passed
+```
+
+```
+POST /api/cron/cleanup   with the CRON_SECRET bearer token
+  -> artworkRetentionDays, abandonedOrderArtworkDays, orphanUploadDays,
+     objectsDeleted, rowsDeleted
+GET  /api/webhooks/stripe  -> reaches the handler (405), no middleware logs
+POST /api/webhooks/stripe  -> 400 without a valid signature
+```
+
+Local checks: `npm run lint`, `npx tsc --noEmit`, `npx vitest run`,
+`npm run build`.
 
 # Security audit — first round, December 2026
 
