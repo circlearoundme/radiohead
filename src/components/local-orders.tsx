@@ -76,7 +76,7 @@ export function LocalOrdersList() {
                 className="grid grid-cols-[1fr_auto] items-center gap-4 border-b border-border p-5 transition-[background-color] duration-300 last:border-b-0 hover:bg-accent-soft/40"
               >
                 <span>
-                  <span className="block font-mono text-sm">
+                  <span className="block font-label text-sm">
                     {o.id.slice(0, 8)} · {o.productName}
                   </span>
                   <span className="text-xs text-muted-foreground">

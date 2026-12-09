@@ -33,7 +33,7 @@ const CHIP_COLOR: Record<string, string> = {
 export function StatusChip({ status }: { status: string }) {
   return (
     <span
-      className={`inline-block px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.08em] ${
+      className={`inline-block px-2.5 py-1 font-label text-[11px] uppercase tracking-[0.06em] ${
         CHIP_COLOR[status] ?? "bg-muted text-muted-foreground"
       }`}
     >
@@ -134,7 +134,7 @@ export function AdminOrderControls({
           />
         </label>
         {proofFile && (
-          <span className="max-w-56 truncate font-mono text-xs text-accent-ink">
+          <span className="max-w-56 truncate font-label text-xs text-accent-ink">
             {proofFile.name}
           </span>
         )}

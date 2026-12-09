@@ -30,7 +30,7 @@ export function LogoutButton() {
       type="button"
       onClick={signOut}
       disabled={busy}
-      className="flex min-h-11 items-center border border-border px-5 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground transition-colors duration-300 hover:border-foreground hover:text-foreground disabled:opacity-50"
+      className="flex min-h-11 items-center border border-border px-5 font-label text-xs uppercase tracking-[0.07em] text-muted-foreground transition-colors duration-300 hover:border-foreground hover:text-foreground disabled:opacity-50"
     >
       {busy ? dict.auth.working : dict.auth.signOut}
     </button>

@@ -88,7 +88,7 @@ async function OrderContent({ params, dict }: { params: Promise<{ id: string }>;
 
   return (
     <main className="py-16">
-      <p className="flex items-center gap-2.5 font-mono text-xs uppercase tracking-[0.16em] text-muted-foreground">
+      <p className="flex items-center gap-2.5 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
         <span className="inline-block size-[9px] bg-accent" />
         {dict.orders.order}
       </p>
@@ -128,7 +128,7 @@ async function OrderContent({ params, dict }: { params: Promise<{ id: string }>;
       {order?.trackingNumber && (
         <p className="mt-8 border-l-2 border-accent bg-accent-soft p-4 text-sm">
           {dict.orders.tracking}{" "}
-          <span className="font-mono">{order.trackingNumber}</span>
+          <span className="font-label">{order.trackingNumber}</span>
         </p>
       )}
       {(!order || order.status === "awaiting_payment") && (

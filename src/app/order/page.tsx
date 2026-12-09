@@ -66,7 +66,7 @@ export default async function OrderIndexPage() {
                     )}
                   </span>
                   <span
-                    className="mt-5 font-mono text-xs uppercase tracking-[0.14em]"
+                    className="mt-5 font-label text-xs uppercase tracking-[0.06em]"
                     style={{ color: family.fg }}
                   >
                     /{String(i + 1).padStart(2, "0")}

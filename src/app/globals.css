@@ -77,7 +77,7 @@ html.color-scheme-dark {
   --radius-card: var(--radius);
   --font-sans: var(--font-jost);
   --font-display: var(--font-bricolage);
-  --font-mono: var(--font-space-mono);
+  --font-label: var(--font-bricolage);
 }
 
 body {

@@ -12,7 +12,7 @@ import { formatAssetBytes } from "@/modules/assets/repo";
 const input =
   "w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
 const label =
-  "font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground";
+  "font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground";
 
 export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
   const fileInput = useRef<HTMLInputElement | null>(null);
@@ -133,7 +133,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
           />
         </label>
         {file && (
-          <span className="ml-3 font-mono text-xs text-accent-ink">
+          <span className="ml-3 font-label text-xs text-accent-ink">
             {file.name} ({formatAssetBytes(file.size)})
           </span>
         )}
@@ -167,20 +167,20 @@ export function AssetRow({ asset }: { asset: Asset }) {
     <div className="border-b border-border py-3 last:border-b-0">
       <div className="flex items-center justify-between gap-4">
         <span className="min-w-0 truncate text-sm">
-          <span className="mr-2 inline-block bg-muted px-1.5 py-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+          <span className="mr-2 inline-block bg-muted px-1.5 py-0.5 font-label text-[10px] uppercase tracking-[0.06em] text-muted-foreground">
             {asset.kind}
           </span>
           {asset.title}
           {asset.category && (
-            <span className="ml-2 font-mono text-xs text-muted-foreground">
+            <span className="ml-2 font-label text-xs text-muted-foreground">
               {asset.category}
             </span>
           )}
           {!asset.active && (
-            <span className="ml-2 font-mono text-xs text-danger">inactive</span>
+            <span className="ml-2 font-label text-xs text-danger">inactive</span>
           )}
           {asset.fileName && (
-            <span className="ml-2 font-mono text-xs text-muted-foreground">
+            <span className="ml-2 font-label text-xs text-muted-foreground">
               {formatAssetBytes(asset.fileSize)}
             </span>
           )}
@@ -188,14 +188,14 @@ export function AssetRow({ asset }: { asset: Asset }) {
         <span className="flex shrink-0 items-center gap-2">
           <button
             type="button"
-            className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+            className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
             onClick={() => setOpen((v) => !v)}
           >
             {open ? "Close" : "Edit"}
           </button>
           <button
             type="button"
-            className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+            className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
             disabled={pending}
             onClick={() => {
               if (!window.confirm(`Delete "${asset.title}"?`)) return;
@@ -299,7 +299,7 @@ export function AssetsSearchList({ assets }: { assets: Asset[] }) {
         onChange={(e) => setQuery(e.target.value)}
         className="w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
       />
-      <p className="mt-2 font-mono text-xs text-muted-foreground">
+      <p className="mt-2 font-label text-xs text-muted-foreground">
         {filtered.length} of {assets.length}
         {q ? ` matching “${query.trim()}”` : ""}
       </p>

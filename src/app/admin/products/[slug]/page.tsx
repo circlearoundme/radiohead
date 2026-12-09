@@ -76,7 +76,7 @@ export default async function AdminProductDetailPage({
         {product.name}
         <span className="text-accent-ink">.</span>
       </h1>
-      <p className="mt-1 font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
+      <p className="mt-1 font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
         {product.slug}
       </p>
 
@@ -136,7 +136,7 @@ export default async function AdminProductDetailPage({
         <div className="mt-4 w-full max-w-lg overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border text-left text-xs uppercase tracking-[0.08em] text-muted-foreground">
+            <tr className="border-b border-border text-left text-xs uppercase tracking-[0.06em] text-muted-foreground">
               <th className="py-1.5 font-normal">Area</th>
               <th className="py-1.5 font-normal">Example</th>
               <th className="py-1.5 font-normal">Unit price ×</th>
@@ -145,19 +145,19 @@ export default async function AdminProductDetailPage({
           <tbody>
             {SIZE_TIERS_MM2.map((t, i) => (
               <tr key={t.maxAreaMm2} className="border-b border-border last:border-b-0">
-                <td className="py-1.5 font-mono text-xs">
+                <td className="py-1.5 font-label text-xs">
                   ≤ {(t.maxAreaMm2 / 1_000_000).toLocaleString()} m²
                 </td>
                 <td className="py-1.5 text-muted-foreground">
                   {EXAMPLE_DIMS[i]?.example ?? "—"}
                 </td>
-                <td className="py-1.5 font-mono text-sm">{t.multiplier}×</td>
+                <td className="py-1.5 font-label text-sm">{t.multiplier}×</td>
               </tr>
             ))}
             <tr className="border-t border-border">
-              <td className="py-1.5 font-mono text-xs">larger</td>
+              <td className="py-1.5 font-label text-xs">larger</td>
               <td className="py-1.5 text-muted-foreground">beyond 6 m²</td>
-              <td className="py-1.5 font-mono text-sm">5×</td>
+              <td className="py-1.5 font-label text-sm">5×</td>
             </tr>
           </tbody>
         </table>

@@ -7,6 +7,7 @@ import {
   addProductOption,
   addTier,
   createProduct,
+  deleteOrder,
   deleteProductOption,
   deleteTier,
   setOrderDueDate,
@@ -20,7 +21,7 @@ import {
 
 const input =
   "w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
-const label = "font-mono text-[11px] uppercase tracking-[0.12em] text-muted-foreground";
+const label = "font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground";
 const saveBtn =
   "mt-4 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-50";
 
@@ -140,7 +141,7 @@ export function OptionRow({
     <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
       <span className="min-w-0 truncate text-sm">
         {optionLabel}
-        <span className="ml-2 font-mono text-xs text-muted-foreground">{name}/{value}</span>
+        <span className="ml-2 font-label text-xs text-muted-foreground">{name}/{value}</span>
       </span>
       <span className="flex shrink-0 items-center gap-2">
         <input
@@ -152,7 +153,7 @@ export function OptionRow({
         />
         <button
           type="button"
-          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
           disabled={pending || cents === priceModifierCents}
           onClick={() =>
             start(async () => {
@@ -166,7 +167,7 @@ export function OptionRow({
         {error && <span className="text-xs text-danger">{error}</span>}
         <button
           type="button"
-          className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+          className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
           disabled={pending}
           onClick={() => {
             if (!window.confirm(`Remove option ${optionLabel}?`)) return;
@@ -200,7 +201,7 @@ export function TierRow({
 
   return (
     <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
-      <span className="min-w-0 font-mono text-sm">
+      <span className="min-w-0 font-label text-sm">
         {minQuantity}–{maxQuantity}
       </span>
       <span className="flex shrink-0 items-center gap-2">
@@ -213,7 +214,7 @@ export function TierRow({
         />
         <button
           type="button"
-          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
           disabled={pending || cents === unitPriceCents}
           onClick={() =>
             start(async () => {
@@ -227,7 +228,7 @@ export function TierRow({
         {error && <span className="text-xs text-danger">{error}</span>}
         <button
           type="button"
-          className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+          className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
           disabled={pending}
           onClick={() => {
             if (!window.confirm(`Remove tier ${minQuantity}+?`)) return;
@@ -276,7 +277,7 @@ export function AddOptionForm({
             type="text"
             aria-label="New group key"
             placeholder="group key, e.g. fixing"
-            className="w-full max-w-40 border border-border bg-background px-2 py-1 font-mono text-sm"
+            className="w-full max-w-40 border border-border bg-background px-2 py-1 font-label text-sm"
             value={newName}
             onChange={(e) => setNewName(e.target.value.toLowerCase())}
           />
@@ -316,7 +317,7 @@ export function AddOptionForm({
       />
       <button
         type="button"
-        className="min-h-11 border border-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
+        className="min-h-11 border border-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
         disabled={pending || !effectiveName.trim() || !value.trim()}
         onClick={() =>
           start(async () => {
@@ -379,7 +380,7 @@ export function AddTierForm({ slug }: { slug: string }) {
       />
       <button
         type="button"
-        className="min-h-11 border border-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
+        className="min-h-11 border border-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
         disabled={pending || !min || !max || !cents}
         onClick={() =>
           start(async () => {
@@ -430,7 +431,7 @@ export function RoleForm({
       </select>
       <button
         type="button"
-        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
         disabled={pending || value === role}
         onClick={() =>
           start(async () => {
@@ -531,13 +532,13 @@ export function TrackingForm({
         type="text"
         aria-label="Tracking number"
         placeholder="e.g. LT-2024-0001"
-        className="border border-border bg-background px-2 py-1 font-mono text-sm"
+        className="border border-border bg-background px-2 py-1 font-label text-sm"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
       <button
         type="button"
-        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
         disabled={pending || value === (trackingNumber ?? "")}
         onClick={() =>
           start(async () => {
@@ -605,7 +606,7 @@ export function ManualStatusForm({
         />
         <button
           type="button"
-          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
           disabled={pending || value === status}
           onClick={() =>
             start(async () => {
@@ -642,7 +643,7 @@ export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: st
       />
       <button
         type="button"
-        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.08em] transition-colors hover:border-foreground disabled:opacity-40"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
         disabled={pending || value === (dueDate ?? "")}
         onClick={() =>
           start(async () => {
@@ -655,5 +656,40 @@ export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: st
       </button>
       {error && <span className="text-xs text-danger">{error}</span>}
     </span>
+  );
+}
+
+// Cancelled or never-paid orders can be fully removed; paid orders must stay
+// for accounting. Shown only for deletable statuses.
+export function DeleteOrderForm({ orderId }: { orderId: string }) {
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div>
+      <button
+        type="button"
+        className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger-soft disabled:opacity-40"
+        disabled={pending}
+        onClick={() => {
+          const ok = window.confirm(
+            "Delete this order and its files for good? Only do this for canceled or unpaid orders — paid orders must be kept for accounting.",
+          );
+          if (!ok) return;
+          start(async () => {
+            const res = await deleteOrder({ orderId });
+            if (res.error) {
+              setError(res.error);
+              return;
+            }
+            router.push("/admin");
+          });
+        }}
+      >
+        {pending ? "Deleting…" : "Delete order"}
+      </button>
+      {error && <p className="mt-2 text-xs text-danger">{error}</p>}
+    </div>
   );
 }

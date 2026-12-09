@@ -64,7 +64,7 @@ export default async function AdminUsersPage() {
       <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
         <table className="w-full text-sm">
           <thead>
-            <tr className="border-b border-border font-mono text-xs uppercase tracking-[0.12em] text-muted-foreground">
+            <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
               <th className="p-4 text-left">Account</th>
               <th className="p-4 text-left">Orders</th>
               <th className="p-4 text-left">Joined</th>
@@ -81,7 +81,7 @@ export default async function AdminUsersPage() {
                   )}
                 </td>
                 <td className="p-4">{u.orders}</td>
-                <td className="p-4 font-mono text-xs">
+                <td className="p-4 font-label text-xs">
                   {new Date(u.createdAt).toLocaleDateString()}
                 </td>
                 <td className="p-4">

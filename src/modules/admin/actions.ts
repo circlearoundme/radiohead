@@ -483,6 +483,62 @@ export async function setOrderTracking(input: {
   return {};
 }
 
+// Orders that were never paid carry no accounting duty, so they can be
+// fully removed (GDPR-friendly). Paid/invoiced orders must be kept.
+const DELETABLE_ORDER_STATUSES = new Set([
+  "canceled",
+  "awaiting_payment",
+  "payment_failed",
+  "payment_expired",
+]);
+
+export async function deleteOrder(input: {
+  orderId: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: order } = await supabase
+    .from("orders")
+    .select("status")
+    .eq("id", input.orderId)
+    .maybeSingle();
+  if (!order) return { error: "Order not found." };
+  if (!DELETABLE_ORDER_STATUSES.has(order.status as string))
+    return {
+      error:
+        "Only canceled or unpaid orders can be deleted. Paid orders must be kept for accounting.",
+    };
+
+  // Remove uploaded artwork from storage first (order_files rows cascade).
+  const { data: files } = await supabase
+    .from("order_files")
+    .select("storage_key")
+    .eq("order_id", input.orderId);
+  if (files && files.length > 0) {
+    const paths = files
+      .map((f) => f.storage_key)
+      .filter((k): k is string => Boolean(k));
+    if (paths.length > 0) {
+      // Best effort; a missing object must not block the delete.
+      await supabase.storage.from("artwork").remove(paths);
+    }
+  }
+
+  const { error } = await supabase
+    .from("orders")
+    .delete()
+    .eq("id", input.orderId);
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/capacity");
+  revalidatePath(`/orders/${input.orderId}`);
+  revalidatePath("/account");
+  return {};
+}
+
 // ---- Samples & templates (assets) ----
 
 export async function createAsset(input: {
