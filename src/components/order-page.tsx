@@ -99,7 +99,13 @@ function formatBytes(bytes: number): string {
   return `${Math.round(bytes / 1024 / 1024)} MB`;
 }
 
-export function OrderPage({ product }: { product: Product }) {
+export function OrderPage({
+  product,
+  minOrderCents = 0,
+}: {
+  product: Product;
+  minOrderCents?: number;
+}) {
   const { dict } = useDict();
   const [order, setOrder] = useState<OrderState>({
     size: product.sizes[0]?.value ?? "custom",
@@ -208,6 +214,12 @@ export function OrderPage({ product }: { product: Product }) {
   }, [product.slug, order, dict]);
 
   const shownEstimate = configurationValid ? estimate : null;
+  // The minimum-order floor applies to the displayed total exactly like it
+  // does on the server at placement.
+  const flooredEstimate =
+    shownEstimate && minOrderCents > shownEstimate.totalCents
+      ? { ...shownEstimate, totalCents: minOrderCents }
+      : shownEstimate;
 
   async function submitOrder() {
     if (!uploaded || !termsAccepted || !shownEstimate) return;
@@ -838,35 +850,45 @@ export function OrderPage({ product }: { product: Product }) {
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{dict.configurator.review.price}</dt>
                 <dd className="text-right font-medium">
-                  {shownEstimate ? formatPrice(shownEstimate.totalCents) : "—"}
+                  {flooredEstimate ? formatPrice(flooredEstimate.totalCents) : "—"}
                 </dd>
               </div>
             </dl>
 
-            {shownEstimate && (
+            {flooredEstimate && (
               <dl className="mt-4 space-y-1 border-t border-border pt-4 text-xs text-muted-foreground">
                 <div className="flex justify-between">
                   <dt>{dict.configurator.delivery}</dt>
                   <dd>
                     {order.delivery === "courier"
-                      ? `${dict.configurator.courier} + ${formatPrice(shownEstimate.deliveryCents)}`
+                      ? `${dict.configurator.courier} + ${formatPrice(flooredEstimate.deliveryCents)}`
                       : `${dict.configurator.pickup} · ${dict.configurator.free}`}
                   </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>{dict.configurator.net}</dt>
                   <dd>
-                    {formatPrice(shownEstimate.netCents ?? shownEstimate.totalCents)}
+                    {formatPrice(flooredEstimate.netCents ?? flooredEstimate.totalCents)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>
-                    {dict.configurator.vat} ({shownEstimate.vatRate ?? vatRate()}%)
+                    {dict.configurator.vat} ({flooredEstimate.vatRate ?? vatRate()}%)
                   </dt>
-                  <dd>{formatPrice(shownEstimate.vatCents ?? 0)}</dd>
+                  <dd>{formatPrice(flooredEstimate.vatCents ?? 0)}</dd>
                 </div>
               </dl>
             )}
+
+            {flooredEstimate &&
+              minOrderCents > (shownEstimate?.totalCents ?? 0) && (
+                <p className="mt-4 border-l-2 border-accent bg-accent-soft/60 p-3 text-xs">
+                  {dict.configurator.minOrderNote.replace(
+                    "{min}",
+                    formatPrice(minOrderCents),
+                  )}
+                </p>
+              )}
 
             <label className="mt-4 block">
               <span className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">

@@ -38,8 +38,15 @@ export function tusConfigured(): boolean {
   );
 }
 
+// Supabase rejects storage keys containing `%` (the TUS endpoint answers
+// "Invalid key"), so percent-encoding filenames breaks uploads with spaces
+// and accents. Sanitize to safe characters instead.
+export function safeFileName(name: string): string {
+  return name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 120) || "file";
+}
+
 export function artworkStorageKey(file: File, prefix: string): string {
-  return `${prefix}/${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
+  return `${prefix}/${crypto.randomUUID()}/${safeFileName(file.name)}`;
 }
 
 export async function uploadPrefix(): Promise<{

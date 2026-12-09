@@ -32,7 +32,8 @@ export async function POST(req: NextRequest) {
   const { createClient } = await import("@supabase/supabase-js");
   const supabase = createClient(url, key);
 
-  const safeName = encodeURIComponent(file.name || "file.pdf");
+  // Percent-encoded names break Supabase storage keys; sanitize instead.
+  const safeName = (file.name || "file.pdf").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 120) || "file.pdf";
   const storageKey = `${crypto.randomUUID()}/${safeName}`;
   const { error } = await supabase.storage
     .from("assets")
