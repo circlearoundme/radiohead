@@ -119,6 +119,21 @@ export async function placeOrder(
       return { error: error?.message ?? "Could not place the order." };
     }
     orderId = data as string;
+
+    // Internal heads-up: let the shop know an order landed. Never blocks
+    // placement (sendTransactionalEmail swallows its own failures).
+    const { sendShopNotification } = await import("@/modules/emails/send");
+    const { formatPrice } = await import("@/lib/utils");
+    const {
+      data: { user: buyer },
+    } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
+    await sendShopNotification({
+      orderId,
+      productName: product.name,
+      quantity: parsed.data.qty,
+      totalFormatted: formatPrice(quote.totalCents),
+      buyerEmail: buyer?.email ?? null,
+    });
   } else {
     orderId = parsed.data.clientOrderId ?? randomUUID();
   }

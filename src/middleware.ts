@@ -32,7 +32,13 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", request.nextUrl.pathname);
-    return Response.redirect(url);
+    // getUser() may have refreshed the session cookies onto `response` -- a
+    // bare redirect would drop them and log the user out. Carry them over.
+    const redirect = NextResponse.redirect(url);
+    for (const cookie of response.cookies.getAll()) {
+      redirect.cookies.set(cookie);
+    }
+    return redirect;
   }
 
   return response;
