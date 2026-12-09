@@ -2,8 +2,7 @@
 --
 --   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
 --
--- It needs a connection *as the `postgres` role* (the function is SECURITY
--- DEFINER and switches roles while it works), and it writes: two throwaway
+-- It needs a connection *as the `postgres` role*, and it writes: two throwaway
 -- auth users, their profiles (via the signup trigger), an order each and a few
 -- order_files rows. Everything it creates it also removes, so it is safe to
 -- re-run — but point it at a disposable or branch database, not production.
@@ -12,12 +11,18 @@
 -- it, prints the table and raises if any row is not true, so CI fails instead
 -- of printing a nice list nobody reads.
 --
+-- The function is deliberately *not* `security definer`, even though it inserts
+-- into auth.users: Postgres refuses `set_config('role', ...)` inside a
+-- security-definer function ("cannot set parameter \"role\" within
+-- security-definer function"), and switching to anon/authenticated is the
+-- entire point. It runs as the caller instead, which is why the connection has
+-- to be `postgres` in the first place.
+--
 -- The ids below are fixed so the fixtures are reproducible.
 
 create or replace function public.test_rls(user_a uuid, user_b uuid)
 returns table(check_name text, result boolean)
 language plpgsql
-security definer
 set search_path = public, auth
 as $$
 declare
@@ -25,6 +30,14 @@ declare
   order_b uuid;
   proof_a uuid;
 begin
+  -- Leftovers from a run that failed: the whole call is one statement, so an
+  -- error rolls back its own cleanup and leaves its orders behind. order_files
+  -- goes first -- its order_id is `on delete set null`, so deleting the order
+  -- would strand the row instead of removing it.
+  delete from order_files
+    where order_id in (select id from orders where buyer_id in (user_a, user_b));
+  delete from orders where buyer_id in (user_a, user_b);
+
   -- Fixtures: an order per user with an artwork and a proof file row.
   insert into orders (id, buyer_id, status, total_cents)
   values (gen_random_uuid(), user_a, 'proof_sent', 1000)
@@ -97,25 +110,32 @@ begin
     return query select 'direct order insert is rejected', true;
   end;
 
-  -- 8. (C3) a buyer cannot flip their order to proof_approved via UPDATE.
-  begin
-    update orders set status = 'proof_approved' where id = order_a;
-    return query select 'buyer proof approval via DB is rejected', false;
-  exception when others then
-    return query select 'buyer proof approval via DB is rejected', true;
-  end;
+  -- 8. (C3) 0016 dropped the only UPDATE policy orders ever had, so RLS fails
+  -- closed: the UPDATE matches no row and raises nothing. Asserting "it raises"
+  -- would be asserting the wrong mechanism -- the guarantee is that the row is
+  -- untouched, for the buyer's own order as well as someone else's.
+  update orders set status = 'proof_approved' where id = order_a;
+  update orders set status = 'proof_approved' where id = order_b;
+  perform set_config('role', 'postgres', true);
+  return query select 'buyer proof approval via DB is rejected',
+    (select status from orders where id = order_a) = 'proof_sent'
+    and (select status from orders where id = order_b) = 'awaiting_payment';
 
-  -- 9. (H2) anon cannot execute place_order.
+  -- 9. (H2) anon cannot execute place_order. The three-argument form is the
+  -- one that takes a text signature; the two-argument one only takes an oid and
+  -- is rejected by the parser here.
   return query select 'anon cannot execute place_order',
-    has_function_privilege('anon', 'public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)') = false;
+    has_function_privilege('anon', 'public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)', 'execute') = false;
 
   -- 10. (C1/C2) anon reads nothing from profiles or organizations.
   perform set_config('role', 'anon', true);
   perform set_config('request.jwt.claims', null, true);
   return query select 'anon cannot read any profile',
     (select count(*) from profiles) = 0;
+  -- 0022 revoked SELECT as well as INSERT, so counting rows raises
+  -- "permission denied" instead of returning 0. The privilege is the assertion.
   return query select 'anon cannot read organizations',
-    (select count(*) from organizations) = 0;
+    has_table_privilege('anon', 'public.organizations', 'select') = false;
   return query select 'anon has no organizations privilege',
     has_table_privilege('anon', 'public.organizations', 'insert') = false;
 
@@ -134,18 +154,63 @@ begin
   return query select 'artwork bucket limit is 50 MB',
     (select file_size_limit from storage.buckets where id = 'artwork') = 52428800;
 
+  -- 13. (F5) no public table takes a write from a client role. Every write goes
+  -- through a server action with the service role, which bypasses grants, so the
+  -- only thing this can break is code that was relying on a policy nobody meant
+  -- to rely on.
+  return query select 'clients hold no write privileges',
+    not exists (
+      select 1
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and c.relkind = 'r'
+         and (
+           has_table_privilege('anon', c.oid, 'insert')
+           or has_table_privilege('anon', c.oid, 'update')
+           or has_table_privilege('anon', c.oid, 'delete')
+           or has_table_privilege('anon', c.oid, 'truncate')
+           or has_table_privilege('authenticated', c.oid, 'insert')
+           or has_table_privilege('authenticated', c.oid, 'update')
+           or has_table_privilege('authenticated', c.oid, 'delete')
+           or has_table_privilege('authenticated', c.oid, 'truncate')
+         )
+    );
+
+  -- 14. (F5) the signup trigger is SECURITY DEFINER and writes profiles; a
+  -- trigger does not need EXECUTE, so no client role should hold it.
+  return query select 'signup trigger is not callable by clients',
+    not exists (
+      select 1
+        from pg_proc p
+       where p.pronamespace = 'public'::regnamespace
+         and p.proname = 'handle_new_user'
+         and (
+           has_function_privilege('anon', p.oid, 'execute')
+           or has_function_privilege('authenticated', p.oid, 'execute')
+         )
+    );
+
+  -- 15. Positive control for the two above: revoking writes must not have taken
+  -- the catalog away from a signed-out visitor -- the product pages read it with
+  -- the anon key and RLS, not the service role.
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', null, true);
+  return query select 'anon can still read the catalog',
+    (select count(*) from products) > 0;
+
   -- Cleanup fixtures.
   perform set_config('role', 'postgres', true);
   perform set_config('request.jwt.claims', '', true);
-  delete from order_files where order_id in (order_a, order_b);
-  delete from order_items where order_id in (order_a, order_b);
-  delete from order_events where order_id in (order_a, order_b);
-  delete from payments where order_id in (order_a, order_b);
-  delete from orders where id in (order_a, order_b);
+  delete from order_files
+    where order_id in (select id from orders where buyer_id in (user_a, user_b));
+  -- order_items, order_events and payments cascade from orders.
+  delete from orders where buyer_id in (user_a, user_b);
 end;
 $$;
 
--- A passing run prints 19 rows and every result is true:
+-- A passing run prints 22 rows and every result is true:
+--   anon can still read the catalog
 --   anon cannot execute place_order
 --   anon cannot read any profile
 --   anon cannot read orders
@@ -158,11 +223,13 @@ $$;
 --   buyer can read own order
 --   buyer cannot read proof rows
 --   buyer proof approval via DB is rejected
+--   clients hold no write privileges
 --   direct order insert is rejected
 --   legacy order-files read policy is dropped
 --   non-admin cannot read any proof row
 --   other users cannot read foreign orders
 --   profile role update is rejected
+--   signup trigger is not callable by clients
 --   user cannot read another profile
 --   user reads own profile
 

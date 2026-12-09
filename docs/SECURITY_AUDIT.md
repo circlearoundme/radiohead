@@ -252,7 +252,7 @@ curl -sI "$SITE/" | grep -i 'content-security-policy'
 curl -sI "$SITE/account" | grep -i 'x-robots-tag'
 ```
 
-`supabase/tests/rls_test.sql` covers the database side: 19 assertions,
+`supabase/tests/rls_test.sql` covers the database side: 22 assertions,
 including the new profile/organization/storage-policy checks.
 
 ---
@@ -285,11 +285,12 @@ URL to job-level `env` and gating the step. That works — but when
 step is skipped still reports **success**. The first green `rls` run on PR #89
 never ran a single query. A notice step now says so explicitly.
 
-`SUPABASE_DB_URL` is not set in this repository, which means
+`SUPABASE_DB_URL` was not set in this repository, so
 `supabase/tests/rls_test.sql` — every assertion, including the ones that prove
-`profiles` is no longer world-readable — has not been executed against a live
-database. That is the highest-value five minutes of work left on this list: add
-the secret, or run the file by hand.
+`profiles` is no longer world-readable — had not been executed against a live
+database. **Resolved in the fourth pass:** the secret is configured (session
+pooler), and the suite now runs on every push and pull request. First live run:
+19 of 19 assertions passed, on 2026-12-09 (22 of 22 after F5).
 
 F4 (fourth pass) closes the other half of this: the file used to *print* its
 results, so even a real run only failed if a human read the output. The runner
@@ -350,6 +351,38 @@ verification queries below are the authority on which case you are in.
 Three items were reported here and left alone. All three are fixed in the
 fourth pass, which follows this section (F1: abandoned-order artwork,
 F2: middleware on machine endpoints, F3: the `setOrderStatus` override).
+
+## F5 — Clients kept write privileges no policy used (hardened by `0025`)
+
+Supabase grants `INSERT/UPDATE/DELETE/TRUNCATE` on every new table to `anon` and
+`authenticated`. Three migrations had to revoke specific ones by hand, each time
+after an audit noticed a policy that made the privilege live: `0016` for
+`profiles` UPDATE and `orders` INSERT, `0022` for all of `organizations`. The
+grants the other eleven tables kept were harmless only because no policy existed
+to use them — RLS with no policy fails closed, so an UPDATE matched no rows and
+returned no error, which is exactly why nobody noticed.
+
+That is a trap, not a bug: the next well-meaning `create policy ... for update`
+becomes a working write path the moment it lands, and nothing in the schema says
+otherwise. `0025` removes the class instead of the instances — no client role
+holds a write privilege on any `public` table, and `alter default privileges`
+applies the same to tables that do not exist yet.
+
+Nothing in the app loses anything: the browser's only Supabase client is auth
+(`src/lib/supabase/client.ts`), every write is a server action with the
+service-role key, and RLS never needed a write privilege to evaluate a SELECT
+policy. `0025` also revokes EXECUTE on `handle_new_user()` — a `SECURITY DEFINER`
+trigger that inserts into `profiles`, exempt from the revoked privilege above for
+as long as nobody could call it.
+
+Three assertions pin it, so the class cannot come back quietly:
+
+- `clients hold no write privileges` — loops over every `public` table and asks
+  `has_table_privilege` for both client roles.
+- `signup trigger is not callable by clients` — same question for the function.
+- `anon can still read the catalog` — the positive control. Revoking too much is
+  the other way this change can fail, and a suite that only asserts denials
+  would call that success.
 
 ## Verification for this pass
 
@@ -465,7 +498,7 @@ impossible from the UI; they are in it now.
 
 ## F4 — The RLS suite printed, but never failed (fixed)
 
-`supabase/tests/rls_test.sql` is a `security definer` function returning
+`supabase/tests/rls_test.sql` is a PL/pgSQL function returning
 `(check_name, result)`. CI ran it and the job passed whatever came back: a run
 that returned `false` for every row was green. The file is now a runnable test.
 A runner at the bottom creates two throwaway `auth.users` (fixed ids, so the
@@ -475,18 +508,62 @@ the failed assertions if any `result` is not true — which `ON_ERROR_STOP=1`
 turns into a failed job. It then deletes the users, and `profiles` cascades.
 
 That makes the whole thing unattended, which is what it always claimed to be:
-before, it needed a human to read 19 rows and a second human to paste two real
+before, it needed a human to read the rows and a second human to paste two real
 user ids into it. `docs/SECURITY.md` now documents the connection string, which
 is the part that is easy to get wrong: `postgres` role, session pooler on 5432
 (direct is IPv6-only, transaction pooler breaks `SET ROLE` and the temp table),
 URL-encoded password, `?sslmode=require`, disposable database.
 
+### What the first live run found
+
+Two defects in the suite itself, both invisible until `SUPABASE_DB_URL` existed,
+both found on the first connection:
+
+1. **`security definer` made the role switch impossible.** Postgres answers
+   `cannot set parameter "role" within security-definer function`, and the whole
+   file is a series of `set_config('role', 'anon' | 'authenticated', …)` calls.
+   The attribute is gone: the function runs as the caller, which is a `postgres`
+   connection anyway, and the header comment explains why it must stay that way.
+   This is the class of bug the runner was added to catch — a test that had never
+   executed, asserting against a database, and failing on line 28 the first time
+   it did.
+2. **Two assertions described a mechanism the schema does not use.** `anon
+   cannot read organizations` counted rows, but `0022` revoked `SELECT` as well,
+   so it raised `permission denied` instead of returning 0 — it asserts the
+   privilege now. `buyer proof approval via DB is rejected` expected an
+   exception, but `0016` dropped the only UPDATE policy `orders` ever had, so RLS
+   fails closed and the statement silently updates nothing: the assertion checks
+   the rows are untouched instead, which is the actual guarantee. Neither was a
+   hole; both were a test asserting "how" instead of "what".
+3. **The documented "session pooler" advice was right, and the failure mode was
+   wrong.** The first secret was the direct host, which failed immediately with
+   `connection to server at "db.<ref>.supabase.co" (2a05:d014:…) port 5432 failed:
+   Network is unreachable` rather than hanging. `docs/SECURITY.md` now quotes the
+   real message, and notes that `?sslmode=require` is optional — psql's `prefer`
+   default already negotiates TLS with the pooler.
+
 ## Verification for this pass
 
 ```bash
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
-# 19 rows, every result true, then: NOTICE: RLS: all 19 assertions passed
+# 22 rows, every result true, then: NOTICE: RLS: all 22 assertions passed
 ```
+
+Run against the live project on 2026-12-09 (CI run 48312626082, `rls` job):
+
+```
+psql:supabase/tests/rls_test.sql:245: NOTICE:  RLS: all 19 assertions passed
+   (that run predates F5; the suite is 22 assertions now)
+ anon cannot execute place_order           | t
+ ...
+ user reads own profile                    | t
+(19 rows)
+```
+
+That is the first time the policies have been verified rather than asserted in
+prose. The two throwaway users are deleted at the end of the run; the fixtures of
+the runs that failed while the suite was being made runnable were removed by the
+cleanup that now runs before them.
 
 ```
 POST /api/cron/cleanup   with the CRON_SECRET bearer token
