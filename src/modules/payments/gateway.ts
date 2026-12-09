@@ -1,6 +1,5 @@
 import Stripe from "stripe";
 import type { Product } from "@/modules/catalog/products";
-import { vatFromGross } from "@/modules/pricing/tax";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
 export type CheckoutRequest = {
@@ -17,20 +16,6 @@ export function getStripe(): Stripe | null {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) return null;
   return new Stripe(key);
-}
-
-// Stripe Tax is opt-in: flip STRIPE_TAX_ENABLED=true only after registering
-// for Stripe Tax in the dashboard. While off, quoted totals (VAT-inclusive)
-// are charged as-is and tax stays our own 21% calculation.
-export function stripeTaxEnabled(): boolean {
-  return process.env.STRIPE_TAX_ENABLED === "true";
-}
-
-// With Stripe Tax on, line items must be net (tax-exclusive) so Stripe can
-// compute VAT on top. Without it, amounts are charged as quoted (incl. VAT).
-function taxAwareAmount(grossCents: number): number {
-  if (!stripeTaxEnabled()) return grossCents;
-  return vatFromGross(grossCents).netCents;
 }
 
 type Line = Stripe.Checkout.SessionCreateParams.LineItem;
@@ -56,7 +41,7 @@ export function buildOrderLines(
     quantity: 1,
     price_data: {
       currency: currency.toLowerCase(),
-      unit_amount: Math.max(0, taxAwareAmount(cents)),
+      unit_amount: Math.max(0, cents),
       product_data: { name },
     },
   });
@@ -66,7 +51,7 @@ export function buildOrderLines(
       quantity: price.quantity,
       price_data: {
         currency: currency.toLowerCase(),
-        unit_amount: Math.max(0, taxAwareAmount(price.unitPriceCents)),
+        unit_amount: Math.max(0, price.unitPriceCents),
         product_data: {
           name: product.name,
           description: `${specs.size ?? ""} · ${price.quantity} pcs`,
@@ -104,12 +89,22 @@ export async function createCheckoutSession(
       // Returning-buyer recognition: always create a Stripe customer so a
       // second order can reuse saved details (Link does the rest).
       customer_creation: "always",
-      // Let B2B buyers attach their VAT ID at checkout.
-      tax_id_collection: { enabled: true },
-      ...(stripeTaxEnabled()
-        ? { automatic_tax: { enabled: true } as const }
-        : {}),
-      metadata: { orderId: req.orderId },
+      // Checkout Studio configuration (hosted_web_0001).
+      ui_mode: "hosted_page",
+      billing_address_collection: "auto",
+      phone_number_collection: { enabled: true },
+      allow_promotion_codes: true,
+      submit_type: "auto",
+      consent_collection: { terms_of_service: "required" },
+      name_collection: {
+        individual: { enabled: true },
+        business: { enabled: true, optional: true },
+      },
+      metadata: {
+        orderId: req.orderId,
+        integration_identifier: "hosted_web_0001",
+        origin_context: "web",
+      },
       success_url: req.successUrl,
       cancel_url: req.cancelUrl,
     },
