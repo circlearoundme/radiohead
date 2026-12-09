@@ -67,8 +67,9 @@ the whole test. The fixtures (two users, their profiles via the signup trigger, 
 order each, a few `order_files` rows) are deleted again at the end, so the file
 is safe to re-run.
 
-CI runs it in the `rls` job when the `SUPABASE_DB_URL` repository secret is set,
-and prints a skip notice when it is not. To run it yourself:
+CI runs it in the `rls` job on every push and pull request; the secret is
+configured, so the skip notice is dead code kept for a fork or a fresh clone. A
+green run means 19 rows and `RLS: all 19 assertions passed`. To run it yourself:
 
 ```bash
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql

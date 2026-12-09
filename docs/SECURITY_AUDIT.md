@@ -285,11 +285,12 @@ URL to job-level `env` and gating the step. That works — but when
 step is skipped still reports **success**. The first green `rls` run on PR #89
 never ran a single query. A notice step now says so explicitly.
 
-`SUPABASE_DB_URL` is not set in this repository, which means
+`SUPABASE_DB_URL` was not set in this repository, so
 `supabase/tests/rls_test.sql` — every assertion, including the ones that prove
-`profiles` is no longer world-readable — has not been executed against a live
-database. That is the highest-value five minutes of work left on this list: add
-the secret, or run the file by hand.
+`profiles` is no longer world-readable — had not been executed against a live
+database. **Resolved in the fourth pass:** the secret is configured (session
+pooler), and the suite now runs on every push and pull request. First live run:
+19 of 19 assertions passed, on 2026-12-09.
 
 F4 (fourth pass) closes the other half of this: the file used to *print* its
 results, so even a real run only failed if a human read the output. The runner
@@ -515,6 +516,21 @@ both found on the first connection:
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
 # 19 rows, every result true, then: NOTICE: RLS: all 19 assertions passed
 ```
+
+Run against the live project on 2026-12-09 (CI run 48312626082, `rls` job):
+
+```
+psql:supabase/tests/rls_test.sql:245: NOTICE:  RLS: all 19 assertions passed
+ anon cannot execute place_order           | t
+ ...
+ user reads own profile                    | t
+(19 rows)
+```
+
+That is the first time the policies have been verified rather than asserted in
+prose. The two throwaway users are deleted at the end of the run; the fixtures of
+the runs that failed while the suite was being made runnable were removed by the
+cleanup that now runs before them.
 
 ```
 POST /api/cron/cleanup   with the CRON_SECRET bearer token
