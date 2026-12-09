@@ -11,12 +11,14 @@ function orphanDays(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : 7;
 }
 
+import { secretMatches } from "@/lib/secret-compare";
+
 function authorized(req: NextRequest): boolean {
   const token = process.env.ADMIN_API_TOKEN;
-  if (token && req.headers.get("x-admin-token") === token) return true;
+  if (token && secretMatches(req.headers.get("x-admin-token"), token)) return true;
   // Vercel Cron: GET with Authorization: Bearer ${CRON_SECRET}
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") === `Bearer ${secret}`) return true;
+  if (secret && secretMatches(req.headers.get("authorization"), `Bearer ${secret}`)) return true;
   return false;
 }
 

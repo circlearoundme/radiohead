@@ -6,6 +6,7 @@ import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { secretMatches } from "@/lib/secret-compare";
 import type { Dict } from "@/i18n/en";
 import { formatPrice } from "@/lib/utils";
 
@@ -65,7 +66,7 @@ async function loadOrder(id: string): Promise<OrderData | null> {
 // must not grant read access: signed-in buyers see their own orders, and
 // everyone else needs the per-order access token from the tracking link.
 async function canViewOrder(order: OrderData, token: string | undefined) {
-  if (token && token === order.accessToken) return true;
+  if (token && secretMatches(token, order.accessToken)) return true;
   if (order.buyerId) {
     const { getSupabaseServerClient } = await import("@/lib/supabase/server");
     const userClient = await getSupabaseServerClient();
