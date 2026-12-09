@@ -23,8 +23,11 @@ jobs:
       - name: Dependency audit (high and above)
         run: npm audit --omit=dev --audit-level=high
       - name: Secret scan
+        # The patterns below contain the very strings they look for, so this
+        # workflow file is excluded -- otherwise the scan matches itself and
+        # fails every run.
         run: |
-          if git grep -nEI '(sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{10,}|re_[A-Za-z0-9]{20,}|eyJhbGciOi[A-Za-z0-9_-]{10,}|SUPABASE_SERVICE_ROLE_KEY=ey)' -- . ':!package-lock.json'; then
+          if git grep -nEI '(sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{10,}|re_[A-Za-z0-9]{20,}|eyJhbGciOi[A-Za-z0-9_-]{10,}|SUPABASE_SERVICE_ROLE_KEY=ey)' -- . ':!package-lock.json' ':!.github/workflows/'; then
             echo "::error::A credential pattern was found in the tracked files."
             exit 1
           fi
@@ -55,3 +58,9 @@ jobs:
         if: env.SUPABASE_DB_URL != ''
         run: |
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
+      # A job whose only step is skipped reports success, which reads as "the
+      # policies were verified" when nothing ran at all.
+      - name: RLS suite skipped
+        if: env.SUPABASE_DB_URL == ''
+        run: |
+          echo "::notice title=RLS suite skipped::SUPABASE_DB_URL is not set, so the RLS assertions did not run. Add it (pointing at a disposable or branch database) to actually verify the policies."

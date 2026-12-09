@@ -27,6 +27,11 @@ project or cloning to a new one.
 - **RLS**: every table in `public` must have it enabled. `0022` closed
   `profiles` and `organizations`, the last two that did not. Re-run the
   verification queries in the audit doc after adding a table.
+- **Prove it, don't assume it**: `supabase/tests/rls_test.sql` is the authority
+  on the policies (16 assertions). Run it in the SQL editor, or set the
+  `SUPABASE_DB_URL` repository secret — pointing at a disposable or branch
+  database, since the script writes and deletes fixture rows — to have CI run
+  it. Without that secret the job skips and only prints a notice.
 
 ## Secrets
 

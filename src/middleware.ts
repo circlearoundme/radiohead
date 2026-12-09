@@ -27,7 +27,7 @@ function supabaseOrigin(): string {
 function buildCsp(value: string): string {
   const supabase = supabaseOrigin();
   const ws = supabase ? supabase.replace(/^https:/, "wss:") : "";
-  const connect = ["'self'", supabase, ws, "https://*.ingest.sentry.io"]
+  const connect = ["'self'", supabase, ws, "https://*.sentry.io"]
     .filter(Boolean)
     .join(" ");
   const img = ["'self'", "data:", "blob:", supabase].filter(Boolean).join(" ");

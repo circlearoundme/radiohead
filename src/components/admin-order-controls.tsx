@@ -59,8 +59,10 @@ export function AdminOrderControls({
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
 
-  const transitions = ALL_STATUSES.filter((to) =>
-    canTransition(status as OrderStatus, to),
+  // proof_approved has its own "Approve + capture payment" action; offering it
+  // again here read as a status-only move that skips the capture.
+  const transitions = ALL_STATUSES.filter(
+    (to) => to !== "proof_approved" && canTransition(status as OrderStatus, to),
   );
   const cancellable = canTransition(status as OrderStatus, "canceled");
 
@@ -173,16 +175,8 @@ export function AdminOrderControls({
           <button
             type="button"
             disabled={busy}
-            onClick={() => post(`/api/admin/orders/${orderId}/transition`, { to: "proof_approved" })}
-            className="border border-transparent bg-success px-4 py-2 font-semibold text-white transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
-          >
-            Approve proof
-          </button>
-          <button
-            type="button"
-            disabled={busy}
             onClick={() => post(`/api/admin/orders/${orderId}/capture`)}
-            className="border border-transparent bg-accent px-4 py-2 font-semibold text-[#14120e] transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
+            className="border border-transparent bg-success px-4 py-2 font-semibold text-white transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
           >
             Approve + capture payment
           </button>
