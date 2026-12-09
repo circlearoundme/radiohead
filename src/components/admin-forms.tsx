@@ -9,6 +9,7 @@ import {
   createProduct,
   deleteOrder,
   deleteProductOption,
+  deleteUserAccount,
   deleteTier,
   sendOrderInvoice,
   setOrderDueDate,
@@ -739,6 +740,43 @@ export function InvoiceForm({ orderId }: { orderId: string }) {
           </a>
         </p>
       )}
+    </div>
+  );
+}
+
+// GDPR removal of an account, next to the role form in /admin/users. The
+// server refuses deletion while the account has orders (accounting keeps
+// them) or targets an admin -- this just asks first.
+export function RemoveAccountForm({
+  profileId,
+  email,
+}: {
+  profileId: string;
+  email: string;
+}) {
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div>
+      <button
+        type="button"
+        className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger-soft disabled:opacity-40"
+        disabled={pending}
+        onClick={() => {
+          const ok = window.confirm(
+            `Permanently delete the account for ${email}? This cannot be undone. Accounts with orders are refused -- those records must be kept for accounting.`,
+          );
+          if (!ok) return;
+          start(async () => {
+            const res = await deleteUserAccount({ profileId });
+            setError(res.error ?? null);
+          });
+        }}
+      >
+        {pending ? "Deleting…" : "Remove account"}
+      </button>
+      {error && <p className="mt-2 max-w-[36ch] text-xs text-danger">{error}</p>}
     </div>
   );
 }

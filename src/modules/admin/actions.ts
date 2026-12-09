@@ -799,3 +799,54 @@ export async function sendOrderInvoice(input: {
   revalidatePath(`/admin/orders/${input.orderId}`);
   return { hostedUrl: result.hostedUrl };
 }
+
+// ---- Account removal ----
+
+// GDPR removal of an account. Refused while the account has orders: order
+// records must survive for accounting, and the database's foreign key would
+// block the cascade anyway -- the guard just turns that into a clear answer.
+export async function deleteUserAccount(input: {
+  profileId: string;
+}): Promise<ActionResult> {
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
+  if (actor.id === input.profileId)
+    return { error: "You cannot delete your own account here." };
+
+  const { data: target } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", input.profileId)
+    .maybeSingle();
+  if (!target) return { error: "Account not found." };
+  if (target.role === "admin")
+    return {
+      error: "Demote this admin to buyer first, then delete the account.",
+    };
+
+  const { count } = await supabase
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("buyer_id", input.profileId);
+  if ((count ?? 0) > 0)
+    return {
+      error:
+        "This account has orders. The order records must be kept for accounting, so the account cannot be deleted.",
+    };
+
+  const { error } = await supabase.auth.admin.deleteUser(input.profileId);
+  if (error) return { error: error.message };
+
+  await recordAdminAudit({
+    actor: actor.id,
+    action: "user.delete",
+    target: input.profileId,
+    detail: { role: target.role },
+  });
+
+  revalidatePath("/admin/users");
+  return {};
+}
