@@ -383,6 +383,34 @@ plus the secret-scan command from CI run against the tracked files.
 
 ---
 
+## R7 — E2E had never run, and it was hiding a broken language switcher (fixed)
+
+Every CI run on `main` died at the E2E step with "Executable doesn't exist at
+.../chromium-1255/chrome-linux64/chrome": `npm ci` installs the Playwright
+package but never its browsers, so the step failed on launch rather than on an
+assertion. It took the whole job with it, for every run in the history.
+
+With the browser installed, 18 of 21 specs passed and three failed on UI they
+no longer matched (`landing` asserted a dictionary key nothing renders, `i18n`
+clicked a switcher that moved into the drawer, `drawer` measured the panel
+mid-animation). Fixing those left one real failure, and it was not a test
+problem:
+
+**The language switcher changed the URL without changing the language.** The
+component set the locale cookie and called `router.push("/lt")`; the middleware
+rewrites `/lt` to the route `/` renders, so the client router reused the cached
+English payload. `waitForURL(/\/lt$/)` passed while the heading stayed
+"Print that arrives when promised", and a reload at `/lt` rendered Lithuanian —
+so the i18n data, the cookie and the rewrite were all fine, and only the client
+navigation could not see the new value. The switcher now performs a document
+navigation, which always re-renders on the server with the new cookie.
+
+That is the argument for the CI fixes in this round, in one line: the pipeline
+had been red for every run, so a user-visible regression sat in it unnoticed.
+
+`playwright.config.ts` also keeps a trace on failure now, so the next one comes
+with the DOM and the network instead of a bare assertion message.
+
 # Security audit — first round, December 2026
 
 Findings and fixes from the first sweep, kept for the record. Two of its

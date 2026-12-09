@@ -12,7 +12,9 @@ test("landing renders hero and catalog teaser", async ({ page }) => {
 
 test("quick estimate computes a price", async ({ page }) => {
   await page.goto("/");
-  await expect(page.getByText("Instant estimate").first()).toBeVisible();
+  // The card renders `landing.estimatorTitle`; `landing.estimatorKicker`
+  // ("Instant estimate") is defined in both dictionaries but rendered nowhere.
+  await expect(page.getByText("Curious what it costs?").first()).toBeVisible();
   await expect(page.getByText(/€/).first()).toBeVisible();
 });
 
