@@ -1,0 +1,86 @@
+name: Diagnose SUPABASE_DB_URL
+
+# Temporary diagnostic. The rls job keeps reporting success while skipping,
+# which means `secrets.SUPABASE_DB_URL` is empty for this repository -- and a
+# workflow cannot enumerate secrets, so the only way to find out *where* the
+# value landed is to ask for the candidates by name and print whether each one
+# is set. Nothing here prints a value or a password: sets are reported as
+# "set (N chars)", and the URL is parsed into scheme/user/host/port only.
+#
+# Delete this file once the rls job runs for real.
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  diagnose:
+    runs-on: ubuntu-latest
+    env:
+      DB_URL_SECRET: ${{ secrets.SUPABASE_DB_URL }}
+      DB_URL_VAR: ${{ vars.SUPABASE_DB_URL }}
+      DB_URL_SECRET_TYPO: ${{ secrets.SUPABASE_DB }}
+      DB_URL_SECRET_ALT: ${{ secrets.SUPABASE_POSTGRES_URL }}
+      DB_URL_SECRET_LOWER: ${{ secrets.supabase_db_url }}
+    steps:
+      - name: Which store holds the value
+        run: |
+          report() {
+            if [ -n "$2" ]; then
+              printf '%-30s set (%s chars)\n' "$1" "$(printf %s "$2" | wc -c | tr -d ' ')"
+            else
+              printf '%-30s unset\n' "$1"
+            fi
+          }
+          report "secrets.SUPABASE_DB_URL" "$DB_URL_SECRET"
+          report "vars.SUPABASE_DB_URL" "$DB_URL_VAR"
+          report "secrets.SUPABASE_DB" "$DB_URL_SECRET_TYPO"
+          report "secrets.SUPABASE_POSTGRES_URL" "$DB_URL_SECRET_ALT"
+          report "secrets.supabase_db_url" "$DB_URL_SECRET_LOWER"
+
+      - name: Shape of the value (no password)
+        if: env.DB_URL_SECRET != ''
+        run: |
+          url="$DB_URL_SECRET"
+          scheme="${url%%://*}"
+          rest="${url#*://}"
+          # Drop the credentials when present, so only user/host/port survive.
+          case "$rest" in
+            *@*) userinfo="${rest%%@*}"; hostpart="${rest##*@}" ;;
+            *)   userinfo="(none)";     hostpart="$rest" ;;
+          esac
+          user="${userinfo%%:*}"
+          host="${hostpart%%[:/?]*}"
+          afterhost="${hostpart#*"$host"}"
+          port="(default)"
+          case "$afterhost" in
+            :*) port="${afterhost#:}"; port="${port%%[/?]*}" ;;
+          esac
+          query="(none)"
+          case "$url" in
+            *\?*) query="${url#*\?}" ;;
+          esac
+          echo "scheme:  $scheme"
+          echo "user:    $user"
+          echo "host:    $host"
+          echo "port:    $port"
+          echo "query:   $query"
+          echo
+          echo "Expect: scheme postgresql, user postgres.<project-ref>, host"
+          echo "aws-0-<region>.pooler.supabase.com (or aws-1-...), port 5432,"
+          echo "query sslmode=require."
+
+      - name: Can it connect
+        if: env.DB_URL_SECRET != ''
+        run: |
+          out=$(psql "$DB_URL_SECRET" -v ON_ERROR_STOP=1 \
+                -c 'select current_user as connected_as, inet_server_addr() as server' 2>&1)
+          status=$?
+          echo "exit status: $status"
+          # Belt and braces: mask anything that still looks like credentials.
+          printf '%s\n' "$out" | sed -E 's#[A-Za-z0-9._%+-]+:[^@[:space:]]+@#***@#g'
+          exit $status
