@@ -154,6 +154,51 @@ begin
   return query select 'artwork bucket limit is 50 MB',
     (select file_size_limit from storage.buckets where id = 'artwork') = 52428800;
 
+  -- 13. (F5) no public table takes a write from a client role. Every write goes
+  -- through a server action with the service role, which bypasses grants, so the
+  -- only thing this can break is code that was relying on a policy nobody meant
+  -- to rely on.
+  return query select 'clients hold no write privileges',
+    not exists (
+      select 1
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and c.relkind = 'r'
+         and (
+           has_table_privilege('anon', c.oid, 'insert')
+           or has_table_privilege('anon', c.oid, 'update')
+           or has_table_privilege('anon', c.oid, 'delete')
+           or has_table_privilege('anon', c.oid, 'truncate')
+           or has_table_privilege('authenticated', c.oid, 'insert')
+           or has_table_privilege('authenticated', c.oid, 'update')
+           or has_table_privilege('authenticated', c.oid, 'delete')
+           or has_table_privilege('authenticated', c.oid, 'truncate')
+         )
+    );
+
+  -- 14. (F5) the signup trigger is SECURITY DEFINER and writes profiles; a
+  -- trigger does not need EXECUTE, so no client role should hold it.
+  return query select 'signup trigger is not callable by clients',
+    not exists (
+      select 1
+        from pg_proc p
+       where p.pronamespace = 'public'::regnamespace
+         and p.proname = 'handle_new_user'
+         and (
+           has_function_privilege('anon', p.oid, 'execute')
+           or has_function_privilege('authenticated', p.oid, 'execute')
+         )
+    );
+
+  -- 15. Positive control for the two above: revoking writes must not have taken
+  -- the catalog away from a signed-out visitor -- the product pages read it with
+  -- the anon key and RLS, not the service role.
+  perform set_config('role', 'anon', true);
+  perform set_config('request.jwt.claims', null, true);
+  return query select 'anon can still read the catalog',
+    (select count(*) from products) > 0;
+
   -- Cleanup fixtures.
   perform set_config('role', 'postgres', true);
   perform set_config('request.jwt.claims', '', true);
@@ -164,7 +209,8 @@ begin
 end;
 $$;
 
--- A passing run prints 19 rows and every result is true:
+-- A passing run prints 22 rows and every result is true:
+--   anon can still read the catalog
 --   anon cannot execute place_order
 --   anon cannot read any profile
 --   anon cannot read orders
@@ -177,11 +223,13 @@ $$;
 --   buyer can read own order
 --   buyer cannot read proof rows
 --   buyer proof approval via DB is rejected
+--   clients hold no write privileges
 --   direct order insert is rejected
 --   legacy order-files read policy is dropped
 --   non-admin cannot read any proof row
 --   other users cannot read foreign orders
 --   profile role update is rejected
+--   signup trigger is not callable by clients
 --   user cannot read another profile
 --   user reads own profile
 

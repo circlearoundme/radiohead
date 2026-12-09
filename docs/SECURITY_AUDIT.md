@@ -252,7 +252,7 @@ curl -sI "$SITE/" | grep -i 'content-security-policy'
 curl -sI "$SITE/account" | grep -i 'x-robots-tag'
 ```
 
-`supabase/tests/rls_test.sql` covers the database side: 19 assertions,
+`supabase/tests/rls_test.sql` covers the database side: 22 assertions,
 including the new profile/organization/storage-policy checks.
 
 ---
@@ -290,7 +290,7 @@ never ran a single query. A notice step now says so explicitly.
 `profiles` is no longer world-readable — had not been executed against a live
 database. **Resolved in the fourth pass:** the secret is configured (session
 pooler), and the suite now runs on every push and pull request. First live run:
-19 of 19 assertions passed, on 2026-12-09.
+19 of 19 assertions passed, on 2026-12-09 (22 of 22 after F5).
 
 F4 (fourth pass) closes the other half of this: the file used to *print* its
 results, so even a real run only failed if a human read the output. The runner
@@ -351,6 +351,38 @@ verification queries below are the authority on which case you are in.
 Three items were reported here and left alone. All three are fixed in the
 fourth pass, which follows this section (F1: abandoned-order artwork,
 F2: middleware on machine endpoints, F3: the `setOrderStatus` override).
+
+## F5 — Clients kept write privileges no policy used (hardened by `0025`)
+
+Supabase grants `INSERT/UPDATE/DELETE/TRUNCATE` on every new table to `anon` and
+`authenticated`. Three migrations had to revoke specific ones by hand, each time
+after an audit noticed a policy that made the privilege live: `0016` for
+`profiles` UPDATE and `orders` INSERT, `0022` for all of `organizations`. The
+grants the other eleven tables kept were harmless only because no policy existed
+to use them — RLS with no policy fails closed, so an UPDATE matched no rows and
+returned no error, which is exactly why nobody noticed.
+
+That is a trap, not a bug: the next well-meaning `create policy ... for update`
+becomes a working write path the moment it lands, and nothing in the schema says
+otherwise. `0025` removes the class instead of the instances — no client role
+holds a write privilege on any `public` table, and `alter default privileges`
+applies the same to tables that do not exist yet.
+
+Nothing in the app loses anything: the browser's only Supabase client is auth
+(`src/lib/supabase/client.ts`), every write is a server action with the
+service-role key, and RLS never needed a write privilege to evaluate a SELECT
+policy. `0025` also revokes EXECUTE on `handle_new_user()` — a `SECURITY DEFINER`
+trigger that inserts into `profiles`, exempt from the revoked privilege above for
+as long as nobody could call it.
+
+Three assertions pin it, so the class cannot come back quietly:
+
+- `clients hold no write privileges` — loops over every `public` table and asks
+  `has_table_privilege` for both client roles.
+- `signup trigger is not callable by clients` — same question for the function.
+- `anon can still read the catalog` — the positive control. Revoking too much is
+  the other way this change can fail, and a suite that only asserts denials
+  would call that success.
 
 ## Verification for this pass
 
@@ -476,7 +508,7 @@ the failed assertions if any `result` is not true — which `ON_ERROR_STOP=1`
 turns into a failed job. It then deletes the users, and `profiles` cascades.
 
 That makes the whole thing unattended, which is what it always claimed to be:
-before, it needed a human to read 19 rows and a second human to paste two real
+before, it needed a human to read the rows and a second human to paste two real
 user ids into it. `docs/SECURITY.md` now documents the connection string, which
 is the part that is easy to get wrong: `postgres` role, session pooler on 5432
 (direct is IPv6-only, transaction pooler breaks `SET ROLE` and the temp table),
@@ -514,13 +546,14 @@ both found on the first connection:
 
 ```bash
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
-# 19 rows, every result true, then: NOTICE: RLS: all 19 assertions passed
+# 22 rows, every result true, then: NOTICE: RLS: all 22 assertions passed
 ```
 
 Run against the live project on 2026-12-09 (CI run 48312626082, `rls` job):
 
 ```
 psql:supabase/tests/rls_test.sql:245: NOTICE:  RLS: all 19 assertions passed
+   (that run predates F5; the suite is 22 assertions now)
  anon cannot execute place_order           | t
  ...
  user reads own profile                    | t
