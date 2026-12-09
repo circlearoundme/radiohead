@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { RemoveAccountForm, RoleForm } from "@/components/admin-forms";
 import { requireAdmin } from "@/modules/auth/require-admin";
@@ -78,7 +79,13 @@ export default async function AdminUsersPage() {
             {rows.map((u) => (
               <tr key={u.id} className="border-b border-border last:border-b-0">
                 <td className="p-4">
-                  <span className="block">{u.email ?? "(no email)"}</span>
+                  {u.email ? (
+                    <Link href={`/admin/users/${u.id}`} className="hover:text-accent-ink">
+                      {u.email}
+                    </Link>
+                  ) : (
+                    <span className="block">(no email)</span>
+                  )}
                   {u.fullName && (
                     <span className="text-xs text-muted-foreground">{u.fullName}</span>
                   )}
