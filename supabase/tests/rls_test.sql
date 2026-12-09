@@ -30,6 +30,14 @@ declare
   order_b uuid;
   proof_a uuid;
 begin
+  -- Leftovers from a run that failed: the whole call is one statement, so an
+  -- error rolls back its own cleanup and leaves its orders behind. order_files
+  -- goes first -- its order_id is `on delete set null`, so deleting the order
+  -- would strand the row instead of removing it.
+  delete from order_files
+    where order_id in (select id from orders where buyer_id in (user_a, user_b));
+  delete from orders where buyer_id in (user_a, user_b);
+
   -- Fixtures: an order per user with an artwork and a proof file row.
   insert into orders (id, buyer_id, status, total_cents)
   values (gen_random_uuid(), user_a, 'proof_sent', 1000)
@@ -110,9 +118,11 @@ begin
     return query select 'buyer proof approval via DB is rejected', true;
   end;
 
-  -- 9. (H2) anon cannot execute place_order.
+  -- 9. (H2) anon cannot execute place_order. The three-argument form is the
+  -- one that takes a text signature; the two-argument one only takes an oid and
+  -- is rejected by the parser here.
   return query select 'anon cannot execute place_order',
-    has_function_privilege('anon', 'public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)') = false;
+    has_function_privilege('anon', 'public.place_order(text, jsonb, int, int, int, jsonb, uuid[], uuid)', 'execute') = false;
 
   -- 10. (C1/C2) anon reads nothing from profiles or organizations.
   perform set_config('role', 'anon', true);
@@ -142,11 +152,10 @@ begin
   -- Cleanup fixtures.
   perform set_config('role', 'postgres', true);
   perform set_config('request.jwt.claims', '', true);
-  delete from order_files where order_id in (order_a, order_b);
-  delete from order_items where order_id in (order_a, order_b);
-  delete from order_events where order_id in (order_a, order_b);
-  delete from payments where order_id in (order_a, order_b);
-  delete from orders where id in (order_a, order_b);
+  delete from order_files
+    where order_id in (select id from orders where buyer_id in (user_a, user_b));
+  -- order_items, order_events and payments cascade from orders.
+  delete from orders where buyer_id in (user_a, user_b);
 end;
 $$;
 
