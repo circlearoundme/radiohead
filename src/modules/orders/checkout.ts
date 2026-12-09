@@ -8,14 +8,15 @@ import type { PriceBreakdown } from "@/modules/pricing/engine";
 
 export async function startCheckout(
   orderId: string,
+  token?: string,
 ): Promise<{ error?: string; redirectTo?: string }> {
   const supabase = await getSupabaseServerClient();
-  if (!supabase) {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
+  if (!supabase || !url || !key) {
     return { error: "Payments are not configured in this environment." };
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
   const { createClient } = await import("@supabase/supabase-js");
   const supabaseService = createClient(url, key);
 
@@ -29,6 +30,17 @@ export async function startCheckout(
     return { error: "This order does not need a payment." };
   }
 
+  // Explicit authorization: the signed-in buyer, or the per-order access
+  // token from the guest tracking link. The service client below bypasses
+  // RLS, so this check is the gate.
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const authorized =
+    (token && token === order.access_token) ||
+    (user && order.buyer_id && user.id === order.buyer_id);
+  if (!authorized) return { error: "Order not found." };
+
   // An invoice already exists for this order: card checkout would double-bill.
   const { data: payment } = await supabaseService
     .from("payments")
@@ -39,7 +51,10 @@ export async function startCheckout(
     return { error: "This order is invoiced and pays by invoice." };
   }
 
-  const { data: item } = await supabase
+  // Service client: the caller was authorized above, and the user-scoped
+  // client cannot read guest orders' items (RLS has no anon policy), which
+  // used to fail guest payment with "Order item not found".
+  const { data: item } = await supabaseService
     .from("order_items")
     .select("quantity, price_breakdown, specs, products(slug)")
     .eq("order_id", orderId)
