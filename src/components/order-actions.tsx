@@ -10,9 +10,11 @@ import { useDict } from "@/i18n/context";
 export function OrderActions({
   orderId,
   status,
+  token,
 }: {
   orderId: string;
   status: string;
+  token?: string;
 }) {
   const { dict } = useDict();
   const router = useRouter();
@@ -41,7 +43,7 @@ export function OrderActions({
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => startCheckout(orderId))}
+          onClick={() => run(() => startCheckout(orderId, token))}
           className="border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-55"
         >
           {pending ? dict.orders.startingCheckout : dict.orders.payNow}

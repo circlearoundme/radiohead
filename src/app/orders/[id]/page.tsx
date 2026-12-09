@@ -123,7 +123,7 @@ async function OrderContent({
               <span className="font-label">{order.trackingNumber}</span>
             </p>
           )}
-          <OrderActions orderId={order.id} status={order.status} />
+          <OrderActions orderId={order.id} status={order.status} token={t} />
         </>
       ) : (
         <>
