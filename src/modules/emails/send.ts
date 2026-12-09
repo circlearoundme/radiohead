@@ -51,3 +51,30 @@ export async function buyerEmail(orderId: string): Promise<string | null> {
   }
   return order?.guest_email ?? null;
 }
+
+// Internal heads-up to the shop when a new order lands. The address comes from
+// SHOP_NOTIFICATION_EMAIL; no email is sent when it is unset.
+export async function sendShopNotification(input: {
+  orderId: string;
+  productName: string;
+  quantity: number;
+  totalFormatted: string;
+  buyerEmail: string | null;
+}): Promise<void> {
+  const to = process.env.SHOP_NOTIFICATION_EMAIL;
+  if (!to) return;
+  const { AdminOrderPlacedEmail } = await import(
+    "./templates/admin-order-email"
+  );
+  await sendTransactionalEmail({
+    to,
+    subject: `New order ${input.orderId.slice(0, 8)} — ${input.productName}`,
+    react: AdminOrderPlacedEmail({
+      orderId: input.orderId,
+      productName: input.productName,
+      quantity: input.quantity,
+      totalFormatted: input.totalFormatted,
+      buyerEmail: input.buyerEmail,
+    }),
+  });
+}
