@@ -163,6 +163,16 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
     signInLink: "Prisijungti",
     signOut: "Atsijungti",
   },
+  paymentSuccess: {
+    kicker: "Mokėjimas",
+    title: "Mokėjimas gautas",
+    body: "Dėkojame. Mokėjimas patvirtintas, o kvitas su užsakymo numeriu jau keliauja į jūsų paštą. Kai gamybos maketas bus paruoštas patvirtinimui, pranešime dar vienu laišku.",
+    orderLabel: "Užsakymas",
+    heldNote: "rezervuota, nuskaičiuojama tik patvirtinus maketą",
+    trackOrder: "Sekti užsakymą",
+    createAccount: "Sukurti paskyrą",
+    signIn: "Prisijungti",
+  },
   orders: {
     demoId: "Užsakymas PH-2024-0001",
     demoTitle: "A5 skrajutės, 250 vnt",
