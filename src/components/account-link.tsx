@@ -9,10 +9,12 @@ import { useDict } from "@/i18n/context";
 export function AccountLink({
   initialSignedIn,
   initialIsAdmin,
+  onClick,
 }: {
   // Server-rendered session state: correct on the first paint, no pop.
   initialSignedIn?: boolean;
   initialIsAdmin?: boolean;
+  onClick?: () => void;
 }) {
   const { dict } = useDict();
   const [signedIn, setSignedIn] = useState<boolean | null>(
@@ -61,12 +63,14 @@ export function AccountLink({
       {isAdmin && (
         <Link
           href="/admin"
+          onClick={onClick}
           className="flex min-h-11 items-center font-display text-sm font-semibold tracking-tight text-accent-ink transition-colors duration-200 hover:text-foreground"
         >
           {dict.header.admin}
         </Link>
       )}
       <Link
+        onClick={onClick}
         href={signedIn ? "/account" : "/login"}
         className="flex min-h-11 items-center font-display text-sm font-medium tracking-tight text-foreground transition-colors duration-200 hover:text-accent-ink"
       >

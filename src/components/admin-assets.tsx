@@ -84,6 +84,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
         <p className={label}>Title</p>
         <input
           className={input}
+          aria-label="Title"
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder={kind === "sample" ? "e.g. Flyer sample pack" : "e.g. A5 flyer template"}
@@ -94,6 +95,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
         <textarea
           rows={2}
           className={input}
+          aria-label="Description"
           value={description}
           onChange={(e) => setDescription(e.target.value)}
           placeholder="Shown in the download popup on the site"
@@ -103,6 +105,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
         <p className={label}>Category (optional)</p>
         <input
           className={input}
+          aria-label="Category"
           value={category}
           onChange={(e) => setCategory(e.target.value)}
           placeholder="e.g. Flyers"
