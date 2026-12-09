@@ -129,8 +129,10 @@ begin
   perform set_config('request.jwt.claims', null, true);
   return query select 'anon cannot read any profile',
     (select count(*) from profiles) = 0;
+  -- 0022 revoked SELECT as well as INSERT, so counting rows raises
+  -- "permission denied" instead of returning 0. The privilege is the assertion.
   return query select 'anon cannot read organizations',
-    (select count(*) from organizations) = 0;
+    has_table_privilege('anon', 'public.organizations', 'select') = false;
   return query select 'anon has no organizations privilege',
     has_table_privilege('anon', 'public.organizations', 'insert') = false;
 
