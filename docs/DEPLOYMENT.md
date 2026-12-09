@@ -32,10 +32,9 @@ running server sees (booleans only, no secrets).
    invoice" emails the customer a hosted invoice with 14-day terms
    (`collection_method: send_invoice`). The `invoice.paid` webhook marks the
    order's payment paid; card checkout is disabled for invoiced orders.
-4. Optional, Stripe Tax: register in Stripe (Settings → Tax), add
-   `STRIPE_TAX_ENABLED=true`, and redeploy. While it is on, checkout line
-   items are sent net and Stripe computes VAT / reverse-charge itself; while
-   it is off (default), totals are charged as quoted with our own 21% VAT.
+4. Checkout Studio note: `automatic_tax` is disabled in the session, so
+   totals are charged as quoted (VAT-inclusive, our own 21% calculation). To
+   move tax to Stripe, reconfigure in Checkout Studio with automatic tax on.
 5. Pay with test card 4242 4242 4242 4242. The money flow: the session uses
    `capture_method: manual`, so checkout only authorizes; the order moves to
    `paid_on_hold`; when you approve the proof (customer click or the
