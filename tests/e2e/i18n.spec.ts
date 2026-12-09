@@ -11,7 +11,10 @@ test("language switcher switches the site to Lithuanian", async ({ page }) => {
   // does not move, the failure should say so instead of "wrong heading".
   await page.waitForURL(/\/lt$/, { timeout: 10_000 });
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/Spauda/i);
-  await expect(page.getByRole("link", { name: /Konfigūruoti užsakymą/ })).toBeVisible();
+  // The hero's primary CTA (`landing.ctaPrimary`), in Lithuanian.
+  await expect(
+    page.getByRole("link", { name: /Gaukite kainą akimirksniu/ }),
+  ).toBeVisible();
 });
 
 test("switcher persists across navigation", async ({ page }) => {
