@@ -115,6 +115,7 @@ export const en = {
     placeOrder: "Place order",
     placing: "Placing order…",
     reviewTitle: "Review",
+    minOrderNote: "Minimum order value is {min} — the total is set to the minimum.",
     vatIdLabel: "VAT ID (optional, for business invoices)",
     vatIdPlaceholder: "e.g. ATU12345678",
     net: "Net (excl. VAT)",

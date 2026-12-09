@@ -22,7 +22,8 @@ export async function uploadOrderFile(
     throw new Error("Sign in before uploading a proof.");
   }
 
-  const key = `${prefix}/${crypto.randomUUID()}/${encodeURIComponent(file.name)}`;
+  const [{ safeFileName }] = await Promise.all([import("./tus-upload")]);
+  const key = `${prefix}/${crypto.randomUUID()}/${safeFileName(file.name)}`;
   onProgress?.(20);
 
   const { error } = await supabase.storage

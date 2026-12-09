@@ -117,6 +117,7 @@ export const lt: Dict = {
     placeOrder: "Pateikti užsakymą",
     placing: "Pateikiama…",
     reviewTitle: "Peržiūra",
+    minOrderNote: "Mažiausia užsakymo vertė {min} — suma pakeliama iki minimumo.",
     vatIdLabel: "PVM kodas (nebūtina, verslo sąskaitoms)",
     vatIdPlaceholder: "pvz. LT123456789",
     net: "Be PVM",

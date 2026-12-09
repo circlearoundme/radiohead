@@ -72,6 +72,14 @@ export async function placeOrder(input: unknown): Promise<{ error?: string }> {
       ? `Custom ${parsed.data.customSize.widthMm} × ${parsed.data.customSize.heightMm} mm`
       : "Custom";
 
+  // Shop settings: orders below the minimum are priced up to it (the floor
+  // also shows live in the configurator, so the price is no surprise).
+  const { getSettings, applyMinOrder } = await import("@/modules/settings/repo");
+  const { minOrderCents } = await getSettings();
+  if (quote.totalCents < minOrderCents) {
+    quote.totalCents = applyMinOrder(minOrderCents, quote.totalCents);
+  }
+
   const specs = {
     size: sizeLabel,
     options: parsed.data.options,

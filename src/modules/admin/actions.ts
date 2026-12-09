@@ -564,3 +564,27 @@ export async function deleteAsset(input: { id: string }): Promise<ActionResult> 
   revalidatePath("/templates");
   return {};
 }
+
+export async function updateSettings(input: {
+  minOrderCents: number;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  if (!Number.isInteger(input.minOrderCents) || input.minOrderCents < 0)
+    return { error: "Minimum must be a whole number of cents (0 or more)." };
+
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { error } = await supabase
+    .from("app_settings")
+    .upsert({
+      id: 1,
+      min_order_cents: input.minOrderCents,
+      updated_at: new Date().toISOString(),
+    });
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin/settings");
+  revalidatePath("/order");
+  return {};
+}

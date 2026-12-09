@@ -6,6 +6,7 @@ import { products as staticProducts, fromPrice } from "@/modules/catalog/product
 import { OrderPage } from "@/components/order-page";
 import { formatPrice } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
+import { getSettings } from "@/modules/settings/repo";
 
 
 
@@ -84,7 +85,7 @@ export default async function ProductOrderPage({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
         />
 
-        <OrderPage product={product} />
+        <OrderPage product={product} minOrderCents={(await getSettings()).minOrderCents} />
       </main>
     </div>
   );
