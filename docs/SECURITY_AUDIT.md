@@ -494,7 +494,15 @@ both found on the first connection:
    This is the class of bug the runner was added to catch — a test that had never
    executed, asserting against a database, and failing on line 28 the first time
    it did.
-2. **The documented "session pooler" advice was right, and the failure mode was
+2. **Two assertions described a mechanism the schema does not use.** `anon
+   cannot read organizations` counted rows, but `0022` revoked `SELECT` as well,
+   so it raised `permission denied` instead of returning 0 — it asserts the
+   privilege now. `buyer proof approval via DB is rejected` expected an
+   exception, but `0016` dropped the only UPDATE policy `orders` ever had, so RLS
+   fails closed and the statement silently updates nothing: the assertion checks
+   the rows are untouched instead, which is the actual guarantee. Neither was a
+   hole; both were a test asserting "how" instead of "what".
+3. **The documented "session pooler" advice was right, and the failure mode was
    wrong.** The first secret was the direct host, which failed immediately with
    `connection to server at "db.<ref>.supabase.co" (2a05:d014:…) port 5432 failed:
    Network is unreachable` rather than hanging. `docs/SECURITY.md` now quotes the

@@ -110,13 +110,16 @@ begin
     return query select 'direct order insert is rejected', true;
   end;
 
-  -- 8. (C3) a buyer cannot flip their order to proof_approved via UPDATE.
-  begin
-    update orders set status = 'proof_approved' where id = order_a;
-    return query select 'buyer proof approval via DB is rejected', false;
-  exception when others then
-    return query select 'buyer proof approval via DB is rejected', true;
-  end;
+  -- 8. (C3) 0016 dropped the only UPDATE policy orders ever had, so RLS fails
+  -- closed: the UPDATE matches no row and raises nothing. Asserting "it raises"
+  -- would be asserting the wrong mechanism -- the guarantee is that the row is
+  -- untouched, for the buyer's own order as well as someone else's.
+  update orders set status = 'proof_approved' where id = order_a;
+  update orders set status = 'proof_approved' where id = order_b;
+  perform set_config('role', 'postgres', true);
+  return query select 'buyer proof approval via DB is rejected',
+    (select status from orders where id = order_a) = 'proof_sent'
+    and (select status from orders where id = order_b) = 'awaiting_payment';
 
   -- 9. (H2) anon cannot execute place_order. The three-argument form is the
   -- one that takes a text signature; the two-argument one only takes an oid and
