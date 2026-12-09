@@ -62,11 +62,12 @@ export async function openPdf(
     const canvas = document.createElement("canvas");
     canvas.width = renderViewport.width;
     canvas.height = renderViewport.height;
-    await target.render({
-      canvas,
-      canvasContext: canvas.getContext("2d")!,
-      viewport: renderViewport,
-    } as Parameters<typeof target.render>[0]);
+    // pdfjs-dist 6.x: render() returns a RenderTask immediately -- the paint
+    // finishes when task.promise resolves. Awaiting the task itself would
+    // read the canvas before anything was drawn (blank preview). Pass only
+    // `canvas`, never both canvas and canvasContext.
+    const task = target.render({ canvas, viewport: renderViewport });
+    await task.promise;
     return canvas.toDataURL("image/png");
   }
 
