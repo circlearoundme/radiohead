@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { startCheckout } from "@/modules/orders/checkout";
 import { approveProof } from "@/modules/orders/approve-proof";
@@ -14,13 +15,18 @@ export function OrderActions({
   status: string;
 }) {
   const { dict } = useDict();
+  const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  function run(fn: () => Promise<{ error?: string }>) {
+  function run(fn: () => Promise<{ error?: string; redirectTo?: string }>) {
     setError(null);
     startTransition(async () => {
       const result = await fn();
+      if (result?.redirectTo) {
+        router.push(result.redirectTo);
+        return;
+      }
       if (result?.error) setError(result.error);
     });
   }

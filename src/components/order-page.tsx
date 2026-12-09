@@ -3,6 +3,7 @@
 import Image from "next/image";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
 import { ChevronLeft, ChevronRight, FileUp, Loader2, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
@@ -107,6 +108,7 @@ export function OrderPage({
   minOrderCents?: number;
 }) {
   const { dict } = useDict();
+  const router = useRouter();
   const [order, setOrder] = useState<OrderState>({
     size: product.sizes[0]?.value ?? "custom",
     customWidth: "",
@@ -264,6 +266,10 @@ export function OrderPage({
         fileIds: [uploaded.recordId],
         termsAccepted: true,
       });
+      if (result?.redirectTo) {
+        router.push(result.redirectTo);
+        return;
+      }
       if (result?.error) setPlaceError(result.error);
     } catch (e) {
       setPlaceError(e instanceof Error ? e.message : "Could not place the order.");
