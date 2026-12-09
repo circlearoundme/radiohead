@@ -58,10 +58,12 @@ that check is a smoke alarm, not a guarantee.
 
 `supabase/tests/rls_test.sql` is the only thing that proves the row-level
 security policies still do what the audit says they do. It is one file: a
-`security definer` function holding 19 assertions plus a runner that creates two
-throwaway users, calls the function, prints the table and **raises if any row is
-not `true`**, so a wrong policy fails the CI job instead of printing a list
-nobody reads. The fixtures (two users, their profiles via the signup trigger, an
+PL/pgSQL function holding 19 assertions plus a runner that creates two throwaway
+users, calls the function, prints the table and **raises if any row is not
+`true`**, so a wrong policy fails the CI job instead of printing a list nobody
+reads. The function is deliberately *not* `security definer`: Postgres refuses
+`set_config('role', …)` inside one, and switching to `anon`/`authenticated` is
+the whole test. The fixtures (two users, their profiles via the signup trigger, an
 order each, a few `order_files` rows) are deleted again at the end, so the file
 is safe to re-run.
 
@@ -90,14 +92,21 @@ chat, an issue or a shell history).
 The pieces, in the order they bite:
 
 - **Role must be `postgres`.** The suite switches role itself (`set_config
-  ('role', 'authenticated', …)`) and needs `SECURITY DEFINER` plus write access
-  to `auth.users`, so an `anon` or read-only role fails immediately. With the
-  session pooler the username is `postgres.<project-ref>`; Supavisor maps that to
-  `postgres` for you.
+  ('role', 'authenticated', …)`) and writes two throwaway rows into `auth.users`,
+  so it needs a role that can do both — an `anon` or read-only role fails on the
+  first statement. With the session pooler the username is
+  `postgres.<project-ref>`; Supavisor maps that to `postgres` for you.
 - **Use the session pooler, not the direct host.** `db.<project-ref>
   .supabase.co:5432` is IPv6-only on projects created since 2024 and GitHub's
-  runners have no IPv6 route, so the connection hangs and the job times out. The
-  session pooler is the IPv4 door to the same database.
+  runners have no IPv6 route. The job does not hang; psql resolves the host to
+  `2a05:…` and dies at once with
+
+  ```
+  psql: error: connection to server at "db.<ref>.supabase.co" (2a05:d014:…),
+  port 5432 failed: Network is unreachable
+  ```
+
+  The session pooler is the IPv4 door to the same database.
 - **Port `5432`, never `6543`.** `6543` is the *transaction* pooler: it hands
   each statement to a possibly different backend, which breaks `SET ROLE`, the
   `set_config` claims and the runner's temporary table. Expect
@@ -107,8 +116,10 @@ The pieces, in the order they bite:
   password avoids the problem entirely. The CI step passes the value straight to
   `psql` as `"$SUPABASE_DB_URL"`, so shell quoting is handled; the URL encoding
   is not.
-- **Keep `?sslmode=require`.** Supabase rejects unencrypted connections; this
-  makes psql fail loudly instead of silently falling back to plaintext.
+- **`?sslmode=require` is optional but recommended.** psql defaults to
+  `prefer`, which still negotiates TLS with the pooler — a working CI run without
+  the parameter proves nothing is being sent in the clear — but stating it keeps
+  a future `PGSSLMODE` change from silently downgrading the connection.
 - **Point it at a disposable or branch database.** The suite writes rows in
   `public` and `auth` and then deletes them. On production that is a small but
   real write, and an interrupted run leaves the two `rls-suite-*@example.test`

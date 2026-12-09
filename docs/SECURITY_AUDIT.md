@@ -465,7 +465,7 @@ impossible from the UI; they are in it now.
 
 ## F4 — The RLS suite printed, but never failed (fixed)
 
-`supabase/tests/rls_test.sql` is a `security definer` function returning
+`supabase/tests/rls_test.sql` is a PL/pgSQL function returning
 `(check_name, result)`. CI ran it and the job passed whatever came back: a run
 that returned `false` for every row was green. The file is now a runnable test.
 A runner at the bottom creates two throwaway `auth.users` (fixed ids, so the
@@ -480,6 +480,26 @@ user ids into it. `docs/SECURITY.md` now documents the connection string, which
 is the part that is easy to get wrong: `postgres` role, session pooler on 5432
 (direct is IPv6-only, transaction pooler breaks `SET ROLE` and the temp table),
 URL-encoded password, `?sslmode=require`, disposable database.
+
+### What the first live run found
+
+Two defects in the suite itself, both invisible until `SUPABASE_DB_URL` existed,
+both found on the first connection:
+
+1. **`security definer` made the role switch impossible.** Postgres answers
+   `cannot set parameter "role" within security-definer function`, and the whole
+   file is a series of `set_config('role', 'anon' | 'authenticated', …)` calls.
+   The attribute is gone: the function runs as the caller, which is a `postgres`
+   connection anyway, and the header comment explains why it must stay that way.
+   This is the class of bug the runner was added to catch — a test that had never
+   executed, asserting against a database, and failing on line 28 the first time
+   it did.
+2. **The documented "session pooler" advice was right, and the failure mode was
+   wrong.** The first secret was the direct host, which failed immediately with
+   `connection to server at "db.<ref>.supabase.co" (2a05:d014:…) port 5432 failed:
+   Network is unreachable` rather than hanging. `docs/SECURITY.md` now quotes the
+   real message, and notes that `?sslmode=require` is optional — psql's `prefer`
+   default already negotiates TLS with the pooler.
 
 ## Verification for this pass
 

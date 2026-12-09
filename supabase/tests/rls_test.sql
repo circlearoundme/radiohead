@@ -2,8 +2,7 @@
 --
 --   psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
 --
--- It needs a connection *as the `postgres` role* (the function is SECURITY
--- DEFINER and switches roles while it works), and it writes: two throwaway
+-- It needs a connection *as the `postgres` role*, and it writes: two throwaway
 -- auth users, their profiles (via the signup trigger), an order each and a few
 -- order_files rows. Everything it creates it also removes, so it is safe to
 -- re-run — but point it at a disposable or branch database, not production.
@@ -12,12 +11,18 @@
 -- it, prints the table and raises if any row is not true, so CI fails instead
 -- of printing a nice list nobody reads.
 --
+-- The function is deliberately *not* `security definer`, even though it inserts
+-- into auth.users: Postgres refuses `set_config('role', ...)` inside a
+-- security-definer function ("cannot set parameter \"role\" within
+-- security-definer function"), and switching to anon/authenticated is the
+-- entire point. It runs as the caller instead, which is why the connection has
+-- to be `postgres` in the first place.
+--
 -- The ids below are fixed so the fixtures are reproducible.
 
 create or replace function public.test_rls(user_a uuid, user_b uuid)
 returns table(check_name text, result boolean)
 language plpgsql
-security definer
 set search_path = public, auth
 as $$
 declare
