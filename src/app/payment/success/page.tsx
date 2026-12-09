@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getServerDict } from "@/i18n/server";
 import { formatPrice } from "@/lib/utils";
 import { OrderTimeline } from "@/components/order-timeline";
+import { secretMatches } from "@/lib/secret-compare";
 import type { OrderStatus } from "@/modules/orders/status";
 
 export const metadata = {
@@ -26,7 +27,7 @@ async function loadOrder(orderId: string, token: string | undefined) {
   if (!order) return null;
 
   // Same rule as the tracking page: the token, or the signed-in buyer.
-  if (token && token === order.access_token) {
+  if (token && secretMatches(token, order.access_token)) {
     return { order, signedInBuyer: false };
   }
   const { getSupabaseServerClient } = await import("@/lib/supabase/server");

@@ -4,6 +4,7 @@ import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { createCheckoutSession } from "@/modules/payments/gateway";
 import { siteUrl } from "@/lib/site-url";
+import { secretMatches } from "@/lib/secret-compare";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
 export async function startCheckout(
@@ -37,7 +38,7 @@ export async function startCheckout(
     data: { user },
   } = await supabase.auth.getUser();
   const authorized =
-    (token && token === order.access_token) ||
+    (token && secretMatches(token, order.access_token)) ||
     (user && order.buyer_id && user.id === order.buyer_id);
   if (!authorized) return { error: "Order not found." };
 

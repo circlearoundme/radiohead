@@ -2,9 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { secretMatches } from "@/lib/secret-compare";
 import { approveAndCapture } from "./approve";
 
-export async function approveProof(orderId: string): Promise<{ error?: string }> {
+// Proof approval authorizes the payment capture, so the caller must be the
+// order's buyer or hold the per-order access token from the guest tracking
+// link -- knowing the order UUID alone must never be enough.
+export async function approveProof(
+  orderId: string,
+  token?: string,
+): Promise<{ error?: string }> {
   const supabase = await getSupabaseServerClient();
   if (!supabase) {
     return { error: "Accounts are not configured in this environment." };
@@ -17,13 +24,21 @@ export async function approveProof(orderId: string): Promise<{ error?: string }>
 
   const { data: order } = await supabaseService
     .from("orders")
-    .select("id, status")
+    .select("id, status, buyer_id, access_token")
     .eq("id", orderId)
     .maybeSingle();
   if (!order) return { error: "Order not found." };
   if (order.status !== "proof_sent") {
     return { error: "This order has no proof waiting for approval." };
   }
+
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const authorized =
+    (token && secretMatches(token, order.access_token)) ||
+    (user && order.buyer_id && user.id === order.buyer_id);
+  if (!authorized) return { error: "Order not found." };
 
   const result = await approveAndCapture(orderId);
   if (result.error) return result;
