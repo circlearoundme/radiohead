@@ -54,8 +54,8 @@ export default async function TemplatesPage() {
         <AssetCards assets={shown} strings={dict.content.templates.card} />
       </div>
       <p className="mt-8">
-        <a href="mailto:hello@printhub.example" className="text-accent-ink underline">
-          hello@printhub.example
+        <a href="mailto:info@printhub.lt" className="text-accent-ink underline">
+          info@printhub.lt
         </a>{" "}{dict.content.templates.outro}
       </p>
     </ContentPage>

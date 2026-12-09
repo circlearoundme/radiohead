@@ -129,13 +129,11 @@ export function NavDrawer({
                         {l.label}
                       </Link>
                     ))}
-                    <div
-                      className="mt-2 flex flex-col gap-1 border-t border-border px-3 pt-3"
-                      onClick={() => setOpen(false)}
-                    >
+                    <div className="mt-2 flex flex-col gap-1 border-t border-border px-3 pt-3">
                       <AccountLink
                         initialSignedIn={accountProps?.initialSignedIn}
                         initialIsAdmin={accountProps?.initialIsAdmin}
+                        onClick={() => setOpen(false)}
                       />
                     </div>
                   </nav>

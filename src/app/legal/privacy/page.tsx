@@ -25,7 +25,7 @@ export default async function PrivacyPage() {
         ready (configurable). Order records themselves - product, price,
         invoice reference - are kept for the statutory accounting period; the
         artwork files themselves are not. Deletion runs automatically, and you
-        can request earlier deletion at any time via privacy@printhub.example.
+        can request earlier deletion at any time via info@printhub.lt.
       </p>
       <h2 className="font-display text-xl font-bold text-foreground">Cookies</h2>
       <p>
@@ -36,7 +36,7 @@ export default async function PrivacyPage() {
       </p>
       <p>
         You can request export or deletion of your data at any time via
-        privacy@printhub.example. This text is a placeholder for legal review
+        info@printhub.lt. This text is a placeholder for legal review
         and must be checked by a qualified lawyer before the shop accepts real
         consumer orders.
       </p>

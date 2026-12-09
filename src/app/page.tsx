@@ -290,7 +290,6 @@ export default async function Home() {
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent-ink">/02</span>
-                <Kicker>{dict.landing.estimatorKicker}</Kicker>
               </div>
             </Reveal>
             <Reveal>
@@ -349,7 +348,6 @@ export default async function Home() {
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent-ink">/04</span>
-                <Kicker>{dict.landing.processKicker}</Kicker>
               </div>
             </Reveal>
             <div>
@@ -389,7 +387,6 @@ export default async function Home() {
             <Reveal>
               <div>
                 <span className="font-mono text-sm text-accent-ink">/05</span>
-                <Kicker>{dict.landing.questionsKicker}</Kicker>
               </div>
             </Reveal>
             <div>
@@ -428,10 +425,10 @@ export default async function Home() {
               {dict.landing.contactText}
             </p>
             <a
-              href="mailto:hello@printhub.example"
+              href="mailto:info@printhub.lt"
               className="mt-8 inline-block border-b-2 border-transparent py-2 font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent-ink transition-colors duration-300 hover:border-accent hover:text-white"
             >
-              hello@printhub.example
+              info@printhub.lt
             </a>
           </div>
         </Reveal>

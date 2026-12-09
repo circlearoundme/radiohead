@@ -31,14 +31,14 @@ export const lt: Dict = {
     questionsTitle: "Viskas, ko klausia prieš pirmąjį užsakymą",
     contactKicker: "Kontaktai",
     contactTitle: "Turite ką atspausdinti?",
-    contactText: "Papasakokite, ko reikia. Mes įkainojame, tikriname, spausdiname ir pristatome.",
+    contactText: "Papasakokite, ką reikia atspausdinti, ir atsakysime su įkaina.",
     configure: "Konfigūruoti",
     from: "nuo",
     perPiece: "už vienetą",
     process: [
       { name: "Gautas", text: "Jūsų užsakymą priima tikras žmogus, kuris patikrina failą, o ne eilės numeris." },
       { name: "Priešspaudos patikra", text: "Patikriname parašas, raišką ir spalvas, kol kas nors dar nepaleista." },
-      { name: "Maketo patvirtinimas", text: "Patvirtinate maketą. Niekas nėra nuskaitoma ir nespausdinama iki to spragtelėjimo." },
+      { name: "Maketo patvirtinimas", text: "Patvirtinate maketą, kol kas nepraleidžiama prie mašinos." },
       { name: "Spausdinama", text: "Darbas vyksta kalibruotose mašinose su jūsų pasirinktu popieriumi." },
       { name: "Paruošta", text: "Tinkamai supakuota ir paruošta atsiimti arba siuntinėjui — pažadėtą dieną." },
     ],
@@ -57,7 +57,7 @@ export const lt: Dict = {
       },
       {
         q: "Ar reikia paskyros užsakymui?",
-        a: "Ne. Svečio apmokėjimas veikia. Paskyra suteikia užsakymų istoriją, gamybos būseną realiu laiku ir maketų patvirtinimus vienoje vietoje.",
+        a: "Ne. Svečio apmokėjimas veikia. Paskyra laiko jūsų užsakymų istoriją ir maketų patvirtinimus kartu.",
       },
       {
         q: "Ar rodomos kainos galutinės?",
@@ -67,8 +67,8 @@ export const lt: Dict = {
   },
   catalog: {
     kicker: "Produktai",
-    title: "Viskas, paprastai sutvarkyta.",
-    sub: "Pasirinkite produktą ir matykite kainą realiu laiku. Kainos su PVM; niekas nėra nuskaitoma, kol nepatvirtinate maketo.",
+    title: "Skrajutės, lipdukai, plakatai ir daugiau.",
+    sub: "Pasirinkite produktą ir matykite kainą realiu laiku. Kainos su PVM ir atnaujinamos konfigūruojant.",
     from: "nuo",
     configure: "Konfigūruoti",
   },
@@ -226,7 +226,7 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
       kicker: "Pavyzdžiai",
       title: "Apžiūrėkite popierių prieš įsipareigodami",
       intro: "Kiekvienas ekranas truputį meluoja. Nemokamas pavyzdžių paketas turi visus popierius ir apdirbimus, kuriuos naudojame — patirkite blizgesį, raistą ir svorį savo rankomis, dar neišleisdami cento.",
-      outro: "Parašykite į samples@printhub.example su pašto adresu, ir paketą išsiųsime per dvi darbo dienas. Nemokamai ir verslui, ir vartotojams.",
+      outro: "Parašykite į info@printhub.lt su pašto adresu, ir paketą išsiųsime per dvi darbo dienas. Nemokamai ir verslui, ir vartotojams.",
     },
     templates: {
       card: {
@@ -240,7 +240,7 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
       kicker: "Šablonai",
       title: "Pradėkite nuo teisingo failo",
       intro: "Dauguma perspaudų nutinka todėl, kad failas buvo šiek tiek neteisingai paruoštas. Mūsų šablonai taisyklingąkirpimo dydį, parašą ir ramybės zoną, kad jūsų maketas priešspaudos patikrą pereitų iš pirmo karto.",
-      outro: "Paprašykite šablonų paketo templates@printhub.example ir atsakysime su failais jūsų produktui ir dydžiui.",
+      outro: "Paprašykite šablonų paketo info@printhub.lt ir atsakysime su failais jūsų produktui ir dydžiui.",
       items: [
         ["Skrajutės ir atvirukai", "A6, A5, A4 · 3 mm paraša · CMYK · 300 dpi"],
         ["Vizitinės kortelės", "85 × 55 mm · 3 mm paraša · 400 dpi · ramybės zona 4 mm"],

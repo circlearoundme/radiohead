@@ -12,7 +12,7 @@ export default async function ImprintPage() {
       <p>
         Example Street 1<br />
         1010 Vienna, Austria<br />
-        Email: hello@printhub.example
+        Email: info@printhub.lt
       </p>
       <p>
         VAT ID: LT000000000 (placeholder)<br />

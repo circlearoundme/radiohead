@@ -74,7 +74,7 @@ export default function OpenGraphImage() {
             color: "#b34a00",
           }}
         >
-          flyers · stickers · posters · banners · business cards
+          Configure a product, get an instant price, upload your PDF.
         </div>
       </div>
     ),

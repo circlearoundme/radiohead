@@ -42,13 +42,13 @@ export function AssetCards({
             key={a.id}
             type="button"
             onClick={() => setSelected(a)}
-            className="group rounded-card border border-border bg-surface p-5 text-left transition-[translate,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1 hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:border-accent"
+            className="group rounded-card border border-border bg-surface p-5 text-left transition-[border-color,background-color] duration-300 hover:border-accent hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:border-accent"
           >
             <span className="flex items-baseline justify-between gap-3">
               <span className="font-display text-base font-bold tracking-tight transition-colors duration-300 group-hover:text-accent-ink">
                 {a.title}
               </span>
-              <FileDown className="size-4 shrink-0 text-muted-foreground transition-colors duration-300 group-hover:text-accent-ink" />
+              <FileDown className="size-4 shrink-0 text-muted-foreground transition-[color,translate] duration-300 group-hover:translate-x-0.5 group-hover:text-accent-ink" />
             </span>
             {a.category && (
               <span className="mt-1 block font-mono text-xs uppercase tracking-[0.1em] text-muted-foreground">
