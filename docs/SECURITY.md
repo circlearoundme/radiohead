@@ -28,10 +28,12 @@ project or cloning to a new one.
   `profiles` and `organizations`, the last two that did not. Re-run the
   verification queries in the audit doc after adding a table.
 - **Prove it, don't assume it**: `supabase/tests/rls_test.sql` is the authority
-  on the policies (16 assertions). Run it in the SQL editor, or set the
-  `SUPABASE_DB_URL` repository secret — pointing at a disposable or branch
-  database, since the script writes and deletes fixture rows — to have CI run
-  it. Without that secret the job skips and only prints a notice.
+  on the policies (19 assertions), and it fails the run when one is wrong. Run
+  it by hand or set the `SUPABASE_DB_URL` repository secret so CI runs it —
+  pointing at a disposable or branch database, since the script writes and
+  deletes fixture rows. Without that secret the job skips and only prints a
+  notice. See [Running the RLS suite](#running-the-rls-suite) for the exact
+  connection string.
 
 ## Secrets
 
@@ -51,6 +53,80 @@ bypasses RLS everywhere, so treat a leak as a full database breach.
 
 `npm run lint` and CI both refuse a commit containing a credential pattern;
 that check is a smoke alarm, not a guarantee.
+
+## Running the RLS suite
+
+`supabase/tests/rls_test.sql` is the only thing that proves the row-level
+security policies still do what the audit says they do. It is one file: a
+`security definer` function holding 19 assertions plus a runner that creates two
+throwaway users, calls the function, prints the table and **raises if any row is
+not `true`**, so a wrong policy fails the CI job instead of printing a list
+nobody reads. The fixtures (two users, their profiles via the signup trigger, an
+order each, a few `order_files` rows) are deleted again at the end, so the file
+is safe to re-run.
+
+CI runs it in the `rls` job when the `SUPABASE_DB_URL` repository secret is set,
+and prints a skip notice when it is not. To run it yourself:
+
+```bash
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
+```
+
+### What goes in `SUPABASE_DB_URL`
+
+The full Postgres connection string, **session pooler**, with the database
+password in it:
+
+```
+postgresql://postgres.<project-ref>:<DB-PASSWORD>@aws-0-<region>.pooler.supabase.com:5432/postgres?sslmode=require
+```
+
+All three variants of that line are on **Dashboard → Connect** (choose
+"Session pooler"); copy it and substitute the password, which is on
+**Dashboard → Project Settings → Database** ("Database password" — reset it
+there if it was never saved, and reset it any time it has been pasted into a
+chat, an issue or a shell history).
+
+The pieces, in the order they bite:
+
+- **Role must be `postgres`.** The suite switches role itself (`set_config
+  ('role', 'authenticated', …)`) and needs `SECURITY DEFINER` plus write access
+  to `auth.users`, so an `anon` or read-only role fails immediately. With the
+  session pooler the username is `postgres.<project-ref>`; Supavisor maps that to
+  `postgres` for you.
+- **Use the session pooler, not the direct host.** `db.<project-ref>
+  .supabase.co:5432` is IPv6-only on projects created since 2024 and GitHub's
+  runners have no IPv6 route, so the connection hangs and the job times out. The
+  session pooler is the IPv4 door to the same database.
+- **Port `5432`, never `6543`.** `6543` is the *transaction* pooler: it hands
+  each statement to a possibly different backend, which breaks `SET ROLE`, the
+  `set_config` claims and the runner's temporary table. Expect
+  `permission denied` or "temp table does not exist" if you use it.
+- **URL-encode the password.** `@`, `#`, `/`, `?`, `&` and `:` all mean
+  something in a URL: `p@ss#1` becomes `p%40ss%231`. A long alphanumeric
+  password avoids the problem entirely. The CI step passes the value straight to
+  `psql` as `"$SUPABASE_DB_URL"`, so shell quoting is handled; the URL encoding
+  is not.
+- **Keep `?sslmode=require`.** Supabase rejects unencrypted connections; this
+  makes psql fail loudly instead of silently falling back to plaintext.
+- **Point it at a disposable or branch database.** The suite writes rows in
+  `public` and `auth` and then deletes them. On production that is a small but
+  real write, and an interrupted run leaves the two `rls-suite-*@example.test`
+  users behind.
+
+Set it with:
+
+```bash
+gh secret set SUPABASE_DB_URL --repo circlearoundme/radiohead
+```
+
+(paste the string at the prompt), or **Settings → Secrets and variables →
+Actions → New repository secret**. Then re-run the `rls` job: the skip notice is
+replaced by 19 rows and, at the end of the log, `RLS: all 19 assertions passed`.
+
+A wrong policy shows up as an exception naming the failures, for example
+`RLS: 2 assertion(s) failed: anon cannot read orders; buyer cannot read proof
+rows` — that message is the whole point of the runner.
 
 ## Content-Security-Policy rollout
 
