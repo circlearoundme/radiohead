@@ -76,9 +76,11 @@ export async function startCheckout(
       currency: "EUR",
       specs: (item.specs as Record<string, unknown>) ?? {},
       // H4: guests have no account; send them to the public order page.
+      // Both buyers and guests land on the payment-success page: it confirms
+      // the email that follows and offers tracking, account creation or sign-in.
       successUrl: order.buyer_id
-        ? `${siteUrl()}/account/orders/${orderId}?checkout=success`
-        : `${siteUrl()}/orders/${orderId}?paid=1&t=${order.access_token}`,
+        ? `${siteUrl()}/payment/success?order=${orderId}`
+        : `${siteUrl()}/payment/success?order=${orderId}&t=${order.access_token}`,
       cancelUrl: order.buyer_id
         ? `${siteUrl()}/account/orders/${orderId}?checkout=canceled`
         : `${siteUrl()}/orders/${orderId}?checkout=canceled&t=${order.access_token}`,

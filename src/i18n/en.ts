@@ -161,6 +161,16 @@ export const en = {
     signInLink: "Sign in",
     signOut: "Sign out",
   },
+  paymentSuccess: {
+    kicker: "Payment",
+    title: "Payment received",
+    body: "Thank you. Your payment is confirmed and a receipt with your order number is on its way to your email. We will email you again when the production proof is ready for your approval.",
+    orderLabel: "Order",
+    heldNote: "authorized, charged only after you approve the proof",
+    trackOrder: "Track this order",
+    createAccount: "Create an account",
+    signIn: "Sign in",
+  },
   orders: {
     demoId: "Order PH-2024-0001",
     demoTitle: "A5 flyers, 250 pcs",
