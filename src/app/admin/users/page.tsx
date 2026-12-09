@@ -1,5 +1,5 @@
 import { adminServiceClient } from "@/modules/admin/service";
-import { RoleForm } from "@/components/admin-forms";
+import { RemoveAccountForm, RoleForm } from "@/components/admin-forms";
 import { requireAdmin } from "@/modules/auth/require-admin";
 
 export const metadata = { title: "Users (admin)" };
@@ -71,6 +71,7 @@ export default async function AdminUsersPage() {
               <th className="p-4 text-left">Orders</th>
               <th className="p-4 text-left">Joined</th>
               <th className="p-4 text-left">Role</th>
+              <th className="p-4 text-left">Remove</th>
             </tr>
           </thead>
           <tbody>
@@ -88,6 +89,9 @@ export default async function AdminUsersPage() {
                 </td>
                 <td className="p-4">
                   <RoleForm profileId={u.id} role={u.role} />
+                </td>
+                <td className="p-4">
+                  <RemoveAccountForm profileId={u.id} email={u.email ?? ""} />
                 </td>
               </tr>
             ))}
