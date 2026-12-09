@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { adminServiceClient } from "./service";
 import { currentAdminId } from "./actor";
+import { recordAdminAudit } from "./audit";
 
 type ActionResult = { error?: string };
 
@@ -294,12 +295,25 @@ export async function setUserRole(input: {
   if (actor.id === input.profileId)
     return { error: "You cannot change your own role." };
 
+  const { data: target } = await supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", input.profileId)
+    .maybeSingle();
+
   const { error } = await supabase
     .from("profiles")
     .update({ role: input.role })
     .eq("id", input.profileId);
 
   if (error) return { error: error.message };
+
+  await recordAdminAudit({
+    actor: actor.id,
+    action: "profile.role",
+    target: input.profileId,
+    detail: { from: target?.role ?? null, to: input.role },
+  });
 
   revalidatePath("/admin/users");
   return {};
@@ -439,6 +453,13 @@ export async function setOrderStatus(input: {
       `Status manually set from ${from} to ${input.status} by staff.`,
   });
 
+  await recordAdminAudit({
+    actor,
+    action: "order.status",
+    target: input.orderId,
+    detail: { from, to: input.status },
+  });
+
   revalidatePath(`/admin/orders/${input.orderId}`);
   revalidatePath("/admin");
   revalidatePath("/admin/capacity");
@@ -531,6 +552,13 @@ export async function deleteOrder(input: {
     .delete()
     .eq("id", input.orderId);
   if (error) return { error: error.message };
+
+  await recordAdminAudit({
+    actor: await currentAdminId(),
+    action: "order.delete",
+    target: input.orderId,
+    detail: { status: order.status },
+  });
 
   revalidatePath("/admin");
   revalidatePath("/admin/capacity");
@@ -640,6 +668,13 @@ export async function updateSettings(input: {
     });
   if (error) return { error: error.message };
 
+  await recordAdminAudit({
+    actor: await currentAdminId(),
+    action: "settings.update",
+    target: "app_settings:1",
+    detail: { minOrderCents: input.minOrderCents },
+  });
+
   revalidatePath("/admin/settings");
   revalidatePath("/order");
   return {};
@@ -724,6 +759,13 @@ export async function sendOrderInvoice(input: {
     .from("orders")
     .update({ payment_status: "invoiced" })
     .eq("id", input.orderId);
+
+  await recordAdminAudit({
+    actor,
+    action: "order.invoice",
+    target: input.orderId,
+    detail: { invoiceId: result.invoiceId, email },
+  });
 
   revalidatePath(`/admin/orders/${input.orderId}`);
   return { hostedUrl: result.hostedUrl };

@@ -1,10 +1,12 @@
 import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { formatPrice } from "@/lib/utils";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 export const metadata = { title: "Products (admin)" };
 
 export default async function AdminProductsPage() {
+  await requireAdmin();
   const supabase = await adminServiceClient();
 
   if (!supabase) {

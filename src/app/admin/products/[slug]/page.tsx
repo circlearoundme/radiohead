@@ -8,10 +8,8 @@ import {
   TierRow,
 } from "@/components/admin-forms";
 import { HelpMark } from "@/components/help-mark";
-import {
-  CUSTOM_SIZE_MAX_MM,
-  SIZE_TIERS_MM2,
-} from "@/modules/pricing/quote";
+import { CUSTOM_SIZE_MAX_MM, SIZE_TIERS_MM2 } from "@/modules/pricing/quote";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 const EXAMPLE_DIMS: { maxAreaMm2: number; example: string }[] = [
   { maxAreaMm2: 10_000, example: "up to 100 × 100 mm" },
@@ -28,6 +26,7 @@ export default async function AdminProductDetailPage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  await requireAdmin();
   const { slug } = await params;
   const supabase = await adminServiceClient();
 

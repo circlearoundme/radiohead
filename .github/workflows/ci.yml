@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# Read-only by default: the checks only need to read the repository, and a
+# dependency or build script should never inherit a write-capable token.
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,6 +20,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Dependency audit (high and above)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Secret scan
+        run: |
+          if git grep -nEI '(sk_live_[A-Za-z0-9]{10,}|sk_test_[A-Za-z0-9]{10,}|re_[A-Za-z0-9]{20,}|eyJhbGciOi[A-Za-z0-9_-]{10,}|SUPABASE_SERVICE_ROLE_KEY=ey)' -- . ':!package-lock.json'; then
+            echo "::error::A credential pattern was found in the tracked files."
+            exit 1
+          fi
       - run: npm run lint
       - run: npx tsc --noEmit
       - run: npx vitest run
@@ -29,14 +42,16 @@ jobs:
           retention-days: 7
 
   rls:
-    # RLS test queries need a live Supabase project. Runs only when the
-    # repository defines the connection as a secret; skipped otherwise.
+    # RLS test queries need a live Supabase database. `secrets` cannot be read
+    # in a job-level `if`, so the URL is lifted into env and the step gates on
+    # it. Point SUPABASE_DB_URL at a disposable/branch database: the script
+    # inserts and deletes fixture rows.
     runs-on: ubuntu-latest
-    if: ${{ secrets.SUPABASE_DB_URL != '' }}
+    env:
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
     steps:
       - uses: actions/checkout@v4
       - name: Run RLS test queries
+        if: env.SUPABASE_DB_URL != ''
         run: |
           psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
-        env:
-          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}

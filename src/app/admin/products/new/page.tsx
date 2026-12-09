@@ -1,8 +1,10 @@
 import { NewProductForm } from "@/components/admin-forms";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 export const metadata = { title: "New product (admin)" };
 
-export default function AdminNewProductPage() {
+export default async function AdminNewProductPage() {
+  await requireAdmin();
   return (
     <main className="py-16">
       <h1 className="font-display text-4xl font-bold tracking-tight">

@@ -2,23 +2,31 @@
 
 The app boots and serves the full ordering UX with no configuration. To make
 accounts, payments, storage and email real, wire the integrations below.
-After each step, check `GET /api/status` — it reports which integrations the
-running server sees (booleans only, no secrets).
+After each step, sign in as an admin and check `GET /api/status` — it reports
+which integrations the running server sees (booleans only, no secrets). The
+endpoint answers 401 to anyone without an admin session.
+
+Read [SECURITY.md](SECURITY.md) before the first real order: it lists the
+Supabase dashboard settings (MFA for admins, password policy, backups) that the
+code cannot enforce.
 
 ## 1. Supabase (auth, database, file storage)
 
 1. Create a project at supabase.com (free tier works).
 2. In the SQL editor, run every file in `supabase/migrations/` in numeric
-   order (0001 → 0011). This creates the schema, RLS policies, the `place_order`
-   function, the `artwork` storage bucket and the product catalog.
+   order (0001 → 0023). This creates the schema, RLS policies, the `place_order`
+   function, the storage buckets and the product catalog. `0022` and `0023` are
+   the security-hardening and audit migrations — do not skip them.
+   `supabase/tests/rls_test.sql` verifies the policies afterwards.
 3. Copy Project URL and the anon key from Settings → API into Vercel:
    - `NEXT_PUBLIC_SUPABASE_URL`
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (server-only; never prefixed with NEXT_PUBLIC)
 4. To make yourself an admin for `/admin`: create an account through the site
    sign-up, then in Supabase set `profiles.role = 'admin'` for your user row.
-5. Verify: `/api/status` → `supabase: true`; sign up and see `/account` order
-   history instead of the "not configured" message.
+5. Verify: sign in as the admin you just promoted, then `/api/status` →
+   `supabase: true`; sign up and see `/account` order history instead of the
+   "not configured" message.
 
 ## 2. Stripe (authorize-then-capture checkout)
 
@@ -41,10 +49,15 @@ running server sees (booleans only, no secrets).
    auto-approve cron) the PaymentIntent is captured; re-quoted jobs capture the
    smaller amount and Stripe releases the rest.
 4. The auto-approve cron needs a scheduler that POSTs
-   `/api/cron/auto-approve` with header `x-admin-token: $ADMIN_API_TOKEN`
-   (Vercel Cron: add to vercel.json, or any external cron).
+   `/api/cron/auto-approve` with `Authorization: Bearer $CRON_SECRET`
+   (`vercel.json` already schedules it; set `CRON_SECRET` in the project).
+   `x-admin-token: $ADMIN_API_TOKEN` is still accepted as a fallback for an
+   external scheduler. Both are compared in constant time, and neither is
+   accepted anywhere else in the app.
 5. The artwork-retention cleanup is the same pattern: POST
-   `/api/cron/cleanup` daily with the same admin token header. It deletes
+   `/api/cron/cleanup` daily with the same credential. Point
+   `ARTWORK_RETENTION_DAYS` and `ORPHAN_UPLOAD_DAYS` at the values promised on
+   `/legal/privacy`. It deletes
    unattached uploads older than 7 days and artwork of completed orders older
    than 90 days (`ARTWORK_RETENTION_DAYS`, `ORPHAN_UPLOAD_DAYS`). Run it to
    honour the retention policy stated on `/legal/privacy`.
@@ -65,6 +78,9 @@ running server sees (booleans only, no secrets).
   buckets (falls back to per-instance in-memory buckets).
 - `SENTRY_DSN` / `NEXT_PUBLIC_SENTRY_DSN` — error tracking.
 - `NEXT_PUBLIC_SITE_URL` — absolute URLs in checkout redirects and emails.
+- `CSP_ENFORCE=1` — turns the Content-Security-Policy from Report-Only into an
+  enforcing header. Roll it out as described in [SECURITY.md](SECURITY.md).
+- `SHOP_NOTIFICATION_EMAIL` — where "new order" heads-ups go; unset means none.
 - `NEXT_PUBLIC_VAT_RATE` (default 20), `NEXT_PUBLIC_DELIVERY_FEE_CENTS`
   (default 900), `NEXT_PUBLIC_MAX_FILE_MB` (default 500).
 

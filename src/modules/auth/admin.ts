@@ -10,9 +10,11 @@ export async function isSignedInAdminDetailed(): Promise<AdminCheck> {
 
   // getUser() verifies with the auth server; in a Server Component render an
   // expired access token can fail verification even though the middleware
-  // holds a valid refresh token. Fall back to getSession() - harmless, because
-  // the profile read below is protected by RLS (auth.uid()), so a stale or
-  // forged token yields no profile row and fails closed.
+  // holds a valid refresh token. The getSession() fallback reads the token
+  // without verifying it, which is safe only because the profile read below
+  // goes through PostgREST with that same token: PostgREST verifies the JWT
+  // signature, and profiles RLS (0022) scopes the row to auth.uid(), so a
+  // stale or forged token yields no profile row and fails closed.
   let userId: string | null = null;
   const {
     data: { user },

@@ -1,13 +1,16 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { autoApproveOverdueProofs } from "@/modules/orders/approve";
+import { secretMatches } from "@/lib/secret-compare";
 
+// Machine credential: this route captures authorized payments, so both secrets
+// are compared in constant time like the cleanup cron already does.
 function authorized(req: NextRequest): boolean {
-  const token = process.env.ADMIN_API_TOKEN;
-  if (token && req.headers.get("x-admin-token") === token) return true;
-  // Vercel Cron: GET with Authorization: Bearer ${CRON_SECRET}
   const secret = process.env.CRON_SECRET;
-  if (secret && req.headers.get("authorization") === `Bearer ${secret}`) return true;
-  return false;
+  if (secret && secretMatches(req.headers.get("authorization"), `Bearer ${secret}`)) {
+    return true;
+  }
+  const token = process.env.ADMIN_API_TOKEN;
+  return Boolean(token && secretMatches(req.headers.get("x-admin-token"), token));
 }
 
 // Vercel Cron sends GET requests.

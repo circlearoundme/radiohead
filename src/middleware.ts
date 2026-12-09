@@ -2,7 +2,67 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseRouteClient } from "@/lib/supabase/route";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 
+// A strict policy is still new here, so it ships as Report-Only and only
+// blocks when CSP_ENFORCE=1 is set after the reports come back clean.
+const CSP_ENFORCE = process.env.CSP_ENFORCE === "1";
+const CSP_HEADER = CSP_ENFORCE
+  ? "Content-Security-Policy"
+  : "Content-Security-Policy-Report-Only";
+
+function nonce(): string {
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  return btoa(String.fromCharCode(...bytes));
+}
+
+function supabaseOrigin(): string {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  if (!url) return "";
+  try {
+    return new URL(url).origin;
+  } catch {
+    return "";
+  }
+}
+
+function buildCsp(value: string): string {
+  const supabase = supabaseOrigin();
+  const ws = supabase ? supabase.replace(/^https:/, "wss:") : "";
+  const connect = ["'self'", supabase, ws, "https://*.ingest.sentry.io"]
+    .filter(Boolean)
+    .join(" ");
+  const img = ["'self'", "data:", "blob:", supabase].filter(Boolean).join(" ");
+
+  const directives = [
+    "default-src 'self'",
+    `script-src 'self' 'nonce-${value}' 'strict-dynamic' https://js.stripe.com`,
+    "style-src 'self' 'unsafe-inline'",
+    `img-src ${img}`,
+    "font-src 'self' data:",
+    `connect-src ${connect}`,
+    "worker-src 'self' blob:",
+    "frame-src 'self' https://js.stripe.com https://hooks.stripe.com",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+    "manifest-src 'self'",
+  ];
+  if (process.env.NODE_ENV === "production") {
+    directives.push("upgrade-insecure-requests");
+  }
+  return directives.join("; ");
+}
+
 export async function middleware(request: NextRequest) {
+  const value = nonce();
+  request.headers.set("x-nonce", value);
+  request.headers.set(CSP_HEADER, buildCsp(value));
+
+  const finish = <T extends NextResponse>(response: T): T => {
+    response.headers.set(CSP_HEADER, buildCsp(value));
+    return response;
+  };
+
   // Crawlable Lithuanian routes: /lt/<path> renders the same page with the
   // locale cookie set for this request. English stays on bare paths, so
   // crawlers see two stable URLs and the site can declare hreflang.
@@ -15,11 +75,11 @@ export async function middleware(request: NextRequest) {
     headers.set("cookie", cookie);
     const rewritten = request.nextUrl.clone();
     rewritten.pathname = request.nextUrl.pathname.replace(/^\/lt/, "") || "/";
-    return NextResponse.rewrite(rewritten, { request: { headers } });
+    return finish(NextResponse.rewrite(rewritten, { request: { headers } }));
   }
 
   if (!isSupabaseConfigured()) {
-    return NextResponse.next();
+    return finish(NextResponse.next({ request: { headers: request.headers } }));
   }
 
   const { supabase, response } = getSupabaseRouteClient(request);
@@ -38,10 +98,10 @@ export async function middleware(request: NextRequest) {
     for (const cookie of response.cookies.getAll()) {
       redirect.cookies.set(cookie);
     }
-    return redirect;
+    return finish(redirect);
   }
 
-  return response;
+  return finish(response);
 }
 
 export const config = {

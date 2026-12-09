@@ -1,9 +1,11 @@
 import { adminServiceClient } from "@/modules/admin/service";
 import { RoleForm } from "@/components/admin-forms";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 export const metadata = { title: "Users (admin)" };
 
 export default async function AdminUsersPage() {
+  await requireAdmin();
   const supabase = await adminServiceClient();
 
   if (!supabase) {

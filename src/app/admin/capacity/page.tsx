@@ -2,6 +2,7 @@ import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { StatusChip } from "@/components/admin-order-controls";
 import { formatPrice } from "@/lib/utils";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 // PostgREST embeds can come back as an object (many-to-one) or wrapped in an
 // array depending on the client version -- accept both.
@@ -71,6 +72,7 @@ type Row = {
 };
 
 export default async function AdminCapacityPage() {
+  await requireAdmin();
   const supabase = await adminServiceClient();
 
   if (!supabase) {

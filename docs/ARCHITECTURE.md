@@ -144,14 +144,17 @@ file each:
 
 ## File storage
 
-Print files upload to Supabase Storage (`order-files` bucket, private;
-`0003_order_files_bucket.sql` creates it with policies). Flow: PDF.js opens the
-file in the browser and checks page count and size, the user reviews a
-page-by-page preview, then `uploadOrderFile()` uploads to
-`order-files/{uuid}/{filename}` with the browser client and the order API
-records the storage key on `order_files`. Without Supabase env vars the
-upload is skipped and the order is accepted unstored, so the flow works
-locally.
+Print files upload to Supabase Storage: the `artwork` bucket (private) holds
+every piece of customer artwork, the `assets` bucket (public) holds the
+sample/template PDFs. Flow: PDF.js opens the file in the browser and checks
+page count and size, the user reviews a page-by-page preview, then the file
+goes to `artwork/{uid|guest}/{uuid}/{name}` over the resumable (TUS) endpoint
+with the browser's own session, and `POST /api/orders/files` records the
+metadata as an *unclaimed* `order_files` row. `place_order` claims files by id
+and enforces ownership, so the registering endpoint never takes an order id
+from the caller. Without Supabase env vars the upload is skipped and the order
+is accepted unstored, so the flow works locally. The empty `order-files`
+bucket from `0003` is legacy and fully locked down since `0022`.
 
 ## Payments
 
@@ -196,17 +199,22 @@ RLS and needs no policy.
 ## Storage ownership (migration 0012)
 
 - Upload paths are prefixed with the uploader's uid (authenticated) or `guest`
-  (anonymous); the prefix comes from `GET /api/uploads`, and storage insert
-  policies enforce it: authenticated users can only write/read their own
-  prefix, anon writes are confined to `guest/`. Staff use the service role,
-  which bypasses RLS, and signed URLs are minted server-side after ownership
-  checks.
+  (anonymous). The prefix and the TUS bearer token both come from the
+  browser's own session (`uploadTarget()`); there is no endpoint that hands
+  either out. Storage insert policies enforce the prefix: authenticated users
+  can only write/read their own prefix, anon writes are confined to `guest/`.
+  Staff use the service role, which bypasses RLS.
 - `order_files.created_by` records the registrant; `place_order` refuses to
   link files that are already claimed by another order or another user.
+- Preview capability model (`POST /api/files/signed-url`, 60 s URLs, 40/min):
+  an unclaimed row is previewable by its registrant, a claimed file only by
+  that order's buyer or staff, and an anonymous `guest/` upload by whoever
+  holds the key (the only capability a guest has before checkout). The rule
+  lives in one place in that route.
 - Residual risk: anonymous uploads remain possible under `guest/` (guest
-  checkout needs them). They are bounded by the 500 MB bucket limit and the
-  `/api/orders/files` rate limit. A server-side upload proxy is the next step
-  if abuse appears.
+  checkout needs them). They are bounded by the 50 MB bucket limit (`0022`),
+  the per-IP and per-user limits on registration, and the cleanup cron. A
+  server-side upload proxy is the next step if abuse appears.
 
 ## VAT
 

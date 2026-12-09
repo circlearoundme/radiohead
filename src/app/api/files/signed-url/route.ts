@@ -1,65 +1,76 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { isSignedInAdmin } from "@/modules/auth/admin";
+import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 // 2 segments (legacy keys) or 3 (prefix/uuid/name since the storage
 // ownership hardening): <guest|uid>/<uuid>/<name>
 const signedUrlSchema = z.object({
   storageKey: z
     .string()
-    .regex(/^[A-Za-z0-9-]{1,60}(\/[A-Za-z0-9._%-]{1,150}){1,2}$/),
+    .max(400)
+    .regex(/^[A-Za-z0-9-]{1,60}(\/[A-Za-z0-9._-]{1,150}){1,2}$/),
 });
 
-async function callerOwnsFile(userId: string, storageKey: string) {
+type FileRow = {
+  order_id: string | null;
+  role: string;
+  created_by: string | null;
+  orders?: { buyer_id: string | null }[] | { buyer_id: string | null } | null;
+};
+
+async function serviceClient() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return false;
+  if (!url || !key) return null;
   const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
+  return createClient(url, key);
+}
+
+async function fileRow(storageKey: string): Promise<FileRow | null> {
+  const supabase = await serviceClient();
+  if (!supabase) return null;
   const { data } = await supabase
     .from("order_files")
     .select("order_id, role, created_by, orders(buyer_id)")
     .eq("storage_key", storageKey)
     .maybeSingle();
-  const row = data as
-    | {
-        order_id: string | null;
-        role: string;
-        created_by: string | null;
-        orders?: { buyer_id: string | null }[];
-      }
-    | null;
-  if (!row) return false;
+  return (data as FileRow | null) ?? null;
+}
 
-  // Pre-order uploads have no order yet: the registrant (created_by) may
-  // preview their own file, and guest-registered files (created_by null,
-  // uploaded under the guest/ prefix) stay previewable by whoever holds the
-  // unguessable storage key until the order claims them.
-  if (!row.order_id) {
-    return row.created_by === userId || row.created_by === null;
+function buyerIdOf(row: FileRow): string | null {
+  const buyers = row.orders;
+  const first = Array.isArray(buyers) ? buyers[0] : buyers;
+  return first?.buyer_id ?? null;
+}
+
+// Preview rules, in order:
+//  - a registered upload belongs to its registrant until an order claims it;
+//  - once claimed, only that order's buyer (and staff) may read it;
+//  - anonymous guest uploads stay previewable by whoever holds the key, which
+//    is the only capability a guest has before checkout.
+function mayRead(row: FileRow, userId: string | null): boolean {
+  if (row.order_id) return Boolean(userId) && buyerIdOf(row) === userId;
+  return row.created_by === userId && userId !== null;
+}
+
+function guestMayPreview(row: FileRow): boolean {
+  return !row.order_id && row.created_by === null;
+}
+
+export async function POST(req: NextRequest) {
+  const { allowed } = await rateLimit(
+    `signed:${clientKeyFromRequest(req)}`,
+    40,
+    60_000,
+  );
+  if (!allowed) {
+    return NextResponse.json(
+      { error: "Too many preview requests. Try again shortly." },
+      { status: 429 },
+    );
   }
 
-  const buyers = (row.orders as unknown as { buyer_id: string | null }[] | null) ?? null;
-  const buyerId = Array.isArray(buyers) ? buyers[0]?.buyer_id : null;
-  return buyerId === userId;
-}
-
-async function guestMayPreview(storageKey: string) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return false;
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
-  const { data } = await supabase
-    .from("order_files")
-    .select("order_id, created_by")
-    .eq("storage_key", storageKey)
-    .maybeSingle();
-  const row = data as { order_id: string | null; created_by: string | null } | null;
-  return Boolean(row && !row.order_id && row.created_by === null);
-}
-
-export async function POST(req: Request) {
   let body: unknown;
   try {
     body = await req.json();
@@ -72,17 +83,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid storage key." }, { status: 400 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
-    return NextResponse.json(
-      { error: "Storage is not configured." },
-      { status: 503 },
-    );
-  }
-
-  const { getSupabaseServerClient } = await import("@/lib/supabase/server");
-  const supabase = await getSupabaseServerClient();
+  const supabase = await serviceClient();
   if (!supabase) {
     return NextResponse.json(
       { error: "Storage is not configured." },
@@ -90,27 +91,27 @@ export async function POST(req: Request) {
     );
   }
 
+  const { getSupabaseServerClient } = await import("@/lib/supabase/server");
+  const userClient = await getSupabaseServerClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
 
   const isAdmin = user ? await isSignedInAdmin() : false;
-  const owns = user
-    ? await callerOwnsFile(user.id, parsed.data.storageKey)
-    : await guestMayPreview(parsed.data.storageKey);
+  const row = await fileRow(parsed.data.storageKey);
+  const allowedToRead =
+    isAdmin || Boolean(row && (user ? mayRead(row, user.id) : guestMayPreview(row)));
 
-  if (!isAdmin && !owns) {
+  if (!allowedToRead) {
     return NextResponse.json(
       { error: "Not authorized for this file." },
       { status: 403 },
     );
   }
 
-  const { createClient } = await import("@supabase/supabase-js");
-  const serviceClient = createClient(url, key);
-  const { data, error } = await serviceClient.storage
+  const { data, error } = await supabase.storage
     .from("artwork")
-    .createSignedUrl(parsed.data.storageKey, 300);
+    .createSignedUrl(parsed.data.storageKey, 60);
 
   if (error || !data?.signedUrl) {
     return NextResponse.json(
@@ -119,5 +120,8 @@ export async function POST(req: Request) {
     );
   }
 
-  return NextResponse.json({ url: data.signedUrl });
+  return NextResponse.json(
+    { url: data.signedUrl },
+    { headers: { "Cache-Control": "no-store" } },
+  );
 }

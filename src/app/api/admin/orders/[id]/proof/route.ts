@@ -7,7 +7,6 @@ import {
 import { ProofEmail } from "@/modules/emails/templates/proof-email";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { siteUrl } from "@/lib/site-url";
-import { secretMatches } from "@/lib/secret-compare";
 
 async function orderProductName(orderId: string): Promise<string | null> {
   const supabase = await serviceClient();
@@ -40,19 +39,15 @@ async function serviceClient() {
   return createClient(url, key);
 }
 
-function tokenAuthorized(req: NextRequest): boolean {
-  const token = process.env.ADMIN_API_TOKEN;
-  if (!token) return false;
-  return secretMatches(req.headers.get("x-admin-token"), token);
-}
-
+// A signed-in admin or staff session only: the previous static `x-admin-token`
+// path let one shared secret upload proofs (and email buyers) for any order,
+// with no account behind it and no attribution in order_events.
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  const tokenOk = tokenAuthorized(req);
-  const admin = tokenOk ? null : await isSignedInAdmin(true);
-  if (!tokenOk && !admin) {
+  const admin = await isSignedInAdmin(true);
+  if (!admin) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
   }
 
@@ -66,10 +61,7 @@ export async function POST(
 
   const parsed = proofSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid proof payload.", details: parsed.error.flatten() },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Invalid proof payload." }, { status: 400 });
   }
 
   const supabase = await serviceClient();
@@ -142,7 +134,7 @@ export async function POST(
   await supabase.from("order_events").insert({
     order_id: id,
     status: "proof_sent",
-    actor: admin?.id ?? null,
+    actor: admin.id,
     note: parsed.data.requotedTotalCents
       ? `Proof uploaded; re-quoted to ${(parsed.data.requotedTotalCents / 100).toFixed(2)} EUR.`
       : "Proof uploaded.",

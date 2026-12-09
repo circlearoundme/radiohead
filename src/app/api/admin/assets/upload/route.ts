@@ -21,10 +21,19 @@ export async function POST(req: NextRequest) {
   if (file.size > 50 * 1024 * 1024) {
     return NextResponse.json({ error: "Maximum size is 50 MB." }, { status: 400 });
   }
-  const type = file.type || "application/pdf";
-  if (!type.startsWith("application/pdf") && type !== "application/zip") {
+  // The public `assets` bucket serves whatever content type is stored, so the
+  // type is derived from the extension and never taken from the browser: an
+  // HTML or SVG payload uploaded as "application/pdf" would otherwise be
+  // rendered by the storage origin.
+  const extension = (file.name.split(".").pop() ?? "").toLowerCase();
+  const STORED_TYPES: Record<string, string> = {
+    pdf: "application/pdf",
+    zip: "application/zip",
+  };
+  const type = STORED_TYPES[extension];
+  if (!type) {
     return NextResponse.json(
-      { error: "Only PDF files are accepted." },
+      { error: "Only PDF (or ZIP) files are accepted." },
       { status: 400 },
     );
   }

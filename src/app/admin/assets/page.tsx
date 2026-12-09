@@ -1,6 +1,7 @@
 import { adminServiceClient } from "@/modules/admin/service";
 import { AddAssetForm, AssetsSearchList } from "@/components/admin-assets";
 import type { Asset, AssetKind } from "@/modules/assets/repo";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 export const metadata = { title: "Samples & templates (admin)" };
 
@@ -19,6 +20,7 @@ type Row = {
 };
 
 export default async function AdminAssetsPage() {
+  await requireAdmin();
   const supabase = await adminServiceClient();
 
   if (!supabase) {
