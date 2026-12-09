@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 const TABS: [string, string][] = [
   ["/admin", "Orders"],
   ["/admin/capacity", "Capacity"],
+  ["/admin/stats", "Statistics"],
   ["/admin/products", "Products"],
   ["/admin/users", "Users"],
   ["/admin/assets", "Samples & templates"],

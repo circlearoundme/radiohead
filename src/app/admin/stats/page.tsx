@@ -1,0 +1,251 @@
+import { adminServiceClient } from "@/modules/admin/service";
+import { requireAdmin } from "@/modules/auth/require-admin";
+import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
+import { formatPrice } from "@/lib/utils";
+
+export const metadata = { title: "Statistics (admin)" };
+
+type OrderRow = {
+  id: string;
+  status: OrderStatus;
+  payment_status: string;
+  total_cents: number;
+  created_at: string;
+  buyer_id: string | null;
+  guest_email: string | null;
+  product: string | null;
+};
+
+const IN_PROGRESS: OrderStatus[] = [
+  "awaiting_payment",
+  "paid_on_hold",
+  "proof_sent",
+  "received",
+  "prepress_check",
+  "proof_approval",
+  "printing",
+];
+
+export default async function AdminStatsPage() {
+  await requireAdmin();
+  const supabase = await adminServiceClient();
+
+  if (!supabase) {
+    return (
+      <main className="py-16">
+        <h1 className="font-display text-4xl font-bold tracking-tight">
+          Statistics
+        </h1>
+        <p className="mt-3 max-w-[52ch] text-muted-foreground">
+          The database is not configured, so there is nothing to count.
+        </p>
+      </main>
+    );
+  }
+
+  const { data: orders } = await supabase
+    .from("orders")
+    .select(
+      "id, status, payment_status, total_cents, created_at, buyer_id, guest_email, order_items(products(name))",
+    )
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  const rows = (orders ?? []).map((o) => {
+    const items = o.order_items as unknown as
+      | { products: { name: string }[] | { name: string } }[]
+      | null;
+    const embedded = items?.[0]?.products;
+    const product = Array.isArray(embedded)
+      ? (embedded[0] as { name: string } | undefined)?.name ?? null
+      : (embedded as { name?: string } | null)?.name ?? null;
+    return {
+      id: o.id,
+      status: o.status as OrderStatus,
+      payment_status: o.payment_status as string,
+      total_cents: o.total_cents,
+      created_at: o.created_at,
+      buyer_id: o.buyer_id,
+      guest_email: o.guest_email,
+      product,
+    };
+  }) as OrderRow[];
+
+  const { count: accountCount } = await supabase
+    .from("profiles")
+    .select("id", { count: "exact", head: true });
+
+  // Revenue.
+  const totalCents = rows.reduce((s, o) => s + o.total_cents, 0);
+  const paidCents = rows
+    .filter((o) => o.payment_status === "paid" || o.payment_status === "authorized")
+    .reduce((s, o) => s + o.total_cents, 0);
+  const now = new Date();
+  const monthKey = (d: Date) =>
+    `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+  const thisMonth = rows.filter(
+    (o) => monthKey(new Date(o.created_at)) === monthKey(now),
+  );
+  const lastMonthDate = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1),
+  );
+  const lastMonth = rows.filter(
+    (o) => monthKey(new Date(o.created_at)) === monthKey(lastMonthDate),
+  );
+  const thisMonthCents = thisMonth.reduce((s, o) => s + o.total_cents, 0);
+  const lastMonthCents = lastMonth.reduce((s, o) => s + o.total_cents, 0);
+
+  // Status breakdown.
+  const byStatus = new Map<string, number>();
+  for (const o of rows) byStatus.set(o.status, (byStatus.get(o.status) ?? 0) + 1);
+  const inProgress = rows.filter((o) => IN_PROGRESS.includes(o.status)).length;
+
+  // Customers.
+  const buyersWithAccount = new Set(rows.filter((o) => o.buyer_id).map((o) => o.buyer_id));
+  const guestOrders = rows.filter((o) => !o.buyer_id).length;
+
+  // Products.
+  const byProduct = new Map<string, { count: number; cents: number }>();
+  for (const o of rows) {
+    const name = o.product ?? "Other";
+    const prev = byProduct.get(name) ?? { count: 0, cents: 0 };
+    byProduct.set(name, { count: prev.count + 1, cents: prev.cents + o.total_cents });
+  }
+  const topProducts = [...byProduct.entries()].sort((a, b) => b[1].cents - a[1].cents);
+
+  // 14-day volume for the sparkline.
+  const days: { label: string; count: number }[] = [];
+  for (let i = 13; i >= 0; i--) {
+    const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+    const key = d.toISOString().slice(0, 10);
+    days.push({
+      label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+      count: rows.filter((o) => o.created_at.slice(0, 10) === key).length,
+    });
+  }
+  const maxDay = Math.max(1, ...days.map((d) => d.count));
+
+  const cards = [
+    { label: "Orders", value: String(rows.length) },
+    { label: "Order value", value: formatPrice(totalCents) },
+    { label: "Paid / authorized", value: formatPrice(paidCents) },
+    { label: "This month", value: formatPrice(thisMonthCents) },
+  ];
+  const cards2 = [
+    { label: "Last month", value: formatPrice(lastMonthCents) },
+    {
+      label: "Average order",
+      value: rows.length > 0 ? formatPrice(Math.round(totalCents / rows.length)) : "—",
+    },
+    { label: "In progress", value: String(inProgress) },
+    {
+      label: "Accounts",
+      value: `${accountCount ?? 0} · ${buyersWithAccount.size} ordered`,
+    },
+  ];
+
+  return (
+    <main className="py-8">
+      <h1 className="font-display text-4xl font-bold tracking-tight">
+        Statistics
+        <span className="text-accent-ink">.</span>
+      </h1>
+      <p className="mt-3 max-w-[60ch] text-muted-foreground">
+        Across the last {rows.length} order{rows.length === 1 ? "" : "s"}
+        {rows.length >= 1000 ? " (most recent 1,000)" : ""}. Guest orders:{" "}
+        {guestOrders}.
+      </p>
+
+      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards.map((card, i) => (
+          <div
+            key={card.label}
+            className="animate-fade-up rounded-card border border-border bg-surface p-5 motion-safe:[animation-delay:calc(var(--i)*60ms)]"
+            style={{ "--i": i } as React.CSSProperties}
+          >
+            <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
+              {card.label}
+            </p>
+            <p className="mt-2 font-display text-2xl font-bold">{card.value}</p>
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {cards2.map((card, i) => (
+          <div
+            key={card.label}
+            className="animate-fade-up rounded-card border border-border bg-surface p-5 motion-safe:[animation-delay:calc(var(--i)*60ms+120ms)]"
+            style={{ "--i": i } as React.CSSProperties}
+          >
+            <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
+              {card.label}
+            </p>
+            <p className="mt-2 font-display text-2xl font-bold">{card.value}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="mt-10 grid gap-6 lg:grid-cols-2">
+        <section className="rounded-card border border-border bg-surface p-6">
+          <h2 className="font-display text-xl font-bold">Last 14 days</h2>
+          <div className="mt-6 flex h-32 items-end gap-2" aria-hidden>
+            {days.map((d) => (
+              <div key={d.label} className="flex-1">
+                <div
+                  className="w-full bg-accent/80 transition-colors duration-300 hover:bg-accent"
+                  style={{ height: `${Math.max(4, (d.count / maxDay) * 100)}%` }}
+                  title={`${d.label}: ${d.count}`}
+                />
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
+            {days[0].label} — {days[days.length - 1].label} · peak {maxDay}/day
+          </p>
+        </section>
+
+        <section className="rounded-card border border-border bg-surface p-6">
+          <h2 className="font-display text-xl font-bold">By status</h2>
+          <ul className="mt-4 space-y-2 text-sm">
+            {[...byStatus.entries()]
+              .sort((a, b) => b[1] - a[1])
+              .map(([status, count]) => {
+                const share = rows.length > 0 ? (count / rows.length) * 100 : 0;
+                return (
+                  <li key={status}>
+                    <div className="flex justify-between gap-4">
+                      <span>{ORDER_STATUS_LABELS[status as OrderStatus] ?? status}</span>
+                      <span className="text-muted-foreground">×{count}</span>
+                    </div>
+                    <div className="mt-1 h-1.5 w-full bg-muted">
+                      <div
+                        className="h-full bg-accent transition-[width] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{ width: `${share}%` }}
+                      />
+                    </div>
+                  </li>
+                );
+              })}
+          </ul>
+        </section>
+      </div>
+
+      <section className="mt-10 rounded-card border border-border bg-surface p-6">
+        <h2 className="font-display text-xl font-bold">Products</h2>
+        {topProducts.length === 0 ? (
+          <p className="mt-3 text-sm text-muted-foreground">No orders yet.</p>
+        ) : (
+          <ul className="mt-4 divide-y divide-border text-sm">
+            {topProducts.map(([name, s]) => (
+              <li key={name} className="flex justify-between gap-4 py-3">
+                <span>{name}</span>
+                <span className="text-muted-foreground">
+                  ×{s.count} · {formatPrice(s.cents)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </main>
+  );
+}
