@@ -278,8 +278,23 @@ export default async function Home() {
                   {dict.landing.ctaSecondary}
                 </Link>
               </div>
+              <p
+                className="animate-fade-up mt-5 text-sm text-muted-foreground"
+                style={{ animationDelay: "0.4s" }}
+              >
+                {dict.landing.heroNote}
+              </p>
             </div>
-            <PaperStack dict={dict} />
+            <div className="relative">
+              <p
+                className="animate-fade-up absolute -top-6 right-2 z-10 rotate-2 font-mono text-xs text-accent-ink sm:-top-7 sm:right-6"
+                style={{ animationDelay: "0.5s" }}
+                aria-hidden
+              >
+                {dict.landing.heroCardNote}
+              </p>
+              <PaperStack dict={dict} />
+            </div>
           </div>
         </section>
 
