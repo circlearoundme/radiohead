@@ -750,12 +750,23 @@ export function InvoiceForm({ orderId }: { orderId: string }) {
 export function RemoveAccountForm({
   profileId,
   email,
+  orders,
 }: {
   profileId: string;
   email: string;
+  orders: number;
 }) {
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
+
+  if (orders > 0) {
+    return (
+      <p className="max-w-[26ch] text-xs text-muted-foreground">
+        Has {orders} order{orders === 1 ? "" : "s"} — kept for accounting, so
+        the account stays.
+      </p>
+    );
+  }
 
   return (
     <div>

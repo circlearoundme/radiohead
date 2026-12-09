@@ -98,7 +98,7 @@ export default async function AdminUsersPage() {
                   <RoleForm profileId={u.id} role={u.role} />
                 </td>
                 <td className="p-4">
-                  <RemoveAccountForm profileId={u.id} email={u.email ?? ""} />
+                  <RemoveAccountForm profileId={u.id} email={u.email ?? ""} orders={u.orders} />
                 </td>
               </tr>
             ))}

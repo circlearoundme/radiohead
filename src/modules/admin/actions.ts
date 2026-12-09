@@ -840,6 +840,28 @@ export async function deleteUserAccount(input: {
   const { error } = await supabase.auth.admin.deleteUser(input.profileId);
   if (error) return { error: error.message };
 
+  // Post-verify: the auth delete should cascade the profiles row. If it is
+  // still there (a production database can miss the cascade), remove it
+  // explicitly; if that fails, say so instead of pretending the account is
+  // gone.
+  const { data: leftover } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", input.profileId)
+    .maybeSingle();
+  if (leftover) {
+    const { error: profileError } = await supabase
+      .from("profiles")
+      .delete()
+      .eq("id", input.profileId);
+    if (profileError)
+      return {
+        error:
+          "The login was deleted, but the profile row could not be removed: " +
+          profileError.message,
+      };
+  }
+
   await recordAdminAudit({
     actor: actor.id,
     action: "user.delete",
