@@ -75,8 +75,8 @@ html.color-scheme-dark {
   --color-card: var(--card);
   --color-border: var(--border);
   --radius-card: var(--radius);
-  --font-sans: var(--font-inter);
-  --font-display: var(--font-space-grotesk);
+  --font-sans: var(--font-jost);
+  --font-display: var(--font-bricolage);
   --font-mono: var(--font-space-mono);
 }
 
