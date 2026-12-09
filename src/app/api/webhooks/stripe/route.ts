@@ -81,6 +81,13 @@ export async function POST(req: Request) {
       .insert({ event_id: event.id, event_type: event.type })
       .select("event_id")
       .maybeSingle();
+    // A repeat delivery collides with the primary key (23505): that is the
+    // idempotency working, so acknowledge it and let Stripe stop retrying.
+    // Treating it as a database failure made Stripe retry every duplicate for
+    // days. Anything else here really does mean the claim was not recorded.
+    if (claimError?.code === "23505") {
+      return NextResponse.json({ received: true });
+    }
     if (claimError) {
       return NextResponse.json(
         { error: "Could not record the event; retry this event." },

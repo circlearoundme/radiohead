@@ -257,6 +257,132 @@ including the new profile/organization/storage-policy checks.
 
 ---
 
+# Recheck after the merge (third pass)
+
+A fresh pass over the merged state, started from `main`. It found one thing I
+broke, one thing that had been masked, and two real defects in code the earlier
+rounds had accepted as fine.
+
+## R1 — The CI secret scan matched itself (fixed)
+
+The gate added in the second round greps the tracked files for credential
+patterns, and `.github/workflows/ci.yml` contains those patterns as text, so the
+service-role-key alternative matched the workflow's own line: the job failed and
+**lint, type check, unit tests, build and E2E were all skipped** — the three
+commits of PR #89 were merged without CI ever validating them. The scan now
+excludes the workflow directory, and this paragraph deliberately describes the
+patterns instead of quoting them, because quoting one re-trips the scan.
+
+Lesson, recorded here because it will recur: any self-referential check has to
+exclude itself, and a red job that stops the pipeline is worse than no job
+because it hides everything behind it.
+
+## R2 — The RLS job reported green while skipping (fixed)
+
+The second round "fixed" the `if:` that could not read `secrets` by moving the
+URL to job-level `env` and gating the step. That works — but when
+`SUPABASE_DB_URL` is not configured the step is skipped, and a job whose only
+step is skipped still reports **success**. The first green `rls` run on PR #89
+never ran a single query. A notice step now says so explicitly.
+
+`SUPABASE_DB_URL` is not set in this repository, which means
+`supabase/tests/rls_test.sql` — all 16 assertions, including the ones that
+prove `profiles` is no longer world-readable — has not been executed against a
+live database. That is the highest-value five minutes of work left on this
+list: add the secret, or run the file by hand in the SQL editor.
+
+## R3 — `proof_approved` could be set without capturing (fixed)
+
+`/api/admin/orders/[id]/transition` wrote `status = 'proof_approved'` directly,
+with no capture, while its own event note said "payment capture follows". Every
+other path to that status (`approveProof`, the capture route, the auto-approve
+cron) captures first, and `approveAndCapture` only accepts orders that are
+still `proof_sent` — so once the status moved, the capture could never happen:
+the authorization sat on the card until it expired and the job went to press
+unpaid.
+
+The admin UI made it likely rather than theoretical: on a `proof_sent` order it
+offered "Approve proof" and "→ Proof approved" alongside "Approve + capture
+payment", and the first two were the status-only ones.
+
+Fix: the transition route routes `proof_approved` through `approveAndCapture`
+(same call the capture route makes), and the UI has one action, labelled
+"Approve + capture payment". `status = 'proof_approved'` now implies captured
+on every path, which is what `modules/orders/status.ts` already assumed.
+
+## R4 — Duplicate Stripe deliveries were answered 503 (fixed)
+
+The webhook claims an event id with an insert into `processed_events`, then
+checks `if (!claimed)`. But a repeat delivery does not return an empty row: it
+raises a primary-key violation (23505), which fell into the
+`if (claimError)` branch and produced a **503**. Side effects were still
+safely skipped, but every duplicate told Stripe "try again", so it retried for
+days — the opposite of the idempotency the code claims. 23505 is now
+acknowledged with a 200.
+
+## R5 — CSP would have dropped browser error reports (fixed)
+
+`connect-src` allowed `https://*.ingest.sentry.io`, but hosted Sentry DSNs use
+regional hosts (`o123.ingest.us.sentry.io`), which a single-label wildcard does
+not match. Client-side Sentry would have gone silent the moment `CSP_ENFORCE=1`
+was turned on. Now `https://*.sentry.io`.
+
+## R6 — The storage half of `0022` may not have applied (mitigated by `0024`)
+
+`0022` drops the legacy `order-files` read policy inside
+`set local role supabase_storage_admin`. `SET LOCAL` only takes effect inside a
+transaction block: through `supabase db push` it does, but pasted into the SQL
+editor statement by statement it does not, and then the `DROP POLICY` fails with
+"must be owner of table objects" **and the artwork bucket limit after it never
+runs**. The profiles and organizations work earlier in the file is unaffected
+either way.
+
+`0024` repeats both storage statements with a session-scoped `SET ROLE`, which
+works in both contexts and is a no-op if `0022` already applied cleanly. The
+verification queries below are the authority on which case you are in.
+
+## Reported, not changed
+
+- **Abandoned-order artwork is never deleted.** `cleanup` removes artwork for
+  `ready` orders after `ARTWORK_RETENTION_DAYS` and orphan uploads after
+  `ORPHAN_UPLOAD_DAYS`, but files attached to `canceled`, `payment_failed` or
+  `payment_expired` orders live forever. `/legal/privacy` only promises the
+  `ready` case, so nothing is misrepresented — it is data minimisation, not a
+  breach. Extending the query is a one-line change and a deletion policy, so it
+  wants a decision rather than a patch.
+- **Middleware authenticates machine routes.** `/api/webhooks/stripe` and
+  `/api/cron/*` need no session, but every request runs `getUser()` against
+  Supabase before reaching them. An auth outage therefore becomes a webhook
+  outage, and it is pure latency on the Stripe path. Excluding those paths from
+  the matcher would help; it was left alone because it also changes which routes
+  get cookie refresh and CSP headers.
+- **`setOrderStatus` bypasses `canTransition`.** The admin action accepts any
+  known status from any other, which is deliberate for staff overrides (`refund
+  done, reopen`, `stuck job, mark ready`) but means the state machine is not an
+  invariant. Note that it *can* still be used to reach `proof_approved` without
+  capture (R3's fix covers the route, not this action). Worth a guard if the
+  business wants the invariant enforced.
+
+## Verification for this pass
+
+```sql
+-- R6: both expect 0 rows / 52428800.
+select policyname from pg_policies
+  where schemaname = 'storage' and tablename = 'objects'
+    and policyname = 'authenticated users can read order files';
+select id, file_size_limit from storage.buckets where id = 'artwork';
+```
+
+```bash
+# R2: assumes SUPABASE_DB_URL is exported and points at a disposable database.
+psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
+```
+
+Local checks: `npm run lint`, `npx tsc --noEmit`, `npx vitest run`, `npm run build`,
+plus the secret-scan command from CI run against the tracked files.
+
+---
+
 # Security audit — first round, December 2026
 
 Findings and fixes from the first sweep, kept for the record. Two of its
