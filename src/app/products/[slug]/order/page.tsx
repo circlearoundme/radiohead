@@ -7,6 +7,7 @@ import { OrderPage } from "@/components/order-page";
 import { formatPrice } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
 import { getSettings } from "@/modules/settings/repo";
+import { cspNonce } from "@/lib/nonce";
 
 
 
@@ -42,6 +43,7 @@ export default async function ProductOrderPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
+  const nonce = await cspNonce();
   const { locale, dict } = await getServerDict();
   const product = await getProductBySlug(slug);
   if (!product) notFound();
@@ -82,6 +84,7 @@ export default async function ProductOrderPage({
         </p>
         <script
           type="application/ld+json"
+          nonce={nonce}
           dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
         />
 

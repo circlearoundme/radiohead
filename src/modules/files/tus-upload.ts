@@ -1,4 +1,14 @@
 import * as tus from "tus-js-client";
+import { getSupabaseBrowserClient } from "@/lib/supabase/client";
+import { safeFileName } from "./limits";
+
+export {
+  ACCEPTED_EXTENSIONS,
+  ACCEPT_ATTRIBUTE,
+  hasAcceptedExtension,
+  maxFileSizeMb,
+  safeFileName,
+} from "./limits";
 
 export type UploadState = {
   status: "idle" | "uploading" | "paused" | "done" | "error";
@@ -7,30 +17,6 @@ export type UploadState = {
   error: string | null;
 };
 
-export const ACCEPTED_EXTENSIONS = [
-  "pdf",
-  "tif",
-  "tiff",
-  "png",
-  "jpg",
-  "jpeg",
-  "ai",
-  "eps",
-  "ps",
-] as const;
-
-export const ACCEPT_ATTRIBUTE = ACCEPTED_EXTENSIONS.map((e) => `.${e}`).join(",");
-
-export function maxFileSizeMb(): number {
-  const raw = Number(process.env.NEXT_PUBLIC_MAX_FILE_MB);
-  return Number.isFinite(raw) && raw > 0 ? raw : 50;
-}
-
-export function hasAcceptedExtension(filename: string): boolean {
-  const ext = filename.split(".").pop()?.toLowerCase() ?? "";
-  return (ACCEPTED_EXTENSIONS as readonly string[]).includes(ext);
-}
-
 export function tusConfigured(): boolean {
   return Boolean(
     process.env.NEXT_PUBLIC_SUPABASE_URL &&
@@ -38,31 +24,26 @@ export function tusConfigured(): boolean {
   );
 }
 
-// Supabase rejects storage keys containing `%` (the TUS endpoint answers
-// "Invalid key"), so percent-encoding filenames breaks uploads with spaces
-// and accents. Sanitize to safe characters instead.
-export function safeFileName(name: string): string {
-  return name.replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 120) || "file";
-}
-
 export function artworkStorageKey(file: File, prefix: string): string {
   return `${prefix}/${crypto.randomUUID()}/${safeFileName(file.name)}`;
 }
 
-export async function uploadPrefix(): Promise<{
+// The upload path prefix and the bearer token both come from the browser's own
+// session. Minting them server-side meant handing the raw access token to any
+// caller of an endpoint; the browser client already holds it in its cookie.
+export async function uploadTarget(): Promise<{
   prefix: string;
   token: string | null;
 }> {
-  try {
-    const res = await fetch("/api/uploads", { cache: "no-store" });
-    const data = (await res.json()) as {
-      prefix?: string;
-      token?: string | null;
-    };
-    return { prefix: data.prefix ?? "guest", token: data.token ?? null };
-  } catch {
-    return { prefix: "guest", token: null };
-  }
+  const supabase = getSupabaseBrowserClient();
+  if (!supabase) return { prefix: "guest", token: null };
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return {
+    prefix: session?.user?.id ?? "guest",
+    token: session?.access_token ?? null,
+  };
 }
 
 export function createArtworkUpload(

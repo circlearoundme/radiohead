@@ -15,6 +15,7 @@ import { familyColor } from "@/modules/catalog/family";
 import { formatPrice, cn } from "@/lib/utils";
 import { getServerDict } from "@/i18n/server";
 import type { Dict } from "@/i18n/en";
+import { cspNonce } from "@/lib/nonce";
 
 export const metadata: Metadata = {
   alternates: {
@@ -223,6 +224,7 @@ function PaperStack({ dict }: { dict: Dict }) {
 }
 
 export default async function Home() {
+  const nonce = await cspNonce();
   const { locale, dict } = await getServerDict();
   const faqSchema = {
     "@context": "https://schema.org",
@@ -414,6 +416,7 @@ export default async function Home() {
                 <div className="mt-10">
                   <script
                     type="application/ld+json"
+                    nonce={nonce}
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
                   />
                   <Faq

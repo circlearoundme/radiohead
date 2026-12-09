@@ -6,6 +6,7 @@ import { getProductBySlug } from "@/modules/catalog/repo";
 import { quoteProduct } from "@/modules/pricing/quote";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { checkVies, formatValidVatId } from "@/modules/orders/vat";
+import { rateLimitAction } from "@/lib/rate-limit";
 
 const placeOrderSchema = z.object({
   product_id: z.string().min(1).max(100),
@@ -30,6 +31,13 @@ const placeOrderSchema = z.object({
 export async function placeOrder(
   input: unknown,
 ): Promise<{ error?: string; redirectTo?: string }> {
+  // Each placement can trigger an outbound VIES lookup and a shop
+  // notification email, so unauthenticated abuse is cheap and loud.
+  const limited = await rateLimitAction("place-order", 10, 60_000);
+  if (!limited.allowed) {
+    return { error: "Too many orders from this connection. Try again in a minute." };
+  }
+
   const parsed = placeOrderSchema.safeParse(input);
   if (!parsed.success) {
     return { error: "Invalid order." };
@@ -116,7 +124,8 @@ export async function placeOrder(
       p_buyer: user?.id ?? null,
     });
     if (error || !data) {
-      return { error: error?.message ?? "Could not place the order." };
+      console.error("place_order failed", error);
+      return { error: "Could not place the order. Please try again." };
     }
     orderId = data as string;
 

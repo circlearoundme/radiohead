@@ -10,6 +10,7 @@ import {
 } from "@/components/admin-forms";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/lib/utils";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 // Mirrors DELETABLE_ORDER_STATUSES in modules/admin/actions.ts.
 const DELETABLE_STATUSES = new Set([
@@ -261,11 +262,12 @@ async function Detail({
   );
 }
 
-export default function AdminOrderPage({
+export default async function AdminOrderPage({
   params,
 }: {
   params: Promise<{ id: string }>;
 }) {
+  await requireAdmin();
   return (
     <Suspense fallback={<main className="py-16" />}>
       <Detail params={params} />

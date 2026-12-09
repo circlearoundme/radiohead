@@ -1,9 +1,11 @@
 import { adminServiceClient } from "@/modules/admin/service";
 import { SettingsForm } from "@/components/admin-settings";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 export const metadata = { title: "Settings (admin)" };
 
 export default async function AdminSettingsPage() {
+  await requireAdmin();
   const supabase = await adminServiceClient();
 
   if (!supabase) {

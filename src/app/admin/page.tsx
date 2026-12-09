@@ -4,6 +4,7 @@ import type { OrderStatus } from "@/modules/orders/status";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
 import { StatusChip } from "@/components/admin-order-controls";
 import { formatPrice } from "@/lib/utils";
+import { requireAdmin } from "@/modules/auth/require-admin";
 
 type OrderRow = {
   id: string;
@@ -197,11 +198,12 @@ async function AdminContent({
   );
 }
 
-export default function AdminPage({
+export default async function AdminPage({
   searchParams,
 }: {
   searchParams: Promise<{ status?: string; date?: string }>;
 }) {
+  await requireAdmin();
   return (
     <Suspense fallback={<main className="py-16" />}>
       <AdminContent searchParams={searchParams} />

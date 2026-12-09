@@ -3,6 +3,10 @@ import { withSentryConfig } from "@sentry/nextjs/config";
 
 const nextConfig: NextConfig = {
   async headers() {
+    const private_ = (source: string) => ({
+      source,
+      headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+    });
     return [
       {
         source: "/(.*)",
@@ -14,8 +18,21 @@ const nextConfig: NextConfig = {
             key: "Permissions-Policy",
             value: "camera=(), microphone=(), geolocation=(), payment=()",
           },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains",
+          },
+          { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+          { key: "Cross-Origin-Resource-Policy", value: "same-origin" },
         ],
       },
+      // Private routes carry buyer data and capability tokens: keep them out
+      // of indexes even if a page forgets its own robots metadata.
+      private_("/admin/:path*"),
+      private_("/account/:path*"),
+      private_("/orders/:path*"),
+      private_("/payment/:path*"),
+      private_("/api/:path*"),
     ];
   },
   async redirects() {
@@ -48,7 +65,5 @@ const config = process.env.SENTRY_DSN
 
 export default config;
 
-// Security headers. Vercel sets HSTS on *.vercel.app; a strict CSP is left
-// out for now -- framer-motion and Next inline styles would need
-// 'unsafe-inline' in style-src anyway and inline hydration scripts would
-// gut script-src of all value.
+// Security headers live here; the Content-Security-Policy is built per request
+// in src/middleware.ts so it can carry a nonce for the inline theme script.

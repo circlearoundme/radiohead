@@ -1,7 +1,15 @@
 import { NextResponse } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { isSignedInAdmin } from "@/modules/auth/admin";
 
+// Deployment diagnostics for operators. Gated behind an admin session: the
+// integration booleans (service role present, Stripe, webhook secret, mailer)
+// tell an attacker exactly which pieces of the stack are live.
 export async function GET() {
+  if (!(await isSignedInAdmin())) {
+    return NextResponse.json({ error: "Not authorized." }, { status: 401 });
+  }
+
   return NextResponse.json({
     integrations: {
       supabase: isSupabaseConfigured(),
@@ -16,5 +24,6 @@ export async function GET() {
       sentry: Boolean(process.env.SENTRY_DSN),
     },
     siteUrl: process.env.NEXT_PUBLIC_SITE_URL ?? null,
+    cspEnforced: process.env.CSP_ENFORCE === "1",
   });
 }

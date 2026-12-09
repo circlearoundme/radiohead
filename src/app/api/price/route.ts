@@ -42,10 +42,7 @@ export async function POST(req: Request) {
 
   const parsed = priceRequestSchema.safeParse(body);
   if (!parsed.success) {
-    return NextResponse.json(
-      { error: "Invalid request.", details: parsed.error.flatten() },
-      { status: 400 },
-    );
+    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
   }
 
   const product = await getProductBySlug(parsed.data.product_id);

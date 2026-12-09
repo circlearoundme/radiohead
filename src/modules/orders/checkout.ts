@@ -87,9 +87,8 @@ export async function startCheckout(
         : `${siteUrl()}/orders/${orderId}?checkout=canceled&t=${order.access_token}`,
     });
   } catch (e) {
-    return {
-      error: e instanceof Error ? e.message : "Could not start checkout.",
-    };
+    console.error("createCheckoutSession failed", e);
+    return { error: "Could not start checkout. Please try again." };
   }
 
   // Return the target instead of calling redirect(): a redirect thrown inside

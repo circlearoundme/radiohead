@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Bricolage_Grotesque, Jost } from "next/font/google";
 import { getServerDict } from "@/i18n/server";
+import { cspNonce } from "@/lib/nonce";
 import { DictProvider } from "@/i18n/context";
 import { SiteFooter } from "@/components/site-footer";
 import { CookieConsent } from "@/components/cookie-consent";
@@ -55,11 +56,24 @@ export default async function RootLayout({
   const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches)){document.documentElement.classList.add('dark','color-scheme-dark')}}catch(e){}`;
 
   const { locale, dict } = await getServerDict();
+  const nonce = await cspNonce();
 
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <script
+          type="application/ld+json"
+          nonce={nonce}
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: "PrintHub",
+              url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://radiohead-gold.vercel.app").replace(/\/$/, ""),
+            }),
+          }}
+        />
       </head>
       <body
         className={`${bricolage.variable} ${jost.variable} antialiased`}
@@ -72,17 +86,6 @@ export default async function RootLayout({
           <CookieConsent />
         </DictProvider>
         <Analytics />
-        <script
-          type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
-              "@context": "https://schema.org",
-              "@type": "Organization",
-              name: "PrintHub",
-              url: (process.env.NEXT_PUBLIC_SITE_URL ?? "https://radiohead-gold.vercel.app").replace(/\/$/, ""),
-            }),
-          }}
-        />
       </body>
     </html>
   );
