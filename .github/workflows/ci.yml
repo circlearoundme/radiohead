@@ -35,6 +35,11 @@ jobs:
       - run: npx tsc --noEmit
       - run: npx vitest run
       - run: npm run build
+      # `npm ci` installs the Playwright package, not its browsers; without
+      # this the E2E step fails on "Executable doesn't exist" and takes the
+      # whole job with it.
+      - name: Install Playwright browser
+        run: npx playwright install --with-deps chromium
       - name: E2E (unconfigured local mode, no env vars needed)
         run: npx playwright test
       - uses: actions/upload-artifact@v4
