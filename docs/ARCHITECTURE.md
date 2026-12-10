@@ -202,7 +202,7 @@ form labels and kickers, where it is a label over a control rather than a column
 
 The shop is run from a phone as often as from a desk, and the panel is the densest
 part of the site: tables, cards, and rows that put a label next to a control until
-there is no room left. Two rules keep it inside a 320px viewport:
+there is no room left. Three rules keep it inside a 320px viewport:
 
 - **An element whose width is set by its content must be able to shrink.** A
   `flex` row of a label plus buttons, with `shrink-0` on the buttons, cannot get
@@ -214,6 +214,16 @@ there is no room left. Two rules keep it inside a 320px viewport:
   `mx-auto w-full max-w-[1120px] px-5`, not `w-[min(1120px,100%-2.5rem)]`: the
   second form subtracts from a percentage of the parent, so a page that has
   already been widened by one escaping child stretches the whole panel with it.
+- **A control that is as wide as its own content cannot sit in a `flex` row.**
+  `min-w-0` rescues a text input, because its minimum width is a few characters;
+  it does not rescue a `<select>`, which is as wide as its widest `<option>`, or an
+  `<input type="date">`, which has an intrinsic width in every browser. A
+  `select + input + button` row therefore has a minimum width larger than the card
+  it sits in, and since a grid track sizes to its item's minimum width, the whole
+  page scrolls sideways. Rows of controls use `flex flex-wrap`, each control is
+  `w-full` below `sm` and its natural width above it, and the button is the only
+  `shrink-0` item in the row. The order detail page was the case that broke this:
+  its status select held the status list, so it was the widest thing on the page.
 
 Tables stay inside `overflow-x-auto` containers and scroll sideways; that is
 intentional, and it is the one place content is allowed to be wider than the
