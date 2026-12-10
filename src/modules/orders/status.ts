@@ -1,16 +1,30 @@
-export type OrderStatus =
-  | "awaiting_payment"
-  | "paid_on_hold"
-  | "proof_sent"
-  | "proof_approved"
-  | "received"
-  | "prepress_check"
-  | "proof_approval"
-  | "printing"
-  | "ready"
-  | "payment_failed"
-  | "payment_expired"
-  | "canceled";
+// The vocabulary, once. The union type, the admin action's validation and the
+// transition route's enum each used to hold their own hand-copied list of these
+// twelve strings; adding a status meant finding all three and getting the same
+// order right in each.
+export const ORDER_STATUSES = [
+  "awaiting_payment",
+  "paid_on_hold",
+  "proof_sent",
+  "proof_approved",
+  "received",
+  "prepress_check",
+  "proof_approval",
+  "printing",
+  "ready",
+  "payment_failed",
+  "payment_expired",
+  "canceled",
+] as const;
+
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+// The statuses an operator may choose in the transition route. `payment_failed`
+// and `payment_expired` are recorded by the Stripe webhook; the desk never picks
+// them.
+export const STAFF_SETTABLE_STATUSES = ORDER_STATUSES.filter(
+  (status) => status !== "payment_failed" && status !== "payment_expired",
+);
 
 export const ORDER_STATUS_FLOW: OrderStatus[] = [
   "awaiting_payment",
