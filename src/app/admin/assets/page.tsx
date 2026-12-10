@@ -2,8 +2,8 @@ import { adminServiceClient } from "@/modules/admin/service";
 import { AddAssetForm, AssetsSearchList } from "@/components/admin-assets";
 import type { Asset, AssetKind } from "@/modules/assets/repo";
 import { requireAdmin } from "@/modules/auth/require-admin";
-
-export const metadata = { title: "Samples & templates (admin)" };
+import { getServerDict } from "@/i18n/server";
+import { interpolate } from "@/i18n/format";
 
 type Row = {
   id: string;
@@ -21,16 +21,17 @@ type Row = {
 
 export default async function AdminAssetsPage() {
   await requireAdmin();
+  const { dict } = await getServerDict();
   const supabase = await adminServiceClient();
 
   if (!supabase) {
     return (
       <main className="py-16">
         <h1 className="font-display text-4xl font-bold tracking-tight">
-          Samples &amp; templates<span className="text-accent-ink">.</span>
+          {dict.admin.nav.assets}<span className="text-accent-ink">.</span>
         </h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
-          The database is not configured, so assets cannot be managed here.
+          {dict.admin.assets.dbMissing}
         </p>
       </main>
     );
@@ -46,6 +47,7 @@ export default async function AdminAssetsPage() {
     .order("created_at");
 
   const rows = (data ?? []) as Row[];
+
   const toAsset = (r: Row): Asset => ({
     id: r.id,
     kind: r.kind,
@@ -67,26 +69,22 @@ export default async function AdminAssetsPage() {
   return (
     <main className="py-16">
       <h1 className="font-display text-4xl font-bold tracking-tight">
-        Samples &amp; templates<span className="text-accent-ink">.</span>
+        {dict.admin.nav.assets}<span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
-        Everything added here appears on the public Samples and Templates
-        pages with a download popup. Without an uploaded PDF, the download
-        uses a placeholder file.
+        {dict.admin.assets.intro}
       </p>
 
       {all.length === 0 && (
         <p className="mt-6 border-l-2 border-accent bg-accent-soft/60 p-3 text-sm text-muted-foreground">
-          Nothing added yet — the public pages currently show built-in
-          placeholder cards with a placeholder PDF. Add your first entry
-          below and it takes over the page immediately.
+          {dict.admin.assets.notice}
         </p>
       )}
 
       {all.length > 0 && (
         <section className="mt-8 rounded-card border border-border bg-surface p-6">
           <h2 className="font-display text-xl font-bold">
-            All entries
+            {dict.admin.assets.allEntries}
             <span className="ml-2 font-label text-sm text-muted-foreground">
               {all.length}
             </span>
@@ -103,9 +101,13 @@ export default async function AdminAssetsPage() {
           className="mt-6 rounded-card border border-border bg-surface p-6"
         >
           <h2 className="font-display text-xl font-bold">
-            Add {kind === "sample" ? "a sample" : "a template"}
+            {kind === "sample"
+              ? dict.admin.assets.addSample
+              : dict.admin.assets.addTemplate}
             <span className="ml-2 font-label text-sm text-muted-foreground">
-              {kind === "sample" ? samples.length : templates.length} existing
+              {interpolate(dict.admin.assets.existing, {
+                count: kind === "sample" ? samples.length : templates.length,
+              })}
             </span>
           </h2>
           <AddAssetForm kind={kind} />
@@ -113,4 +115,9 @@ export default async function AdminAssetsPage() {
       ))}
     </main>
   );
+}
+
+export async function generateMetadata() {
+  const { dict } = await getServerDict();
+  return { title: dict.admin.nav.assets };
 }

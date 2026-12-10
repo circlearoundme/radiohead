@@ -13,8 +13,8 @@ const INTL_LOCALE: Record<Locale, string> = {
 };
 
 // Defaulting to "en" keeps the call sites that have no visitor in front of them
-// (admin screens, transactional email) on one explicit locale instead of the
-// machine's.
+// (transactional email, scripts) on one explicit locale instead of the machine's.
+// Every page passes its request locale explicitly, the admin panel included.
 export function formatPrice(
   cents: number,
   locale: Locale = "en",
@@ -46,6 +46,19 @@ export function formatDateTime(
   return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
     dateStyle: "medium",
     timeStyle: "short",
+  }).format(new Date(value));
+}
+
+// Short "9 Dec" / "9 gruod." label for the statistics sparkline. It lives here
+// with the other formatters because `new Intl.DateTimeFormat("en-IE")` inside a
+// page is exactly the hardcoding this module exists to prevent.
+export function formatDayMonth(
+  value: string | number | Date,
+  locale: Locale = "en",
+): string {
+  return new Intl.DateTimeFormat(INTL_LOCALE[locale], {
+    day: "numeric",
+    month: "short",
   }).format(new Date(value));
 }
 

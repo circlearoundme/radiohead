@@ -3,19 +3,20 @@ import { adminServiceClient } from "@/modules/admin/service";
 import { RemoveAccountForm, RoleForm } from "@/components/admin-forms";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import { formatDate } from "@/i18n/format";
-
-export const metadata = { title: "Users (admin)" };
+import { getServerDict } from "@/i18n/server";
+import { interpolate } from "@/i18n/format";
 
 export default async function AdminUsersPage() {
   await requireAdmin();
+  const { locale, dict } = await getServerDict();
   const supabase = await adminServiceClient();
 
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">Users</h1>
+        <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.users}</h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
-          The database is not configured, so there are no users to manage.
+          {dict.admin.users.dbMissing}
         </p>
       </main>
     );
@@ -39,6 +40,7 @@ export default async function AdminUsersPage() {
     orders: number;
     createdAt: string;
   }[];
+
   for (const p of profiles ?? []) {
     const [{ count: myOrders }, { data: user }] = await Promise.all([
       supabase
@@ -59,21 +61,24 @@ export default async function AdminUsersPage() {
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">Users</h1>
+      <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.users}</h1>
+
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
-        {rows.length} registered account{rows.length === 1 ? "" : "s"} · {orderCount ?? 0} order
-        {(orderCount ?? 0) === 1 ? "" : "s"} total. Only admins can change roles, and no one can
-        change their own.
+        {interpolate(dict.admin.users.summary, {
+          accounts: rows.length,
+          orders: orderCount ?? 0,
+        })}
       </p>
+
       <div className="mt-8 overflow-x-auto rounded-card border border-border bg-surface">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
-              <th className="p-4 text-left">Account</th>
-              <th className="p-4 text-left">Orders</th>
-              <th className="p-4 text-left">Joined</th>
-              <th className="p-4 text-left">Role</th>
-              <th className="p-4 text-left">Remove</th>
+              <th className="p-4 text-left">{dict.admin.users.account}</th>
+              <th className="p-4 text-left">{dict.admin.common.orders}</th>
+              <th className="p-4 text-left">{dict.admin.users.joined}</th>
+              <th className="p-4 text-left">{dict.admin.users.role}</th>
+              <th className="p-4 text-left">{dict.admin.users.remove}</th>
             </tr>
           </thead>
           <tbody>
@@ -85,7 +90,7 @@ export default async function AdminUsersPage() {
                       {u.email}
                     </Link>
                   ) : (
-                    <span className="block">(no email)</span>
+                    <span className="block">{dict.admin.users.noEmail}</span>
                   )}
                   {u.fullName && (
                     <span className="text-xs text-muted-foreground">{u.fullName}</span>
@@ -93,7 +98,7 @@ export default async function AdminUsersPage() {
                 </td>
                 <td className="p-4">{u.orders}</td>
                 <td className="p-4 font-label text-xs">
-                  {formatDate(u.createdAt, "en")}
+                  {formatDate(u.createdAt, locale)}
                 </td>
                 <td className="p-4">
                   <RoleForm profileId={u.id} role={u.role} />
@@ -108,4 +113,9 @@ export default async function AdminUsersPage() {
       </div>
     </main>
   );
+}
+
+export async function generateMetadata() {
+  const { dict } = await getServerDict();
+  return { title: dict.admin.nav.users };
 }

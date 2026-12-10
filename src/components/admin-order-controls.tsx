@@ -7,6 +7,7 @@ import {
   canTransition,
   type OrderStatus,
 } from "@/modules/orders/status";
+import { useDict } from "@/i18n/context";
 
 const ALL_STATUSES: OrderStatus[] = [
   "paid_on_hold",
@@ -30,14 +31,20 @@ const CHIP_COLOR: Record<string, string> = {
   canceled: "bg-muted text-muted-foreground",
 };
 
+// Read by the order list, the capacity queues and the order page, so the chip
+// takes its wording from the dictionary like everything else around it. The
+// English `ORDER_STATUS_LABELS` map is still used by the control buttons below,
+// which are translated in the follow-up forms pass.
 export function StatusChip({ status }: { status: string }) {
+  const { dict } = useDict();
+
   return (
     <span
       className={`inline-block px-2.5 py-1 font-label text-[11px] uppercase tracking-[0.06em] ${
         CHIP_COLOR[status] ?? "bg-muted text-muted-foreground"
       }`}
     >
-      {ORDER_STATUS_LABELS[status as OrderStatus] ?? status.replace(/_/g, " ")}
+      {dict.orders.status[status as OrderStatus] ?? status.replace(/_/g, " ")}
     </span>
   );
 }

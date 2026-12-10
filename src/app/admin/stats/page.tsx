@@ -1,9 +1,9 @@
 import { adminServiceClient } from "@/modules/admin/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
-import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/i18n/format";
-
-export const metadata = { title: "Statistics (admin)" };
+import type { OrderStatus } from "@/modules/orders/status";
+import { formatDayMonth, formatPrice } from "@/i18n/format";
+import { getServerDict } from "@/i18n/server";
+import { interpolate } from "@/i18n/format";
 
 type OrderRow = {
   id: string;
@@ -28,16 +28,17 @@ const IN_PROGRESS: OrderStatus[] = [
 
 export default async function AdminStatsPage() {
   await requireAdmin();
+  const { locale, dict } = await getServerDict();
   const supabase = await adminServiceClient();
 
   if (!supabase) {
     return (
       <main className="py-16">
         <h1 className="font-display text-4xl font-bold tracking-tight">
-          Statistics
+          {dict.admin.nav.stats}
         </h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
-          The database is not configured, so there is nothing to count.
+          {dict.admin.stats.dbMissing}
         </p>
       </main>
     );
@@ -50,6 +51,7 @@ export default async function AdminStatsPage() {
     )
     .order("created_at", { ascending: false })
     .limit(1000);
+
   const rows = (orders ?? []).map((o) => {
     const items = o.order_items as unknown as
       | { products: { name: string }[] | { name: string } }[]
@@ -79,6 +81,7 @@ export default async function AdminStatsPage() {
   const paidCents = rows
     .filter((o) => o.payment_status === "paid" || o.payment_status === "authorized")
     .reduce((s, o) => s + o.total_cents, 0);
+
   const now = new Date();
   const monthKey = (d: Date) =>
     `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
@@ -118,41 +121,49 @@ export default async function AdminStatsPage() {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
     const key = d.toISOString().slice(0, 10);
     days.push({
-      label: new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short" }).format(d),
+      label: formatDayMonth(d, locale),
       count: rows.filter((o) => o.created_at.slice(0, 10) === key).length,
     });
   }
   const maxDay = Math.max(1, ...days.map((d) => d.count));
 
   const cards = [
-    { label: "Orders", value: String(rows.length) },
-    { label: "Order value", value: formatPrice(totalCents) },
-    { label: "Paid / authorized", value: formatPrice(paidCents) },
-    { label: "This month", value: formatPrice(thisMonthCents) },
+    { label: dict.admin.common.orders, value: String(rows.length) },
+    { label: dict.admin.common.orderValue, value: formatPrice(totalCents, locale) },
+    { label: dict.admin.common.paid, value: formatPrice(paidCents, locale) },
+    { label: dict.admin.stats.thisMonth, value: formatPrice(thisMonthCents, locale) },
   ];
+
   const cards2 = [
-    { label: "Last month", value: formatPrice(lastMonthCents) },
+    { label: dict.admin.stats.lastMonth, value: formatPrice(lastMonthCents, locale) },
     {
-      label: "Average order",
-      value: rows.length > 0 ? formatPrice(Math.round(totalCents / rows.length)) : "—",
+      label: dict.admin.common.averageOrder,
+      value: rows.length > 0 ? formatPrice(Math.round(totalCents / rows.length), locale) : "—",
     },
-    { label: "In progress", value: String(inProgress) },
+    { label: dict.admin.common.inProgress, value: String(inProgress) },
     {
-      label: "Accounts",
-      value: `${accountCount ?? 0} · ${buyersWithAccount.size} ordered`,
+      label: dict.admin.stats.accounts,
+      value: interpolate(dict.admin.stats.accountsValue, {
+        accounts: accountCount ?? 0,
+        ordered: buyersWithAccount.size,
+      }),
     },
   ];
 
   return (
     <main className="py-8">
       <h1 className="font-display text-4xl font-bold tracking-tight">
-        Statistics
+        {dict.admin.nav.stats}
         <span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
-        Across the last {rows.length} order{rows.length === 1 ? "" : "s"}
-        {rows.length >= 1000 ? " (most recent 1,000)" : ""}. Guest orders:{" "}
-        {guestOrders}.
+        {interpolate(dict.admin.stats.intro, {
+          orders: rows.length,
+          guests: guestOrders,
+        })}{" "}
+        {/* The list is capped at 1,000 rows, so the numbers are a window, not the
+            whole history -- said out loud instead of silently truncated. */}
+        {rows.length >= 1000 && dict.admin.stats.capped}
       </p>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -169,6 +180,7 @@ export default async function AdminStatsPage() {
           </div>
         ))}
       </div>
+
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards2.map((card, i) => (
           <div
@@ -186,7 +198,7 @@ export default async function AdminStatsPage() {
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <section className="rounded-card border border-border bg-surface p-6">
-          <h2 className="font-display text-xl font-bold">Last 14 days</h2>
+          <h2 className="font-display text-xl font-bold">{dict.admin.stats.last14}</h2>
           <div className="mt-6 flex h-32 items-end gap-2" aria-hidden>
             {days.map((d) => (
               <div key={d.label} className="flex-1">
@@ -199,12 +211,16 @@ export default async function AdminStatsPage() {
             ))}
           </div>
           <p className="mt-3 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
-            {days[0].label} — {days[days.length - 1].label} · peak {maxDay}/day
+            {interpolate(dict.admin.stats.peak, {
+              from: days[0].label,
+              to: days[days.length - 1].label,
+              peak: maxDay,
+            })}
           </p>
         </section>
 
         <section className="rounded-card border border-border bg-surface p-6">
-          <h2 className="font-display text-xl font-bold">By status</h2>
+          <h2 className="font-display text-xl font-bold">{dict.admin.stats.byStatus}</h2>
           <ul className="mt-4 space-y-2 text-sm">
             {[...byStatus.entries()]
               .sort((a, b) => b[1] - a[1])
@@ -213,7 +229,7 @@ export default async function AdminStatsPage() {
                 return (
                   <li key={status}>
                     <div className="flex justify-between gap-4">
-                      <span>{ORDER_STATUS_LABELS[status as OrderStatus] ?? status}</span>
+                      <span>{dict.orders.status[status as OrderStatus] ?? status}</span>
                       <span className="text-muted-foreground">×{count}</span>
                     </div>
                     <div className="mt-1 h-1.5 w-full bg-muted">
@@ -230,16 +246,16 @@ export default async function AdminStatsPage() {
       </div>
 
       <section className="mt-10 rounded-card border border-border bg-surface p-6">
-        <h2 className="font-display text-xl font-bold">Products</h2>
+        <h2 className="font-display text-xl font-bold">{dict.admin.common.products}</h2>
         {topProducts.length === 0 ? (
-          <p className="mt-3 text-sm text-muted-foreground">No orders yet.</p>
+          <p className="mt-3 text-sm text-muted-foreground">{dict.admin.common.noOrders}</p>
         ) : (
           <ul className="mt-4 divide-y divide-border text-sm">
             {topProducts.map(([name, s]) => (
               <li key={name} className="flex justify-between gap-4 py-3">
                 <span>{name}</span>
                 <span className="text-muted-foreground">
-                  ×{s.count} · {formatPrice(s.cents)}
+                  ×{s.count} · {formatPrice(s.cents, locale)}
                 </span>
               </li>
             ))}
@@ -248,4 +264,9 @@ export default async function AdminStatsPage() {
       </section>
     </main>
   );
+}
+
+export async function generateMetadata() {
+  const { dict } = await getServerDict();
+  return { title: dict.admin.nav.stats };
 }
