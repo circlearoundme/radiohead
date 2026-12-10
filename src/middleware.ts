@@ -55,11 +55,14 @@ function buildCsp(value: string): string {
 
 export async function middleware(request: NextRequest) {
   const value = nonce();
+  const csp = buildCsp(value);
+  // Only the nonce travels on the request: `src/lib/nonce.ts` reads it to stamp
+  // the inline scripts. The policy itself is a response header, and the copy this
+  // used to put on the request was never read by anything.
   request.headers.set("x-nonce", value);
-  request.headers.set(CSP_HEADER, buildCsp(value));
 
   const finish = <T extends NextResponse>(response: T): T => {
-    response.headers.set(CSP_HEADER, buildCsp(value));
+    response.headers.set(CSP_HEADER, csp);
     return response;
   };
 
@@ -111,8 +114,9 @@ export async function middleware(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("next", request.nextUrl.pathname);
-    // getUser() may have refreshed the session cookies onto `response` -- a
-    // bare redirect would drop them and log the user out. Carry them over.
+    // Reading the session may have refreshed the cookies onto `response`, and a
+    // bare redirect would drop them, logging the user out on the next request.
+    // Carry them over.
     const redirect = NextResponse.redirect(url);
     for (const cookie of response.cookies.getAll()) {
       redirect.cookies.set(cookie);

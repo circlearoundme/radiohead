@@ -1,7 +1,6 @@
 import { ContentPage } from "@/components/content-page";
 import { getServerDict } from "@/i18n/server";
 
-
 export const metadata = { title: "Terms" };
 
 export default async function TermsPage() {

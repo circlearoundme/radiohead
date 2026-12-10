@@ -2,15 +2,13 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatDate } from "@/i18n/format";
 import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrdersList } from "@/components/local-orders";
 import { LogoutButton } from "@/components/logout-button";
 import type { Dict } from "@/i18n/en";
 import type { Locale } from "@/i18n";
-import { formatDate } from "@/i18n/format";
-
 
 async function OrdersList({ locale, dict }: { locale: Locale; dict: Dict }) {
   const supabase = await getSupabaseServerClient();
@@ -82,7 +80,7 @@ async function OrdersList({ locale, dict }: { locale: Locale; dict: Dict }) {
             </h2>
             <Link
               href="/order"
-              className="mt-6 inline-block border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+              className="mt-6 inline-block border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on"
             >
               {dict.landing.ctaPrimary}
             </Link>

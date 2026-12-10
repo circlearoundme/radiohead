@@ -6,8 +6,7 @@ import {
   deleteAsset,
   updateAsset,
 } from "@/modules/admin/actions";
-import type { Asset } from "@/modules/assets/repo";
-import { formatAssetBytes } from "@/modules/assets/repo";
+import { type Asset, formatAssetBytes } from "@/modules/assets/repo";
 import { useDict } from "@/i18n/context";
 import { interpolate } from "@/i18n/format";
 
@@ -156,7 +155,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
           type="button"
           disabled={busy || pending || !title.trim()}
           onClick={submit}
-          className="mt-2 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-50"
+          className="mt-2 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on disabled:opacity-50"
         >
           {busy || pending
             ? dict.admin.common.saving

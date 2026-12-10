@@ -32,7 +32,7 @@ const input =
   "w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
 const label = "font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground";
 const saveBtn =
-  "mt-4 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-50";
+  "mt-4 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on disabled:opacity-50";
 
 function Error({ msg }: { msg: string | null }) {
   if (!msg) return null;

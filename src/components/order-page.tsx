@@ -1,65 +1,23 @@
 "use client";
 
-import Image from "next/image";
-
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { AnimatePresence, motion } from "framer-motion";
-import { ChevronLeft, ChevronRight, FileUp, Loader2, Pause, Play, RotateCcw, X } from "lucide-react";
+import { cn } from "@/lib/utils";
 import type { Product } from "@/modules/catalog/products";
-import type { Turnaround } from "@/modules/pricing/engine";
 import { DELIVERY, vatRate, type DeliveryMethod } from "@/modules/pricing/tax";
-import { openPdf, type OpenedPdf } from "@/modules/files/pdf";
 import { placeOrder } from "@/modules/orders/place-order";
-import { fileMatchesMagicBytes } from "@/modules/files/magic";
 import { saveLocalOrder } from "@/modules/orders/local";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import {
-  ACCEPT_ATTRIBUTE,
-  createArtworkUpload,
-  uploadTarget,
-  hasAcceptedExtension,
-  maxFileSizeMb,
-  tusConfigured,
-  artworkStorageKey,
-  type UploadState,
-} from "@/modules/files/tus-upload";
-import { cn } from "@/lib/utils";
-import { formatPrice } from "@/i18n/format";
+import { formatNumber, formatPrice, interpolate } from "@/i18n/format";
 import { useDict } from "@/i18n/context";
-import { formatNumber, interpolate } from "@/i18n/format";
 import { productName } from "@/i18n/catalog";
-
-type OptionState = Record<string, string>;
-
-type OrderState = {
-  size: string;
-  customWidth: string;
-  customHeight: string;
-  options: OptionState;
-  quantity: number;
-  turnaround: Turnaround;
-  delivery: DeliveryMethod;
-  vatId: string;
-};
-
-type Estimate = {
-  unitPriceCents: number;
-  subtotalCents: number;
-  deliveryCents: number;
-  totalCents: number;
-  sizeMultiplier: number;
-  netCents?: number;
-  vatCents?: number;
-  vatRate?: number;
-};
-
-type UploadedFile = {
-  name: string;
-  sizeBytes: number;
-  storageKey: string;
-  recordId: string;
-};
+import { ArtworkField } from "./order/artwork-field";
+import { ArtworkPreview } from "./order/artwork-preview";
+import { OrderSummary } from "./order/order-summary";
+import { useArtworkPreview } from "./order/use-artwork-preview";
+import { useArtworkUpload } from "./order/use-artwork-upload";
+import { usePriceEstimate } from "./order/use-price-estimate";
+import { customSizeOf, type OrderState } from "./order/types";
 
 function RadioChip({
   checked,
@@ -96,13 +54,11 @@ function RadioChip({
   );
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes >= 1024 * 1024 * 1024) {
-    return `${(bytes / 1024 / 1024 / 1024).toFixed(1)} GB`;
-  }
-  return `${Math.round(bytes / 1024 / 1024)} MB`;
-}
-
+// The configurator: choose, price, upload, review, place. The three things that
+// are not "state plus markup" live in ./order -- the debounced price, the upload
+// state machine, the PDF/image preview -- and the two regions that are big enough
+// to read on their own (the artwork field, the sticky summary) are components.
+// What stays here is the order being configured and the submit that places it.
 export function OrderPage({
   product,
   minOrderCents = 0,
@@ -112,6 +68,11 @@ export function OrderPage({
 }) {
   const { locale, dict } = useDict();
   const router = useRouter();
+
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [placing, setPlacing] = useState(false);
+  const [placeError, setPlaceError] = useState<string | null>(null);
+
   const [order, setOrder] = useState<OrderState>({
     size: product.sizes[0]?.value ?? "custom",
     customWidth: "",
@@ -123,100 +84,49 @@ export function OrderPage({
     vatId: "",
   });
 
-  const [estimate, setEstimate] = useState<Estimate | null>(null);
-  const [estimateError, setEstimateError] = useState<string | null>(null);
-  const [pricing, setPricing] = useState(false);
-
-  const [upload, setUpload] = useState<UploadState>({
-    status: "idle",
-    percent: 0,
-    storageKey: null,
-    error: null,
-  });
-  const [uploaded, setUploaded] = useState<UploadedFile | null>(null);
-  const [registering, setRegistering] = useState(false);
-  const uploader = useRef<ReturnType<typeof createArtworkUpload> | null>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
-  const selectedFile = useRef<File | null>(null);
-
-  const [previewPdf, setPreviewPdf] = useState<OpenedPdf | null>(null);
-  const [previewPage, setPreviewPage] = useState(1);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [previewLoading, setPreviewLoading] = useState(false);
-  const [previewError, setPreviewError] = useState<string | null>(null);
-
-  const [termsAccepted, setTermsAccepted] = useState(false);
-  const [placing, setPlacing] = useState(false);
-  const [placeError, setPlaceError] = useState<string | null>(null);
-
   const missingOptions = product.optionGroups.filter(
     (g) => !order.options[g.name],
   );
 
-  const customSize =
-    order.size === "custom"
-      ? {
-          widthMm: Number(order.customWidth),
-          heightMm: Number(order.customHeight),
-        }
-      : null;
+  const customSize = customSizeOf(order);
 
   const customSizeValid =
     order.size !== "custom" ||
-    (Number.isFinite(customSize?.widthMm) &&
+    Boolean(
+      Number.isFinite(customSize?.widthMm) &&
       customSize &&
       customSize.widthMm >= 1 &&
       customSize.widthMm <= 10000 &&
       customSize.heightMm >= 1 &&
-      customSize.heightMm <= 10000);
+      customSize.heightMm <= 10000,
+    );
 
   const configurationValid =
     missingOptions.length === 0 && customSizeValid && order.quantity >= 1;
 
-  useEffect(() => {
-    if (!configurationValid) return;
-
-    const controller = new AbortController();
-    const timer = setTimeout(async () => {
-      setPricing(true);
-      try {
-        const res = await fetch("/api/price", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            product_id: product.slug,
-            size: order.size === "custom" ? undefined : order.size,
-            qty: order.quantity,
-            options: order.options,
-            customSize: order.size === "custom" ? customSize : null,
-            turnaround: order.turnaround,
-            delivery: order.delivery,
-          }),
-          signal: controller.signal,
-        });
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error ?? "Could not compute a price.");
-        setEstimate(data);
-        setEstimateError(null);
-      } catch (e) {
-        if ((e as Error).name !== "AbortError") {
-          setEstimate(null);
-          setEstimateError(
-            e instanceof Error ? e.message : "Could not compute a price.",
-          );
-        }
-      } finally {
-        setPricing(false);
-      }
-    }, 400);
-
-    return () => {
-      controller.abort();
-      clearTimeout(timer);
-      setPricing(false);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [product.slug, order, dict]);
+  const { estimate, estimateError, pricing } = usePriceEstimate({
+    product,
+    order,
+    enabled: configurationValid,
+  });
+  const {
+    upload,
+    uploaded,
+    registering,
+    uploader,
+    fileInput,
+    selectedFile,
+    onFileSelected,
+    removeFile,
+  } = useArtworkUpload(dict);
+  const {
+    previewPdf,
+    previewPage,
+    setPreviewPage,
+    previewUrl,
+    previewLoading,
+    previewError,
+  } = useArtworkPreview(uploaded, selectedFile, dict);
 
   const shownEstimate = configurationValid ? estimate : null;
   // The minimum-order floor applies to the displayed total exactly like it
@@ -280,185 +190,13 @@ export function OrderPage({
     }
   }
 
-  async function onFileSelected(file: File) {
-    selectedFile.current = file;
-    if (!hasAcceptedExtension(file.name)) {
-      setUpload({
-        status: "error",
-        percent: 0,
-        storageKey: null,
-        error: interpolate(dict.configurator.uploadError.extension, {
-          name: file.name,
-        }),
-      });
-      return;
-    }
-    const magicOk = await fileMatchesMagicBytes(file);
-    if (magicOk === false) {
-      setUpload({
-        status: "error",
-        percent: 0,
-        storageKey: null,
-        error: interpolate(dict.configurator.uploadError.magic, {
-          name: file.name,
-          ext: file.name.split(".").pop()?.toUpperCase() ?? "",
-        }),
-      });
-      return;
-    }
-
-    if (file.size > maxFileSizeMb() * 1024 * 1024) {
-      setUpload({
-        status: "error",
-        percent: 0,
-        storageKey: null,
-        error: interpolate(dict.configurator.uploadError.size, {
-          name: file.name,
-          size: formatBytes(file.size),
-          max: maxFileSizeMb(),
-        }),
-      });
-      return;
-    }
-
-    const { prefix, token } = await uploadTarget();
-    const key = artworkStorageKey(file, prefix);
-
-    if (!tusConfigured()) {
-      setUpload({
-        status: "uploading",
-        percent: 30,
-        storageKey: key,
-        error: null,
-      });
-      registerFile(file, key);
-      setUpload({
-        status: "done",
-        percent: 100,
-        storageKey: key,
-        error: null,
-      });
-      return;
-    }
-
-    const handle = createArtworkUpload(
-      file,
-      key,
-      (state) => {
-        setUpload(state);
-        if (state.status === "done" && state.storageKey) {
-          registerFile(file, key);
-        }
-      },
-      token,
-    );
-    uploader.current = handle;
-    handle.start();
-  }
-
-  async function registerFile(file: File, objectKey: string) {
-    setRegistering(true);
-    try {
-      const res = await fetch("/api/orders/files", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          storageKey: objectKey,
-          filename: file.name,
-          sizeBytes: file.size,
-          contentType: file.type || "application/octet-stream",
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Could not register the file.");
-      setUploaded({
-        name: file.name,
-        sizeBytes: file.size,
-        storageKey: objectKey,
-        recordId: data.id,
-      });
-    } catch (e) {
-      setUpload({
-        status: "error",
-        percent: 0,
-        storageKey: null,
-        error: e instanceof Error ? e.message : "Could not register the file.",
-      });
-    } finally {
-      setRegistering(false);
-    }
-  }
-
-  function removeFile() {
-    uploader.current?.abort();
-    uploader.current = null;
-    setUploaded(null);
-    setUpload({ status: "idle", percent: 0, storageKey: null, error: null });
-    if (fileInput.current) fileInput.current.value = "";
-  }
-
   const selectedSizeLabel =
     order.size === "custom"
-      ? `Custom ${order.customWidth || "?"} × ${order.customHeight || "?"} mm`
+      ? interpolate(dict.configurator.customSizeLabel, {
+          width: order.customWidth || "?",
+          height: order.customHeight || "?",
+        })
       : product.sizes.find((s) => s.value === order.size)?.label ?? "";
-
-  useEffect(() => {
-    let cancelled = false;
-    async function loadPreview() {
-      if (!uploaded || !selectedFile.current) return;
-      setPreviewError(null);
-      setPreviewPdf(null);
-      setPreviewUrl(null);
-      setPreviewLoading(true);
-      setPreviewPage(1);
-
-      const file = selectedFile.current;
-      const isPdf = file.name.toLowerCase().endsWith(".pdf") || file.type === "application/pdf";
-      const isImage = file.type.startsWith("image/");
-
-      let remoteUrl: string | null = null;
-      try {
-        const res = await fetch("/api/files/signed-url", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ storageKey: uploaded.storageKey }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          remoteUrl = data.url;
-        }
-      } catch {
-        remoteUrl = null;
-      }
-
-      if (cancelled) return;
-
-      try {
-        if (isPdf) {
-          const source = remoteUrl ?? file;
-          const pdf = await openPdf(source);
-          if (cancelled) {
-            await pdf.destroy();
-            return;
-          }
-          setPreviewPdf(pdf);
-        } else if (isImage) {
-          setPreviewUrl(remoteUrl ?? URL.createObjectURL(file));
-        } else {
-          setPreviewError(dict.configurator.previewUnavailable);
-        }
-      } catch {
-        setPreviewError(dict.configurator.previewError);
-      } finally {
-        if (!cancelled) setPreviewLoading(false);
-      }
-    }
-    loadPreview();
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [uploaded]);
 
   return (
     <div className="mt-10 grid gap-8 lg:grid-cols-[1fr_20rem]">
@@ -546,7 +284,7 @@ export function OrderPage({
                   {o.label}
                   <span className="ml-2 text-xs text-muted-foreground">
                     {o.priceModifierCents === 0
-                      ? "included"
+                      ? dict.configurator.included
                       : `+ ${formatPrice(o.priceModifierCents, locale)}`}
                   </span>
                 </RadioChip>
@@ -603,7 +341,7 @@ export function OrderPage({
           <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.turnaround}
           </legend>
-          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Turnaround">
+          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.configurator.turnaround}>
             {product.turnaround.map((t) => (
               <RadioChip
                 key={t}
@@ -622,7 +360,7 @@ export function OrderPage({
           <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.delivery}
           </legend>
-          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Delivery">
+          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.configurator.delivery}>
             {(Object.keys(DELIVERY) as DeliveryMethod[]).map((d) => (
               <RadioChip
                 key={d}
@@ -642,202 +380,28 @@ export function OrderPage({
           </div>
         </fieldset>
 
-        <fieldset>
-          <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
-            {dict.configurator.artwork}
-          </legend>
-          {missingOptions.length > 0 ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              {dict.configurator.choose}{" "}
-              <span className="text-accent-ink">
-                {missingOptions.map((g) => g.label).join(", ")}
-              </span>{" "}
-              {dict.configurator.chooseMissing}
-            </p>
-          ) : !customSizeValid ? (
-            <p className="mt-3 text-sm text-muted-foreground">
-              {dict.configurator.invalidCustom}
-            </p>
-          ) : uploaded ? (
-            <div className="mt-3 flex flex-wrap items-center gap-4 border border-border bg-surface p-5">
-              <FileUp className="size-5 text-accent-ink" />
-              <div className="flex-1">
-                <p className="text-sm font-medium">{uploaded.name}</p>
-                <p className="text-sm text-muted-foreground">
-                  {formatBytes(uploaded.sizeBytes)} · {dict.configurator.uploaded} ·{" "}
-                  {uploaded.recordId.slice(0, 8)}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                className="flex items-center gap-1 border border-border px-3 py-1.5 text-sm transition-colors hover:border-foreground"
-              >
-                <RotateCcw className="size-4" />
-                {dict.configurator.replace}
-              </button>
-              <button
-                type="button"
-                onClick={removeFile}
-                className="flex items-center gap-1 border border-border px-3 py-1.5 text-sm transition-colors hover:border-danger hover:text-danger"
-              >
-                <X className="size-4" />
-                {dict.configurator.remove}
-              </button>
-            </div>
-          ) : (
-            <div className="mt-3">
-              <input
-                ref={fileInput}
-                type="file"
-                accept={ACCEPT_ATTRIBUTE}
-                className="hidden"
-                onChange={(e) => {
-                  const f = e.target.files?.[0];
-                  if (f) onFileSelected(f);
-                }}
-              />
-              <button
-                type="button"
-                onClick={() => fileInput.current?.click()}
-                disabled={upload.status === "uploading" || upload.status === "paused"}
-                className="flex w-full items-center gap-4 border border-dashed border-border bg-surface p-6 text-left transition-colors duration-300 hover:border-accent disabled:opacity-50"
-              >
-                <FileUp className="size-6 shrink-0 text-accent-ink" />
-                <span>
-                  <span className="block text-sm font-medium">
-                    {dict.configurator.dropHere}
-                  </span>
-                  <span className="block text-sm text-muted-foreground">
-                    PDF, TIFF, PNG, JPEG, AI, EPS · ≤ {maxFileSizeMb()} MB
-                    {tusConfigured()
-                      ? dict.configurator.uploadHintTus
-                      : dict.configurator.uploadHintLocal}
-                  </span>
-                </span>
-              </button>
+        <ArtworkField
+          missingOptions={missingOptions}
+          customSizeValid={customSizeValid}
+          uploaded={uploaded}
+          upload={upload}
+          uploader={uploader}
+          fileInput={fileInput}
+          onFileSelected={onFileSelected}
+          removeFile={removeFile}
+          dict={dict}
+        />
 
-              <AnimatePresence>
-                {(upload.status === "uploading" || upload.status === "paused" || upload.status === "error") && (
-                  <motion.div
-                    initial={{ opacity: 0, y: 6 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0 }}
-                    className="mt-4"
-                  >
-                    {upload.status !== "error" && (
-                      <div className="flex items-center gap-3">
-                        <div className="h-2 flex-1 bg-muted">
-                          <div
-                            className="h-2 bg-accent transition-[width] duration-300"
-                            style={{ width: `${upload.percent}%` }}
-                          />
-                        </div>
-                        <span className="font-label text-xs text-muted-foreground">
-                          {upload.percent}%
-                        </span>
-                        {upload.status === "uploading" ? (
-                          <button
-                            type="button"
-                            aria-label={dict.configurator.pause}
-                            onClick={() => uploader.current?.pause()}
-                            className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground"
-                          >
-                            <Pause className="size-4" />
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            aria-label={dict.configurator.resume}
-                            onClick={() => uploader.current?.resume()}
-                            className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground"
-                          >
-                            <Play className="size-4" />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    {upload.status === "error" && (
-                      <p className="border-l-2 border-danger bg-danger-soft p-3 text-sm text-danger">
-                        {upload.error}
-                      </p>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
-            </div>
-          )}
-        </fieldset>
-
-        {uploaded && (
-          <section>
-            <h3 className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
-              Preview
-            </h3>
-            <div className="mt-3 rounded-card border border-border bg-surface p-5">
-              {previewLoading && (
-                <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Loader2 className="size-4 animate-spin text-accent-ink" />
-                  Loading preview…
-                </p>
-              )}
-              {previewError && !previewLoading && (
-                <p className="border-l-2 border-accent bg-accent-soft p-3 text-sm">
-                  {previewError}
-                </p>
-              )}
-              {previewPdf && !previewLoading && (
-                <>
-                  <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
-                    {previewPdf.pageCount} page{previewPdf.pageCount > 1 ? "s" : ""} ·{" "}
-                    {previewPdf.widthMm} × {previewPdf.heightMm} mm
-                  </p>
-                  <PdfPreview pdf={previewPdf} page={previewPage} />
-                  {previewPdf.pageCount > 1 && (
-                    <div className="mt-4 flex items-center gap-2">
-                      <button
-                        type="button"
-                        aria-label={dict.configurator.prevPage}
-                        disabled={previewPage <= 1}
-                        onClick={() => setPreviewPage((p) => Math.max(1, p - 1))}
-                        className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground disabled:opacity-40"
-                      >
-                        <ChevronLeft className="size-4" />
-                      </button>
-                      <span className="font-label text-xs text-muted-foreground">
-                        Page {previewPage} of {previewPdf.pageCount}
-                      </span>
-                      <button
-                        type="button"
-                        aria-label={dict.configurator.nextPage}
-                        disabled={previewPage >= previewPdf.pageCount}
-                        onClick={() =>
-                          setPreviewPage((p) => Math.min(previewPdf.pageCount, p + 1))
-                        }
-                        className="flex size-9 items-center justify-center border border-border transition-colors hover:border-foreground disabled:opacity-40"
-                      >
-                        <ChevronRight className="size-4" />
-                      </button>
-                    </div>
-                  )}
-                </>
-              )}
-              {previewUrl && !previewLoading && (
-                <Image
-                  src={previewUrl}
-                  alt={uploaded.name}
-                  width={0}
-                  height={0}
-                  sizes="100vw"
-                  className="max-h-96 w-auto border border-border"
-                  // Signed, short-lived Supabase URLs: no optimizer, just
-                  // lazy-loading and stable markup.
-                  unoptimized
-                />
-              )}
-            </div>
-          </section>
-        )}
+        <ArtworkPreview
+          uploaded={uploaded}
+          previewPdf={previewPdf}
+          previewPage={previewPage}
+          setPreviewPage={setPreviewPage}
+          previewUrl={previewUrl}
+          previewLoading={previewLoading}
+          previewError={previewError}
+          dict={dict}
+        />
 
         {uploaded && (
           <section className="rounded-card border border-border bg-surface p-6">
@@ -946,7 +510,7 @@ export function OrderPage({
                 pricing ||
                 !shownEstimate
               }
-              className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-55"
+              className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on disabled:opacity-55"
             >
               {registering
                 ? dict.configurator.uploading
@@ -978,94 +542,17 @@ export function OrderPage({
         )}
       </div>
 
-      <aside className="h-fit rounded-card border border-border bg-surface p-6 lg:sticky lg:top-24">
-        <h2 className="font-display text-2xl font-bold">{dict.configurator.orderSummary}</h2>
-        <dl className="mt-4 space-y-2 text-sm">
-          <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">{dict.configurator.review.size}</dt>
-            <dd className="text-right">{selectedSizeLabel}</dd>
-          </div>
-          {product.optionGroups.map((g) => (
-            <div key={g.name} className="flex justify-between gap-4">
-              <dt className="text-muted-foreground">{g.label}</dt>
-              <dd className="text-right">
-                {order.options[g.name]
-                  ? g.options.find((o) => o.value === order.options[g.name])
-                      ?.label ?? ""
-                  : "—"}
-              </dd>
-            </div>
-          ))}
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">{dict.configurator.quantity}</dt>
-            <dd>{formatNumber(order.quantity, locale)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-muted-foreground">{dict.configurator.review.turnaround}</dt>
-            <dd className="capitalize">{order.turnaround === "standard" ? dict.configurator.standard : dict.configurator.express}</dd>
-          </div>
-        </dl>
-        <div className="mt-4 flex items-baseline justify-between border-t border-border pt-4">
-          <span className="font-medium">{dict.configurator.priceEstimate}</span>
-          {pricing && !estimate ? (
-            <Loader2 className="size-5 animate-spin text-accent-ink" />
-          ) : estimate ? (
-            <motion.span
-              key={estimate.totalCents}
-              initial={{ opacity: 0.4, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.25 }}
-              className="font-display text-3xl font-bold text-accent-ink"
-            >
-              {formatPrice(estimate.totalCents, locale)}
-            </motion.span>
-          ) : (
-            <span className="font-display text-3xl font-bold text-muted-foreground">
-              —
-            </span>
-          )}
-        </div>
-        {shownEstimate && (
-          <p className="mt-2 text-xs text-muted-foreground">
-            {formatPrice(shownEstimate.unitPriceCents, locale)}{dict.configurator.perUnit}
-            {shownEstimate.sizeMultiplier > 1 && ` · size ×${shownEstimate.sizeMultiplier}`}{" "}
-            · {shownEstimate.subtotalCents === shownEstimate.totalCents ? "" : "includes turnaround"}
-          </p>
-        )}
-        {estimateError && (
-          <p className="mt-2 text-xs text-danger">{estimateError}</p>
-        )}
-        <p className="mt-3 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
-          Estimate only. The final price is confirmed before payment.
-        </p>
-      </aside>
+      <OrderSummary
+        product={product}
+        order={order}
+        dict={dict}
+        locale={locale}
+        selectedSizeLabel={selectedSizeLabel}
+        estimate={estimate}
+        pricing={pricing}
+        shownEstimate={shownEstimate}
+        estimateError={estimateError}
+      />
     </div>
-  );
-}
-
-function PdfPreview({ pdf, page }: { pdf: OpenedPdf; page: number }) {
-  const [url, setUrl] = useState<string | null>(null);
-
-  useEffect(() => {
-    let cancelled = false;
-    pdf.renderPage(page).then((u) => {
-      if (!cancelled) setUrl(u);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [pdf, page]);
-
-  if (!url) {
-    return (
-      <div className="mt-3 flex h-48 w-32 items-center justify-center border border-border bg-muted">
-        <Loader2 className="size-5 animate-spin text-accent-ink" />
-      </div>
-    );
-  }
-
-  return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img src={url} alt={`Page ${page} of the artwork`} className="mt-3 w-40 border border-border" />
   );
 }

@@ -2,7 +2,6 @@ import { SiteHeader } from "@/components/site-header";
 import { getServerDict } from "@/i18n/server";
 import { Reveal } from "@/components/reveal";
 
-
 export async function ContentPage({
   kicker,
   title,

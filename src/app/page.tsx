@@ -28,7 +28,6 @@ export const metadata: Metadata = {
   },
 };
 
-
 function getStaticProduct(slug: string) {
   return staticProducts.find((p) => p.slug === slug) ?? null;
 }

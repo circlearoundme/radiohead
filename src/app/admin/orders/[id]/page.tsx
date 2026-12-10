@@ -9,11 +9,9 @@ import {
   TrackingForm,
 } from "@/components/admin-forms";
 import type { OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatDate, formatDateTime, interpolate } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
-import { formatDate, formatDateTime } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
-import { interpolate } from "@/i18n/format";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 // Mirrors DELETABLE_ORDER_STATUSES in modules/admin/actions.ts.
@@ -33,7 +31,6 @@ type FileRow = {
   content_type: string | null;
   created_at: string;
 };
-
 
 async function Detail({
   params,

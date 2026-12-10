@@ -61,7 +61,7 @@ export function CookieConsent() {
           <button
             type="button"
             onClick={accept}
-            className="mt-3 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+            className="mt-3 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on"
           >
             {dict.content.consent.accept}
           </button>

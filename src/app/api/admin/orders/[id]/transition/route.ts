@@ -1,26 +1,21 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { isSignedInAdmin } from "@/modules/auth/admin";
-import { canTransition, type OrderStatus } from "@/modules/orders/status";
+import {
+  STAFF_SETTABLE_STATUSES,
+  canTransition,
+  type OrderStatus,
+} from "@/modules/orders/status";
 import { approveAndCapture } from "@/modules/orders/approve";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
+// The list comes from the status module rather than being written out again:
+// this enum was the third copy of the status vocabulary, and it had already
+// drifted from the other two.
 const transitionSchema = z.object({
-  to: z.enum([
-    "awaiting_payment",
-    "paid_on_hold",
-    "proof_sent",
-    "proof_approved",
-    "received",
-    "prepress_check",
-    "proof_approval",
-    "printing",
-    "ready",
-    "canceled",
-  ]),
+  to: z.enum(STAFF_SETTABLE_STATUSES as [OrderStatus, ...OrderStatus[]]),
   reason: z.string().min(3).max(500).optional(),
 });
-
 
 export async function POST(
   req: NextRequest,

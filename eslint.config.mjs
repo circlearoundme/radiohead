@@ -15,6 +15,16 @@ const eslintConfig = defineConfig([
     // Vendored PDF.js worker bundle:
     "public/pdf.worker.min.mjs",
   ]),
+  {
+    // The repository has no formatter, so these two rules are the only
+    // mechanical guard on whitespace and import statements. Both had already
+    // drifted by the time they were added: 21 files carried a double blank line
+    // and 14 imported the same module twice.
+    rules: {
+      "no-multiple-empty-lines": ["error", { max: 1, maxEOF: 1 }],
+      "no-duplicate-imports": "error",
+    },
+  },
 ]);
 
 export default eslintConfig;

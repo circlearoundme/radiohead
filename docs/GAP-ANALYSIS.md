@@ -4,6 +4,11 @@ A prioritized list of what is missing or unfinished, analyzed with the workspace
 
 ## Status: all items implemented (2025-12-01)
 
+This file is a closed record, not a live list: it is what the gap analysis found
+and what was done about it, kept so the reasoning behind those choices is still
+readable. For what is outstanding today, see the "Known gaps" sections of
+[I18N.md](I18N.md), [SECURITY.md](SECURITY.md) and [DEPLOYMENT.md](DEPLOYMENT.md).
+
 ## Priority 1 — Quality gates (ship blockers)
 
 ### 1. E2E test suite (skill: e-2-e-testing-playwright)
