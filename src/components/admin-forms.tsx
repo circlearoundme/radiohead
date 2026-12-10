@@ -8,6 +8,7 @@ import {
   addTier,
   createProduct,
   deleteOrder,
+  addProductSupplier,
   deleteProductOption,
   deleteUserAccount,
   deleteTier,
@@ -20,6 +21,7 @@ import {
   updateOptionModifier,
   updateProduct,
   updateTier,
+  removeProductSupplier,
   setUserRole,
 } from "@/modules/admin/actions";
 import { canTransition, type OrderStatus } from "@/modules/orders/status";
@@ -938,5 +940,107 @@ export function RemoveAccountForm({
       </button>
       {error && <p className="mt-2 max-w-[36ch] text-xs text-danger">{error}</p>}
     </div>
+  );
+}
+
+// Suppliers: a product can have several. Add by name (existing suppliers
+// are reused), with optional contact details.
+export function AddSupplierForm({ slug }: { slug: string }) {
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <input
+        type="text"
+        aria-label="Supplier name"
+        placeholder="Supplier name"
+        className="w-full max-w-56 border border-border bg-background px-2 py-1 text-sm"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+      />
+      <input
+        type="email"
+        aria-label="Supplier email"
+        placeholder="email (optional)"
+        className="w-full max-w-56 border border-border bg-background px-2 py-1 text-sm"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+      />
+      <input
+        type="text"
+        aria-label="Supplier phone"
+        placeholder="phone (optional)"
+        className="w-full max-w-40 border border-border bg-background px-2 py-1 text-sm"
+        value={phone}
+        onChange={(e) => setPhone(e.target.value)}
+      />
+      <button
+        type="button"
+        className="min-h-11 border border-foreground px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
+        disabled={pending || !name.trim()}
+        onClick={() =>
+          start(async () => {
+            const res = await addProductSupplier({
+              slug,
+              name,
+              email: email || undefined,
+              phone: phone || undefined,
+            });
+            setError(res.error ?? null);
+            if (!res.error) {
+              setName("");
+              setEmail("");
+              setPhone("");
+            }
+          })
+        }
+      >
+        Add supplier
+      </button>
+      {error && <span className="text-xs text-danger">{error}</span>}
+    </div>
+  );
+}
+
+export function SupplierRow({
+  slug,
+  supplier,
+}: {
+  slug: string;
+  supplier: { id: string; name: string; email: string | null; phone: string | null };
+}) {
+  const [pending, start] = useTransition();
+
+  return (
+    <span className="flex items-center gap-2 border-b border-border py-1.5 last:border-b-0">
+      <span className="min-w-0 flex-1">
+        <span className="block">{supplier.name}</span>
+        {(supplier.email || supplier.phone) && (
+          <span className="text-xs text-muted-foreground">
+            {[supplier.email, supplier.phone].filter(Boolean).join(" · ")}
+          </span>
+        )}
+      </span>
+      <button
+        type="button"
+        className="shrink-0 min-h-11 border border-border px-2 py-1 text-xs uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:border-danger hover:text-danger disabled:opacity-40"
+        disabled={pending}
+        onClick={() =>
+          start(async () => {
+            const res = await removeProductSupplier({
+              slug,
+              supplierId: supplier.id,
+            });
+            if (res.error) alert(res.error);
+          })
+        }
+      >
+        Remove
+      </button>
+    </span>
   );
 }

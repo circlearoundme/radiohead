@@ -52,6 +52,11 @@ auth/       Supabase client factories, org helpers
 - `order_files` — S3 key + PDF.js validation results (JSONB)
 - `order_events` — append-only audit/status trail
 - `payments` — Stripe session/intent status
+- `suppliers`, `product_suppliers` — who can produce a product (many-to-many,
+  `0027`). No RLS policies for either table: only the service role reads them,
+  because the client roles hold no table privileges since `0025`. The admin order
+  page lists the suppliers registered for the ordered product so staff can pick
+  who produces a given job.
 
 Row Level Security: members see only their organization's orders; `staff`
 sees everything. Enforced in Postgres, not in app code.

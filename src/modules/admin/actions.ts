@@ -959,3 +959,100 @@ export async function deleteUserAccount(input: {
   revalidatePath("/admin/users");
   return {};
 }
+
+// ---- Suppliers ----
+
+// A product can have several suppliers. Adding by name reuses an existing
+// supplier (unique by name) or creates one, then links it to the product.
+export async function addProductSupplier(input: {
+  slug: string;
+  name: string;
+  email?: string;
+  phone?: string;
+}): Promise<ActionResult> {
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
+
+  const name = input.name.trim();
+  if (!name) return { error: "Supplier name is required." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Product not found." };
+
+  const { data: supplier } = await supabase
+    .from("suppliers")
+    .upsert(
+      {
+        name,
+        email: input.email?.trim() || null,
+        phone: input.phone?.trim() || null,
+      },
+      { onConflict: "name", ignoreDuplicates: false },
+    )
+    .select("id")
+    .single();
+  if (!supplier) return { error: "Could not save the supplier." };
+
+  // ignoreDuplicates: the pair may already be linked.
+  const { error } = await supabase
+    .from("product_suppliers")
+    .upsert(
+      { product_id: product.id, supplier_id: supplier.id },
+      { onConflict: "product_id,supplier_id", ignoreDuplicates: true },
+    );
+  if (error) return { error: error.message };
+
+  await recordAdminAudit({
+    actor: actor.id,
+    action: "product.supplier.add",
+    target: input.slug,
+    detail: { supplier: name },
+  });
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  return {};
+}
+
+// Removes the link between a product and a supplier; the supplier record
+// itself stays (other products may use it).
+export async function removeProductSupplier(input: {
+  slug: string;
+  supplierId: string;
+}): Promise<ActionResult> {
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Product not found." };
+
+  const { error } = await supabase
+    .from("product_suppliers")
+    .delete()
+    .eq("product_id", product.id)
+    .eq("supplier_id", input.supplierId);
+  if (error) return { error: error.message };
+
+  await recordAdminAudit({
+    actor: actor.id,
+    action: "product.supplier.remove",
+    target: input.slug,
+    detail: { supplierId: input.supplierId },
+  });
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  return {};
+}

@@ -76,10 +76,40 @@ async function Detail({
 
   const { data: item } = await supabase
     .from("order_items")
-    .select("quantity, specs, unit_price_cents, products(name)")
+    .select("quantity, specs, unit_price_cents, products(name, slug)")
     .eq("order_id", id)
     .limit(1)
     .maybeSingle();
+
+  // Suppliers registered for the ordered product (migration 0027). Read through
+  // the service-role client because the client roles hold no privileges on
+  // either table; the join goes product_suppliers -> suppliers, and a product
+  // with no supplier is a legitimate state, not an error.
+  let suppliers: { id: string; name: string; email: string | null; phone: string | null }[] = [];
+  const productSlug = (item?.products as unknown as { slug?: string } | null)?.slug;
+  if (productSlug) {
+    const { data: productRow } = await supabase
+      .from("products")
+      .select("id")
+      .eq("slug", productSlug)
+      .maybeSingle();
+    if (productRow) {
+      const { data: links } = await supabase
+        .from("product_suppliers")
+        .select("suppliers(id, name, email, phone)")
+        .eq("product_id", productRow.id);
+      suppliers = ((links ?? []) as unknown as {
+        suppliers: {
+          id: string;
+          name: string;
+          email: string | null;
+          phone: string | null;
+        }[];
+      }[])
+        .map((r) => r.suppliers?.[0])
+        .filter((sup): sup is NonNullable<typeof sup> => Boolean(sup));
+    }
+  }
 
   const { data: files } = await supabase
     .from("order_files")
@@ -151,6 +181,29 @@ async function Detail({
               </div>
             ))}
           </dl>
+
+          <h2 className="mt-6 font-display text-xl font-bold">{dict.admin.order.suppliers}</h2>
+          <p className="mt-1 max-w-[52ch] text-xs text-muted-foreground">
+            {dict.admin.order.suppliersNote}
+          </p>
+          {suppliers.length === 0 ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              {dict.admin.order.noSuppliers}
+            </p>
+          ) : (
+            <ul className="mt-2 space-y-1 text-sm">
+              {suppliers.map((sup) => (
+                <li key={sup.id} className="flex flex-wrap gap-x-3">
+                  <span>{sup.name}</span>
+                  {(sup.email || sup.phone) && (
+                    <span className="text-muted-foreground">
+                      {[sup.email, sup.phone].filter(Boolean).join(" · ")}
+                    </span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
         </section>
 
         <section className="rounded-card border border-border bg-surface p-6">

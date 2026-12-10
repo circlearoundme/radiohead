@@ -2,10 +2,12 @@ import { notFound } from "next/navigation";
 import { adminServiceClient } from "@/modules/admin/service";
 import {
   AddOptionForm,
+  AddSupplierForm,
   AddTierForm,
   GroupLabelForm,
   OptionRow,
   ProductCoreForm,
+  SupplierRow,
   TierRow,
 } from "@/components/admin-forms";
 import { HelpMark } from "@/components/help-mark";
@@ -52,7 +54,7 @@ export default async function AdminProductDetailPage({
 
   if (!product) notFound();
 
-  const [{ data: options }, { data: rules }] = await Promise.all([
+  const [{ data: options }, { data: rules }, { data: suppliers }] = await Promise.all([
     supabase
       .from("product_options")
       .select(
@@ -66,7 +68,22 @@ export default async function AdminProductDetailPage({
       .select("min_quantity, max_quantity, unit_price_cents")
       .eq("product_id", product.id)
       .order("min_quantity"),
+    supabase
+      .from("product_suppliers")
+      .select("suppliers(id, name, email, phone)")
+      .eq("product_id", product.id)
+      .order("name", { referencedTable: "suppliers" }),
   ]);
+  const supplierRows = ((suppliers ?? []) as unknown as {
+    suppliers: {
+      id: string;
+      name: string;
+      email: string | null;
+      phone: string | null;
+    } | null;
+  }[])
+    .map((r) => r.suppliers)
+    .filter((sup): sup is NonNullable<typeof sup> => Boolean(sup));
 
   const sizes = (options ?? []).filter((o) => o.name === "size");
   const groups = (options ?? []).filter((o) => o.name !== "size");
@@ -215,6 +232,30 @@ export default async function AdminProductDetailPage({
           </section>
         );
       })}
+
+      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+        <h2 className="font-display text-xl font-bold">
+          Suppliers{" "}
+          <HelpMark text="A product can be produced by more than one supplier. The admin order view lists all suppliers registered here, so staff can pick who produces a given job." />
+        </h2>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Who can produce this good. Adding a name reuses an existing
+          supplier.
+        </p>
+        <div className="mt-4">
+          {supplierRows.length === 0 && (
+            <p className="text-sm text-muted-foreground">No suppliers yet.</p>
+          )}
+          {supplierRows.map((supplier) => (
+            <SupplierRow
+              key={supplier.id}
+              slug={product.slug}
+              supplier={supplier}
+            />
+          ))}
+        </div>
+        <AddSupplierForm slug={product.slug} />
+      </section>
 
       <section className="mt-6 rounded-card border border-border bg-surface p-6">
         <h2 className="font-display text-xl font-bold">New option group</h2>
