@@ -9,7 +9,7 @@ export default async function TermsPage() {
     <ContentPage kicker={dict.content.legal.terms.kicker} title={dict.content.legal.terms.title}>
       <p>
         Payment is authorized at checkout but only captured when you approve
-        the production proof — or automatically after the review window. If a
+        the production proof, or automatically after the review window. If a
         job is re-quoted lower, only the new amount is captured and the rest is
         released.
       </p>
@@ -26,8 +26,8 @@ export default async function TermsPage() {
       <h2 className="font-display text-xl font-bold text-foreground">Right of withdrawal</h2>
       <p>
         Consumers in the EU have a 14-day withdrawal right for distance
-        sales. However, goods produced to your specification — custom-printed
-        artwork, your own texts, images and chosen materials — are exempt from
+        sales. However, goods produced to your specification (custom-printed
+        artwork, your own texts, images and chosen materials) are exempt from
         this right once production starts, provided you acknowledged this when
         ordering (our review step does exactly that). Standard, non-personalized
         products (e.g. unprinted sample stock) may be returned within 14 days of

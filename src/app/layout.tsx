@@ -39,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
     ),
     title: {
       default: dict.meta.title,
-      template: "%s — PrintHub",
+      template: "%s · PrintHub",
     },
     description: dict.meta.description,
     openGraph: {

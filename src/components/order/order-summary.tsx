@@ -47,7 +47,7 @@ export function OrderSummary({
               {order.options[g.name]
                 ? g.options.find((o) => o.value === order.options[g.name])
                     ?.label ?? ""
-                : "—"}
+                : "–"}
             </dd>
           </div>
         ))}
@@ -76,7 +76,7 @@ export function OrderSummary({
           </motion.span>
         ) : (
           <span className="font-display text-3xl font-bold text-muted-foreground">
-            —
+            –
           </span>
         )}
       </div>

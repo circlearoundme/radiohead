@@ -114,7 +114,7 @@ async function OrdersTable({ status, date }: { status: string; date: string }) {
                   {o.id.slice(0, 8)}
                 </Link>
               </td>
-              <td className="p-3 sm:p-4">{o.product ?? "—"}</td>
+              <td className="p-3 sm:p-4">{o.product ?? "–"}</td>
               <td className="p-3 sm:p-4">{o.buyer_email ?? dict.admin.orders.guest}</td>
               <td className="p-3 sm:p-4">
                 <StatusChip status={o.status} />

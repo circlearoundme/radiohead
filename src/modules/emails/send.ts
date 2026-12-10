@@ -73,7 +73,7 @@ export async function sendShopNotification(input: {
   );
   await sendTransactionalEmail({
     to,
-    subject: `New order ${input.orderId.slice(0, 8)} — ${input.productName}`,
+    subject: `New order ${input.orderId.slice(0, 8)}: ${input.productName}`,
     react: AdminOrderPlacedEmail({
       orderId: input.orderId,
       productName: input.productName,

@@ -16,7 +16,7 @@ function placeholderSamples(): Asset[] {
       kind: "sample",
       title: "Paper & finish sample pack",
       description:
-        "Every paper stock and finish we print on — gloss, grain and weight in your own hands. Free for businesses and consumers.",
+        "Every paper stock and finish we print on: gloss, grain and weight in your own hands. Free for businesses and consumers.",
       category: "Paper",
       fileKey: null,
       fileName: null,

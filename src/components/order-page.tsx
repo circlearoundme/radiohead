@@ -415,7 +415,7 @@ export function OrderPage({
                 <div key={g.name} className="flex justify-between gap-4">
                   <dt className="text-muted-foreground">{g.label}</dt>
                   <dd className="text-right">
-                    {g.options.find((o) => o.value === order.options[g.name])?.label ?? "—"}
+                    {g.options.find((o) => o.value === order.options[g.name])?.label ?? "–"}
                   </dd>
                 </div>
               ))}
@@ -434,7 +434,7 @@ export function OrderPage({
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{dict.configurator.review.price}</dt>
                 <dd className="text-right font-medium">
-                  {flooredEstimate ? formatPrice(flooredEstimate.totalCents, locale) : "—"}
+                  {flooredEstimate ? formatPrice(flooredEstimate.totalCents, locale) : "–"}
                 </dd>
               </div>
             </dl>

@@ -6,7 +6,7 @@ import { formatDate, formatPrice, interpolate } from "./format";
 
 // The dictionary is a plain typed object, so TypeScript already refuses a
 // Lithuanian file that is missing a key. These tests cover what the type system
-// cannot see: placeholders, empty values, array lengths, and the sneaky one — a
+// cannot see: placeholders, empty values, array lengths, and the sneaky one: a
 // key that exists in both languages but still holds the English text. That last
 // case compiles, renders, and is invisible in review, which is exactly how an
 // untranslated sentence survives for months.

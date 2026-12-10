@@ -273,7 +273,7 @@ export async function POST(req: Request) {
             : "";
           await sendTransactionalEmail({
             to: email,
-            subject: `Order confirmed — ${productName} (${orderId.slice(0, 8)})`,
+            subject: `Order confirmed: ${productName} (${orderId.slice(0, 8)})`,
             react: OrderConfirmationEmail({
               orderId,
               productName,

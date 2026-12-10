@@ -124,7 +124,7 @@ export default async function AdminProductDetailPage({
       <section className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">
           Size surcharges{" "}
-          <HelpMark text="Per-piece cents added on top of the tier unit price when the customer picks that preset size. Example: tier 0.10 €/pc + A4 surcharge 0.10 € = 0.20 €/pc. Only applies to preset sizes — custom sizes use the area multiplier below." />
+          <HelpMark text="Per-piece cents added on top of the tier unit price when the customer picks that preset size. Example: tier 0.10 €/pc + A4 surcharge 0.10 € = 0.20 €/pc. Only applies to preset sizes; custom sizes use the area multiplier below." />
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Added to the tier unit price, per piece, in cents.
@@ -154,7 +154,7 @@ export default async function AdminProductDetailPage({
       <section className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">
           Custom size pricing{" "}
-          <HelpMark text="When a customer picks the Custom size and types width × height, the area (width × height, mm²) falls into one of these brackets. The tier unit price is multiplied by the bracket's multiplier. Preset sizes are not affected — they use the surcharges above." />
+          <HelpMark text="When a customer picks the Custom size and types width × height, the area (width × height, mm²) falls into one of these brackets. The tier unit price is multiplied by the bracket's multiplier. Preset sizes are not affected: they use the surcharges above." />
         </h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Applies only to the <em>Custom</em> size in the configurator. The
@@ -177,7 +177,7 @@ export default async function AdminProductDetailPage({
                   ≤ {(t.maxAreaMm2 / 1_000_000).toLocaleString()} m²
                 </td>
                 <td className="py-1.5 text-muted-foreground">
-                  {EXAMPLE_DIMS[i]?.example ?? "—"}
+                  {EXAMPLE_DIMS[i]?.example ?? "–"}
                 </td>
                 <td className="py-1.5 font-label text-sm">{t.multiplier}×</td>
               </tr>
@@ -192,7 +192,7 @@ export default async function AdminProductDetailPage({
         </div>
         <p className="mt-3 text-xs text-muted-foreground">
           Each side is limited to 1–{CUSTOM_SIZE_MAX_MM.toLocaleString()} mm in
-          the configurator. Example: 250 × 250 mm = 62,500 mm² → 1.5× — so a
+          the configurator. Example: 250 × 250 mm = 62,500 mm² → 1.5×, so a
           0.10 €/pc tier becomes 0.15 €/pc. This ladder is shared by all
           products today.
         </p>
@@ -262,7 +262,7 @@ export default async function AdminProductDetailPage({
         <p className="mt-1 text-sm text-muted-foreground">
           Groups are rows keyed by a lowercase key (e.g. <code>fixing</code>)
           with a display label. The configurator renders any group
-          automatically — sizes, fixings, stocks, finishes all grow the same
+          automatically: sizes, fixings, stocks, finishes all grow the same
           way. Keep 2–6 values per group so the radio chips stay readable.
         </p>
         <AddOptionForm slug={product.slug} name="" groupLabel="" />
