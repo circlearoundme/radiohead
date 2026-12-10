@@ -138,9 +138,10 @@ file each:
   to client components via `DictProvider`/`useDict` (`src/i18n/context.tsx`).
 - Cookie access makes routes dynamic; `cacheComponents` is disabled for this
   reason (see next.config.ts).
-- Catalog product names translate via `dict.products[slug]`; option labels
-  (paper stock, finish) come from the database and are English — localized
-  catalog columns are a follow-up. Admin panel and transactional emails stay
+- Catalog product names translate via `dict.products[slug]`; taglines,
+  descriptions and option labels are Lithuanian columns in the database
+  (`0026`), picked per request by `getProducts(locale)` with the English as the
+  per-field fallback (see [I18N.md](I18N.md#catalog-copy)). Admin panel and transactional emails stay
   English (staff-facing).
 - Interpolated strings (upload errors) use `{name}`-style patterns instead
   of functions, because functions cannot cross the server/client boundary. They are

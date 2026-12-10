@@ -18,8 +18,8 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const { dict } = await getServerDict();
-  const product = await getProductBySlug(slug);
+  const { locale, dict } = await getServerDict();
+  const product = await getProductBySlug(slug, locale);
   const name = productName(dict, slug, product?.name ?? slug);
   return {
     title: name
@@ -50,7 +50,7 @@ export default async function ProductOrderPage({
   const { slug } = await params;
   const nonce = await cspNonce();
   const { locale, dict } = await getServerDict();
-  const product = await getProductBySlug(slug);
+  const product = await getProductBySlug(slug, locale);
   if (!product) notFound();
 
   const productSchema = {
