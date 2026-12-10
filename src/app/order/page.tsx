@@ -26,7 +26,7 @@ export async function generateMetadata() {
 
 export default async function OrderIndexPage() {
   const { locale, dict } = await getServerDict();
-  const products = await getProducts();
+  const products = await getProducts(locale);
 
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">

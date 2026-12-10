@@ -240,7 +240,7 @@ export default async function Home() {
       acceptedAnswer: { "@type": "Answer", text: f.a },
     })),
   };
-  const products = await getProducts();
+  const products = await getProducts(locale);
   const [featured, ...rest] = products;
 
   return (

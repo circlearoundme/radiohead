@@ -3,6 +3,7 @@ import { adminServiceClient } from "@/modules/admin/service";
 import {
   AddOptionForm,
   AddTierForm,
+  GroupLabelForm,
   OptionRow,
   ProductCoreForm,
   TierRow,
@@ -44,7 +45,7 @@ export default async function AdminProductDetailPage({
   const { data: product } = await supabase
     .from("products")
     .select(
-      "id, slug, name, tagline, description, base_price_cents, default_quantity, max_quantity, file_hint, image_url, active",
+      "id, slug, name, tagline, description, tagline_lt, description_lt, base_price_cents, default_quantity, max_quantity, file_hint, image_url, active",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -54,7 +55,9 @@ export default async function AdminProductDetailPage({
   const [{ data: options }, { data: rules }] = await Promise.all([
     supabase
       .from("product_options")
-      .select("name, value, price_modifier_cents, group_label, option_label")
+      .select(
+        "name, value, price_modifier_cents, group_label, option_label, group_label_lt, option_label_lt",
+      )
       .eq("product_id", product.id)
       .order("name")
       .order("value"),
@@ -88,6 +91,8 @@ export default async function AdminProductDetailPage({
               name: product.name,
               tagline: product.tagline ?? "",
               description: product.description ?? "",
+              taglineLt: product.tagline_lt ?? "",
+              descriptionLt: product.description_lt ?? "",
               basePriceCents: product.base_price_cents,
               defaultQuantity: product.default_quantity,
               maxQuantity: product.max_quantity,
@@ -115,11 +120,18 @@ export default async function AdminProductDetailPage({
               name={o.name}
               value={o.value}
               optionLabel={o.option_label ?? o.value}
+              optionLabelLt={o.option_label_lt ?? ""}
               priceModifierCents={o.price_modifier_cents}
             />
           ))}
         </div>
         <AddOptionForm slug={product.slug} name="size" groupLabel="Size" />
+        <GroupLabelForm
+          slug={product.slug}
+          name="size"
+          groupLabel={sizes[0]?.group_label ?? "Size"}
+          groupLabelLt={sizes[0]?.group_label_lt ?? ""}
+        />
       </section>
 
       <section className="mt-6 rounded-card border border-border bg-surface p-6">
@@ -176,6 +188,12 @@ export default async function AdminProductDetailPage({
             <h2 className="font-display text-xl font-bold">
               {groupOptions[0].group_label ?? name}
             </h2>
+            <GroupLabelForm
+              slug={product.slug}
+              name={name}
+              groupLabel={groupOptions[0].group_label ?? name}
+              groupLabelLt={groupOptions[0].group_label_lt ?? ""}
+            />
             <div className="mt-4">
               {groupOptions.map((o) => (
                 <OptionRow
@@ -184,6 +202,7 @@ export default async function AdminProductDetailPage({
                   name={o.name}
                   value={o.value}
                   optionLabel={o.option_label ?? o.value}
+                  optionLabelLt={o.option_label_lt ?? ""}
                   priceModifierCents={o.price_modifier_cents}
                 />
               ))}

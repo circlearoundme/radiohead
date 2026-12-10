@@ -15,6 +15,8 @@ import {
   setOrderDueDate,
   setOrderStatus,
   setOrderTracking,
+  updateGroupLabels,
+  updateOptionLabels,
   updateOptionModifier,
   updateProduct,
   updateTier,
@@ -41,6 +43,8 @@ export function ProductCoreForm({
     name: string;
     tagline: string;
     description: string;
+    taglineLt: string;
+    descriptionLt: string;
     basePriceCents: number;
     defaultQuantity: number;
     maxQuantity: number;
@@ -62,6 +66,8 @@ export function ProductCoreForm({
         name: form.name,
         tagline: form.tagline,
         description: form.description,
+        taglineLt: form.taglineLt,
+        descriptionLt: form.descriptionLt,
         basePriceCents: Math.round(Number(form.basePriceCents) || 0),
         defaultQuantity: Math.max(1, Math.round(Number(form.defaultQuantity) || 1)),
         maxQuantity: Math.max(1, Math.round(Number(form.maxQuantity) || 1)),
@@ -92,6 +98,17 @@ export function ProductCoreForm({
         <div className="sm:col-span-2">
           <p className={label}>Description</p>
           <textarea rows={3} className={input} value={form.description} onChange={(e) => setForm({ ...form, description: e.target.value })} />
+        </div>
+        <div className="sm:col-span-2">
+          <p className={label}>
+            Tagline (LT){" "}
+            <HelpMark text="Shown to a visitor reading the site in Lithuanian. Leave it empty and the English tagline above is used, so a half-filled catalogue degrades one field at a time." />
+          </p>
+          <input className={input} value={form.taglineLt} onChange={(e) => setForm({ ...form, taglineLt: e.target.value })} />
+        </div>
+        <div className="sm:col-span-2">
+          <p className={label}>Description (LT)</p>
+          <textarea rows={3} className={input} value={form.descriptionLt} onChange={(e) => setForm({ ...form, descriptionLt: e.target.value })} />
         </div>
         <div>
           <p className={label}>Default quantity <HelpMark text="Quantity the configurator starts with. Pick a tier minimum so the first price shown is a real tier price." /></p>
@@ -128,20 +145,27 @@ export function OptionRow({
   name,
   value,
   optionLabel,
+  optionLabelLt,
   priceModifierCents,
 }: {
   slug: string;
   name: string;
   value: string;
   optionLabel: string;
+  optionLabelLt: string;
   priceModifierCents: number;
 }) {
   const [cents, setCents] = useState(priceModifierCents);
+  const [labelEn, setLabelEn] = useState(optionLabel);
+  const [labelLt, setLabelLt] = useState(optionLabelLt);
+  const [labelError, setLabelError] = useState<string | null>(null);
+  const [labelPending, labelStart] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
+    <div className="border-b border-border py-2 last:border-b-0">
+    <div className="flex items-center justify-between gap-4">
       <span className="min-w-0 truncate text-sm">
         {optionLabel}
         <span className="ml-2 font-label text-xs text-muted-foreground">{name}/{value}</span>
@@ -183,6 +207,109 @@ export function OptionRow({
           Delete
         </button>
       </span>
+    </div>
+    <details className="mt-1 text-xs">
+      <summary className="cursor-pointer font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground">
+        Labels
+      </summary>
+      <div className="mt-2 flex flex-wrap items-center gap-2">
+        <input
+          type="text"
+          aria-label={`English label for ${value}`}
+          placeholder="label (EN)"
+          className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
+          value={labelEn}
+          onChange={(e) => setLabelEn(e.target.value)}
+        />
+        <input
+          type="text"
+          aria-label={`Lithuanian label for ${value}`}
+          placeholder="label (LT)"
+          className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
+          value={labelLt}
+          onChange={(e) => setLabelLt(e.target.value)}
+        />
+        <button
+          type="button"
+          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
+          disabled={labelPending || (labelEn === optionLabel && labelLt === optionLabelLt)}
+          onClick={() =>
+            labelStart(async () => {
+              const res = await updateOptionLabels({
+                slug,
+                name,
+                value,
+                optionLabel: labelEn,
+                optionLabelLt: labelLt,
+              });
+              setLabelError(res.error ?? null);
+            })
+          }
+        >
+          Save labels
+        </button>
+        {labelError && <span className="text-danger">{labelError}</span>}
+      </div>
+    </details>
+    </div>
+  );
+}
+
+// 0026: the group label is stored on every option of the group, so it is edited
+// once here and written to all of them.
+export function GroupLabelForm({
+  slug,
+  name,
+  groupLabel,
+  groupLabelLt,
+}: {
+  slug: string;
+  name: string;
+  groupLabel: string;
+  groupLabelLt: string;
+}) {
+  const [en, setEn] = useState(groupLabel);
+  const [lt, setLt] = useState(groupLabelLt);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <div className="mt-2 flex flex-wrap items-center gap-2">
+      <input
+        type="text"
+        aria-label={`Group label (EN) for ${name}`}
+        placeholder="group label (EN)"
+        className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
+        value={en}
+        onChange={(e) => setEn(e.target.value)}
+      />
+      <input
+        type="text"
+        aria-label={`Group label (LT) for ${name}`}
+        placeholder="group label (LT)"
+        className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
+        value={lt}
+        onChange={(e) => setLt(e.target.value)}
+      />
+      <button
+        type="button"
+        className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
+        disabled={pending || (en === groupLabel && lt === groupLabelLt)}
+        onClick={() =>
+          start(async () => {
+            const res = await updateGroupLabels({
+              slug,
+              name,
+              groupLabel: en,
+              groupLabelLt: lt,
+            });
+            setError(res.error ?? null);
+          })
+        }
+      >
+        Save group label
+      </button>
+      {error && <span className="text-xs text-danger">{error}</span>}
     </div>
   );
 }
@@ -259,6 +386,7 @@ export function AddOptionForm({
 }) {
   const [value, setValue] = useState("");
   const [optionLabel, setOptionLabel] = useState("");
+  const [optionLabelLt, setOptionLabelLt] = useState("");
   const [cents, setCents] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -266,6 +394,7 @@ export function AddOptionForm({
 
   const [newName, setNewName] = useState("");
   const [newGroupLabel, setNewGroupLabel] = useState("");
+  const [groupLabelLt, setGroupLabelLt] = useState("");
 
   const effectiveName = isNewGroup ? newName : name;
   const effectiveGroupLabel = isNewGroup
@@ -311,6 +440,22 @@ export function AddOptionForm({
         onChange={(e) => setOptionLabel(e.target.value)}
       />
       <input
+        type="text"
+        aria-label="Option label in Lithuanian"
+        placeholder="label (LT, optional)"
+        className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
+        value={optionLabelLt}
+        onChange={(e) => setOptionLabelLt(e.target.value)}
+      />
+      <input
+        type="text"
+        aria-label="Group label in Lithuanian"
+        placeholder="group label (LT, optional)"
+        className="w-full max-w-44 border border-border bg-background px-2 py-1 text-sm"
+        value={groupLabelLt}
+        onChange={(e) => setGroupLabelLt(e.target.value)}
+      />
+      <input
         type="number"
         aria-label="Price modifier in cents"
         placeholder="cents"
@@ -331,11 +476,15 @@ export function AddOptionForm({
               priceModifierCents: Math.round(cents),
               groupLabel: effectiveGroupLabel,
               optionLabel,
+              groupLabelLt,
+              optionLabelLt,
             });
             setError(res.error ?? null);
             if (!res.error) {
               setValue("");
               setOptionLabel("");
+              setOptionLabelLt("");
+              setGroupLabelLt("");
               setCents(0);
             }
           })
