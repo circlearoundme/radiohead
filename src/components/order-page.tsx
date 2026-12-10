@@ -24,8 +24,11 @@ import {
   artworkStorageKey,
   type UploadState,
 } from "@/modules/files/tus-upload";
-import { formatPrice, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { useDict } from "@/i18n/context";
+import { formatNumber, interpolate } from "@/i18n/format";
+import { productName } from "@/i18n/catalog";
 
 type OptionState = Record<string, string>;
 
@@ -107,7 +110,7 @@ export function OrderPage({
   product: Product;
   minOrderCents?: number;
 }) {
-  const { dict } = useDict();
+  const { locale, dict } = useDict();
   const router = useRouter();
   const [order, setOrder] = useState<OrderState>({
     size: product.sizes[0]?.value ?? "custom",
@@ -241,8 +244,7 @@ export function OrderPage({
         id: localOrderId,
         productSlug: product.slug,
         productName:
-          (dict.products as Record<string, string | undefined>)[product.slug] ??
-          product.name,
+          productName(dict, product.slug, product.name),
         quantity: order.quantity,
         sizeLabel: selectedSizeLabel,
         turnaround: order.turnaround,
@@ -285,7 +287,9 @@ export function OrderPage({
         status: "error",
         percent: 0,
         storageKey: null,
-        error: dict.configurator.uploadError.extension.replace("{name}", file.name),
+        error: interpolate(dict.configurator.uploadError.extension, {
+          name: file.name,
+        }),
       });
       return;
     }
@@ -295,9 +299,10 @@ export function OrderPage({
         status: "error",
         percent: 0,
         storageKey: null,
-        error: dict.configurator.uploadError.magic
-          .replace("{name}", file.name)
-          .replace("{ext}", file.name.split(".").pop()?.toUpperCase() ?? ""),
+        error: interpolate(dict.configurator.uploadError.magic, {
+          name: file.name,
+          ext: file.name.split(".").pop()?.toUpperCase() ?? "",
+        }),
       });
       return;
     }
@@ -307,10 +312,11 @@ export function OrderPage({
         status: "error",
         percent: 0,
         storageKey: null,
-        error: dict.configurator.uploadError.size
-          .replace("{name}", file.name)
-          .replace("{size}", formatBytes(file.size))
-          .replace("{max}", String(maxFileSizeMb())),
+        error: interpolate(dict.configurator.uploadError.size, {
+          name: file.name,
+          size: formatBytes(file.size),
+          max: maxFileSizeMb(),
+        }),
       });
       return;
     }
@@ -461,7 +467,7 @@ export function OrderPage({
           <legend className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.configurator.size}
           </legend>
-          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label="Size">
+          <div className="mt-3 flex flex-wrap gap-2" role="radiogroup" aria-label={dict.configurator.size}>
             {product.sizes.map((s) => (
               <RadioChip
                 key={s.value}
@@ -541,7 +547,7 @@ export function OrderPage({
                   <span className="ml-2 text-xs text-muted-foreground">
                     {o.priceModifierCents === 0
                       ? "included"
-                      : `+ ${formatPrice(o.priceModifierCents)}`}
+                      : `+ ${formatPrice(o.priceModifierCents, locale)}`}
                   </span>
                 </RadioChip>
               ))}
@@ -585,7 +591,7 @@ export function OrderPage({
               >
                 {t.min}+
                 <span className="ml-2 text-xs text-muted-foreground">
-                  = {formatPrice(t.unitPriceCents)}/unit
+                  = {formatPrice(t.unitPriceCents, locale)}{dict.configurator.perUnit}
                 </span>
               </RadioChip>
               );
@@ -629,7 +635,7 @@ export function OrderPage({
                 <span className="ml-2 text-xs text-muted-foreground">
                   {DELIVERY[d].feeCents === 0
                     ? dict.configurator.free
-                    : `+ ${formatPrice(DELIVERY[d].feeCents)}`}
+                    : `+ ${formatPrice(DELIVERY[d].feeCents, locale)}`}
                 </span>
               </RadioChip>
             ))}
@@ -850,8 +856,8 @@ export function OrderPage({
                 </div>
               ))}
               <div className="flex justify-between">
-                <dt className="text-muted-foreground">Quantity</dt>
-                <dd>{order.quantity.toLocaleString()}</dd>
+                <dt className="text-muted-foreground">{dict.configurator.quantity}</dt>
+                <dd>{formatNumber(order.quantity, locale)}</dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-muted-foreground">{dict.configurator.review.turnaround}</dt>
@@ -864,7 +870,7 @@ export function OrderPage({
               <div className="flex justify-between gap-4">
                 <dt className="text-muted-foreground">{dict.configurator.review.price}</dt>
                 <dd className="text-right font-medium">
-                  {flooredEstimate ? formatPrice(flooredEstimate.totalCents) : "—"}
+                  {flooredEstimate ? formatPrice(flooredEstimate.totalCents, locale) : "—"}
                 </dd>
               </div>
             </dl>
@@ -875,21 +881,21 @@ export function OrderPage({
                   <dt>{dict.configurator.delivery}</dt>
                   <dd>
                     {order.delivery === "courier"
-                      ? `${dict.configurator.courier} + ${formatPrice(flooredEstimate.deliveryCents)}`
+                      ? `${dict.configurator.courier} + ${formatPrice(flooredEstimate.deliveryCents, locale)}`
                       : `${dict.configurator.pickup} · ${dict.configurator.free}`}
                   </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>{dict.configurator.net}</dt>
                   <dd>
-                    {formatPrice(flooredEstimate.netCents ?? flooredEstimate.totalCents)}
+                    {formatPrice(flooredEstimate.netCents ?? flooredEstimate.totalCents, locale)}
                   </dd>
                 </div>
                 <div className="flex justify-between">
                   <dt>
                     {dict.configurator.vat} ({flooredEstimate.vatRate ?? vatRate()}%)
                   </dt>
-                  <dd>{formatPrice(flooredEstimate.vatCents ?? 0)}</dd>
+                  <dd>{formatPrice(flooredEstimate.vatCents ?? 0, locale)}</dd>
                 </div>
               </dl>
             )}
@@ -897,10 +903,9 @@ export function OrderPage({
             {flooredEstimate &&
               minOrderCents > (shownEstimate?.totalCents ?? 0) && (
                 <p className="mt-4 border-l-2 border-accent bg-accent-soft/60 p-3 text-xs">
-                  {dict.configurator.minOrderNote.replace(
-                    "{min}",
-                    formatPrice(minOrderCents),
-                  )}
+                  {interpolate(dict.configurator.minOrderNote, {
+                    min: formatPrice(minOrderCents, locale),
+                  })}
                 </p>
               )}
 
@@ -992,8 +997,8 @@ export function OrderPage({
             </div>
           ))}
           <div className="flex justify-between">
-            <dt className="text-muted-foreground">Quantity</dt>
-            <dd>{order.quantity.toLocaleString()}</dd>
+            <dt className="text-muted-foreground">{dict.configurator.quantity}</dt>
+            <dd>{formatNumber(order.quantity, locale)}</dd>
           </div>
           <div className="flex justify-between">
             <dt className="text-muted-foreground">{dict.configurator.review.turnaround}</dt>
@@ -1012,7 +1017,7 @@ export function OrderPage({
               transition={{ duration: 0.25 }}
               className="font-display text-3xl font-bold text-accent-ink"
             >
-              {formatPrice(estimate.totalCents)}
+              {formatPrice(estimate.totalCents, locale)}
             </motion.span>
           ) : (
             <span className="font-display text-3xl font-bold text-muted-foreground">
@@ -1022,7 +1027,7 @@ export function OrderPage({
         </div>
         {shownEstimate && (
           <p className="mt-2 text-xs text-muted-foreground">
-            {formatPrice(shownEstimate.unitPriceCents)}/unit
+            {formatPrice(shownEstimate.unitPriceCents, locale)}{dict.configurator.perUnit}
             {shownEstimate.sizeMultiplier > 1 && ` · size ×${shownEstimate.sizeMultiplier}`}{" "}
             · {shownEstimate.subtotalCents === shownEstimate.totalCents ? "" : "includes turnaround"}
           </p>

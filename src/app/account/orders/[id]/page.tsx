@@ -4,11 +4,13 @@ import { OrderTimeline } from "@/components/order-timeline";
 import { OrderActions } from "@/components/order-actions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import type { OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Dict } from "@/i18n/en";
+import type { Locale } from "@/i18n";
+import { formatNumber } from "@/i18n/format";
 
 
 type OrderData = {
@@ -82,7 +84,15 @@ async function loadOrder(id: string): Promise<OrderData | null> {
   };
 }
 
-async function OrderContent({ params, dict }: { params: Promise<{ id: string }>; dict: Dict }) {
+async function OrderContent({
+  params,
+  locale,
+  dict,
+}: {
+  params: Promise<{ id: string }>;
+  locale: Locale;
+  dict: Dict;
+}) {
   const { id } = await params;
   const order = await loadOrder(id);
 
@@ -100,9 +110,9 @@ async function OrderContent({ params, dict }: { params: Promise<{ id: string }>;
             <span className="text-accent-ink">.</span>
           </h1>
           <p className="mt-2 text-muted-foreground">
-            {order.quantity.toLocaleString()} × {order.productSlug}
+            {formatNumber(order.quantity, locale)} × {order.productSlug}
             {order.fileName ? ` · ${order.fileName}` : ""} ·{" "}
-            {formatPrice(order.totalCents)}
+            {formatPrice(order.totalCents, locale)}
           </p>
         </>
       ) : (
@@ -169,7 +179,7 @@ export default async function AccountOrderPage({
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
       <SiteHeader locale={locale} />
       <Suspense fallback={<main className="py-16" />}>
-        <OrderContent params={params} dict={dict} />
+        <OrderContent params={params} locale={locale} dict={dict} />
       </Suspense>
     </div>
   );

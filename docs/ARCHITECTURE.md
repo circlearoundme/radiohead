@@ -129,8 +129,11 @@ file each:
   it. `Dict = typeof en` means a missing or extra key is a type error.
 - Locale is chosen from the `locale` cookie, falling back to
   `Accept-Language`, defaulting to English (`src/i18n/server.ts`).
-- The header switcher POSTs to `/api/locale` (sets a year-long cookie) and
-  refreshes, so server components re-render in the new language.
+- The header switcher POSTs to `/api/locale` (sets a year-long cookie) and then
+  performs a full document navigation to `/lt/<path>` (or the bare path). A
+  `router.push` cannot be used: the middleware rewrites `/lt` to the same route, so
+  the client would reuse the cached English payload and the URL would change while
+  the text did not.
 - The root layout reads the locale, sets `<html lang>` and provides the dict
   to client components via `DictProvider`/`useDict` (`src/i18n/context.tsx`).
 - Cookie access makes routes dynamic; `cacheComponents` is disabled for this
@@ -140,7 +143,15 @@ file each:
   catalog columns are a follow-up. Admin panel and transactional emails stay
   English (staff-facing).
 - Interpolated strings (upload errors) use `{name}`-style patterns instead
-  of functions, because functions cannot cross the server/client boundary.
+  of functions, because functions cannot cross the server/client boundary. They are
+  substituted with `interpolate()` from `src/i18n/format.ts`, never by hand, and the
+  dictionary test asserts both languages declare the same placeholders.
+- Prices, numbers and dates go through `src/i18n/format.ts` with the current
+  locale. Nothing calls `toLocale*String()` or constructs an `Intl` formatter
+  inline: the machine's locale is not the visitor's.
+- Page metadata comes from `dict.meta` via `generateMetadata`.
+- Rules, the audit that produced them, and what is deliberately untranslated:
+  [I18N.md](I18N.md).
 
 ## File storage
 

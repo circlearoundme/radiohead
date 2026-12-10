@@ -2,7 +2,7 @@ import { ContentPage } from "@/components/content-page";
 import { getServerDict } from "@/i18n/server";
 
 
-export const metadata = { title: "Privacy — PrintHub" };
+export const metadata = { title: "Privacy" };
 
 export default async function PrivacyPage() {
   const { dict } = await getServerDict();

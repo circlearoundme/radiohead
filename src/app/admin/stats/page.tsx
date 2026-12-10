@@ -1,7 +1,7 @@
 import { adminServiceClient } from "@/modules/admin/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 
 export const metadata = { title: "Statistics (admin)" };
 
@@ -118,7 +118,7 @@ export default async function AdminStatsPage() {
     const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
     const key = d.toISOString().slice(0, 10);
     days.push({
-      label: d.toLocaleDateString(undefined, { day: "numeric", month: "short" }),
+      label: new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short" }).format(d),
       count: rows.filter((o) => o.created_at.slice(0, 10) === key).length,
     });
   }

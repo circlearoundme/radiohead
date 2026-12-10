@@ -3,7 +3,7 @@ import { getServerDict } from "@/i18n/server";
 import { AssetCards } from "@/components/asset-cards";
 import { listAssets, type Asset } from "@/modules/assets/repo";
 
-export const metadata = { title: "Sample pack — PrintHub" };
+export const metadata = { title: "Sample pack" };
 
 // Fallbacks shown before any sample is added in the admin panel (and in
 // unconfigured local mode); each opens the download popup with the

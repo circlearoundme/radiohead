@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { FileDown, X } from "lucide-react";
 import type { Asset } from "@/modules/assets/repo";
 import { assetDownloadUrl, formatAssetBytes } from "@/modules/assets/repo";
+import { formatDate } from "@/i18n/format";
 
 export type AssetCardStrings = {
   download: string;
@@ -111,7 +112,7 @@ export function AssetCards({
                   {selected.description || strings.noDescription}
                 </p>
                 <p className="mt-3 font-label text-xs text-muted-foreground">
-                  {strings.updated} {new Date(selected.updatedAt).toLocaleDateString()}
+                  {strings.updated} {formatDate(selected.updatedAt, "en")}
                   {selected.fileSize ? ` · ${formatAssetBytes(selected.fileSize)}` : ""}
                 </p>
                 <a

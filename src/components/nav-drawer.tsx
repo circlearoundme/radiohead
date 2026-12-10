@@ -87,7 +87,7 @@ export function NavDrawer({
               {open && (
                 <motion.button
                   type="button"
-                  aria-label="Close menu"
+                  aria-label={dict.a11y.closeMenu}
                   className="motion-managed fixed inset-0 z-40 cursor-default bg-foreground/20 backdrop-blur-sm"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}

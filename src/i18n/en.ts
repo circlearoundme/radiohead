@@ -1,5 +1,33 @@
 export const en = {
   locale: "en",
+  // Page titles and descriptions come from here so /lt/... is not an English
+  // page with a Lithuanian body: <title>, og:title and the meta description are
+  // what a search result and a shared link actually show.
+  meta: {
+    title: "PrintHub — printing, simply handled",
+    description:
+      "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
+    orderTitle: "Order printing online",
+    orderDescription:
+      "Pick a product, configure sizes, stocks and finishes, and get an instant price for your print run.",
+    productOrderTitle: "Order {product}",
+    productOrderDescription:
+      "Configure {product} — sizes, stocks and finishes, instant price, PDF upload.",
+  },
+  // Labels that only assistive technology reads. They are user-facing copy all
+  // the same: a screen reader in Lithuanian announcing "Close menu" in English is
+  // the same bug as a visible button doing it.
+  a11y: {
+    language: "Language",
+    closeMenu: "Close menu",
+    cookieNotice: "Cookie notice",
+  },
+  notFound: {
+    kicker: "404",
+    title: "This page went to press without us",
+    text: "The link is old, mistyped, or the page moved. The product catalogue is a better place to start.",
+    cta: "Back to the catalogue",
+  },
   header: {
     products: "Products",
     trackAnOrder: "Track an order",

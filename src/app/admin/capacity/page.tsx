@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { StatusChip } from "@/components/admin-order-controls";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
+import { formatDate } from "@/i18n/format";
 
 // PostgREST embeds can come back as an object (many-to-one) or wrapped in an
 // array depending on the client version -- accept both.
@@ -40,7 +41,7 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
               </span>
               <span className="text-muted-foreground">{formatPrice(o.total_cents)}</span>
               <span className="ml-auto font-label text-xs text-muted-foreground">
-                {o.due_date ? `due ${new Date(o.due_date).toLocaleDateString()}` : "no due date"}
+                {o.due_date ? `due ${formatDate(o.due_date, "en")}` : "no due date"}
               </span>
             </li>
           ))}

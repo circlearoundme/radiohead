@@ -3,8 +3,9 @@ import Link from "next/link";
 import type { OrderStatus } from "@/modules/orders/status";
 import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
 import { StatusChip } from "@/components/admin-order-controls";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
+import { formatDate } from "@/i18n/format";
 
 type OrderRow = {
   id: string;
@@ -134,7 +135,7 @@ async function OrdersTable({
                 <StatusChip status={o.status} />
               </td>
               <td className="p-4">
-                {new Date(o.created_at).toLocaleDateString()}
+                {formatDate(o.created_at, "en")}
               </td>
               <td className="p-4 text-right">{formatPrice(o.total_cents)}</td>
             </tr>

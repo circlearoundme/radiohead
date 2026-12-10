@@ -2,6 +2,28 @@ import type { Dict } from "./en";
 
 export const lt: Dict = {
   locale: "lt",
+  meta: {
+    title: "PrintHub — spauda, sutvarkyta paprastai",
+    description:
+      "Konfigūruokite spaudos produktus, gaukite momentinę kainą, įkelkite PDF ir sekite užsakymą nuo priėmimo iki paruošimo.",
+    orderTitle: "Spaudos užsakymas internetu",
+    orderDescription:
+      "Pasirinkite produktą, sukonfigūruokite dydžius, popierių ir apdailą — momentinė jūsų tiražo kaina.",
+    productOrderTitle: "Užsakymas: {product}",
+    productOrderDescription:
+      "{product}: sukonfigūruokite dydžius, popierių ir apdailą, gaukite momentinę kainą, įkelkite PDF.",
+  },
+  a11y: {
+    language: "Kalba",
+    closeMenu: "Uždaryti meniu",
+    cookieNotice: "Slapukų pranešimas",
+  },
+  notFound: {
+    kicker: "404",
+    title: "Šis puslapis išėjo į spaudą be mūsų",
+    text: "Nuoroda sena, surinkta su klaida arba puslapis perkeltas. Geriausia pradėti nuo produktų katalogo.",
+    cta: "Grįžti į katalogą",
+  },
   header: {
     products: "Produktai",
     trackAnOrder: "Sekti užsakymą",
@@ -86,7 +108,7 @@ export const lt: Dict = {
     quantity: "Kiekis",
     turnaround: "Terminas",
     standard: "Įprastas",
-    express: "Express (+35%)",
+    express: "Ekspresas (+35%)",
     delivery: "Pristatymas",
     pickup: "Atsiėmimas",
     courier: "Kurjerio pristatymas",
