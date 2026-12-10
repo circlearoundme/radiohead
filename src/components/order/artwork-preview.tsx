@@ -142,6 +142,8 @@ function PdfPreview({
   }
 
   return (
+    // A rasterised PDF page held as a data URL, not a network image: the
+    // optimizer has nothing to fetch and nothing to resize.
     // eslint-disable-next-line @next/next/no-img-element
     <img src={url} alt={label} className="mt-3 w-40 border border-border" />
   );

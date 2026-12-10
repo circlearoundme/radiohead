@@ -43,13 +43,14 @@ admin/      admin server actions, their shared prologue, and the audit trail
 
 ### Admin actions
 
-`modules/admin/actions.ts` is a `"use server"` file and holds nothing but the 27
+`modules/admin/actions.ts` is a `"use server"` file and holds nothing but the 23
 actions. Everything they have in common lives in `action-support.ts`:
 
 - `withAdmin(handler)` asks "is the caller an admin" and "is the database
   reachable" once, in that order, and hands the body the service client and the
   actor's id. Each action used to open with both questions written out by hand
-  (19 and 23 copies), and four of them asked the second before the first. The
+  (19 bare guards and 23 client checks), and four of them asked the second
+  before the first. The
   action's own validation stays inside its handler, so an unauthorized caller
   still learns nothing about the rules.
 - `productIdBySlug()` — eight actions take a product slug and only need its id.

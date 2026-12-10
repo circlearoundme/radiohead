@@ -17,7 +17,7 @@ import { OrderSummary } from "./order/order-summary";
 import { useArtworkPreview } from "./order/use-artwork-preview";
 import { useArtworkUpload } from "./order/use-artwork-upload";
 import { usePriceEstimate } from "./order/use-price-estimate";
-import type { OrderState } from "./order/types";
+import { customSizeOf, type OrderState } from "./order/types";
 
 function RadioChip({
   checked,
@@ -88,13 +88,7 @@ export function OrderPage({
     (g) => !order.options[g.name],
   );
 
-  const customSize =
-    order.size === "custom"
-      ? {
-          widthMm: Number(order.customWidth),
-          heightMm: Number(order.customHeight),
-        }
-      : null;
+  const customSize = customSizeOf(order);
 
   const customSizeValid =
     order.size !== "custom" ||
@@ -113,7 +107,6 @@ export function OrderPage({
   const { estimate, estimateError, pricing } = usePriceEstimate({
     product,
     order,
-    customSize,
     enabled: configurationValid,
   });
   const {

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import type { Product } from "@/modules/catalog/products";
-import type { Estimate, OrderState } from "./types";
+import { customSizeOf, type Estimate, type OrderState } from "./types";
 
 // The preview price. Debounced by 400ms and one request in flight at a time: a
 // new estimate aborts the one before it, so a fast typist waiting for a number
@@ -10,16 +10,16 @@ import type { Estimate, OrderState } from "./types";
 export function usePriceEstimate(input: {
   product: Product;
   order: OrderState;
-  customSize: { widthMm: number; heightMm: number } | null;
   enabled: boolean;
 }) {
-  const { product, order, customSize, enabled } = input;
+  const { product, order, enabled } = input;
   const [estimate, setEstimate] = useState<Estimate | null>(null);
   const [estimateError, setEstimateError] = useState<string | null>(null);
   const [pricing, setPricing] = useState(false);
 
   useEffect(() => {
     if (!enabled) return;
+    const customSize = customSizeOf(order);
 
     const controller = new AbortController();
     const timer = setTimeout(async () => {
@@ -60,7 +60,6 @@ export function usePriceEstimate(input: {
       clearTimeout(timer);
       setPricing(false);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [product.slug, order, enabled]);
 
   return { estimate, estimateError, pricing };

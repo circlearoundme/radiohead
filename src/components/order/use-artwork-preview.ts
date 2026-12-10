@@ -74,6 +74,9 @@ export function useArtworkPreview(
     return () => {
       cancelled = true;
     };
+    // Deliberately keyed on `uploaded` alone: `selectedFile` is a ref and `dict`
+    // changes only when the whole page does, so neither can alter what this
+    // effect would fetch. Re-running on them would reload the preview.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uploaded]);
 
