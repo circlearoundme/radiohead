@@ -22,7 +22,7 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Apply `supabase/migrations/` in numeric order (0001 → 0028), either with
+Apply `supabase/migrations/` in numeric order (0001 → 0030), either with
 `supabase db push` or by pasting each file into the Supabase SQL editor. The
 later ones carry the RLS policies, the storage buckets, the catalog and their
 security hardening -- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) lists what each

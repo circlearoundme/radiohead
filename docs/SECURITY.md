@@ -50,7 +50,7 @@ project or cloning to a new one.
 | `SUPABASE_SERVICE_ROLE_KEY` | every service-role read, `place_order` | Supabase → Settings → API, then redeploy |
 | `STRIPE_SECRET_KEY` | checkout, capture, invoice | Stripe → Developers → API keys |
 | `STRIPE_WEBHOOK_SECRET` | `/api/webhooks/stripe` | re-create the endpoint secret, update, replay missed events |
-| `CRON_SECRET` | both cron routes | Vercel Cron or the scheduler config |
+| `CRON_SECRET` | all three cron routes | Vercel Cron or the scheduler config |
 | `ADMIN_API_TOKEN` | cron fallback only (no longer accepted by the proof route) | scheduler config |
 | `RESEND_API_KEY` | transactional email | Resend dashboard |
 | `SENTRY_AUTH_TOKEN` | source-map upload at build | Sentry → Settings → Auth tokens |
@@ -189,6 +189,47 @@ user, `/api/files/signed-url` 40/min, `placeOrder` 10/min per connection,
 `/api/locale` 20/min. The
 client key comes from `x-vercel-forwarded-for`, then `x-real-ip`, then the last
 `x-forwarded-for` hop — never the client-supplied first entry.
+
+## Order capability tokens
+
+A guest order is reachable through a token, not through its UUID: the UUID is in
+emails, logs and referrers. Since the fifth audit round that token is delivered
+as an `httpOnly`, `sameSite=lax` cookie (`ot_<orderId>`, 30 days, path `/`) set
+by the server action that places the order, and the pages strip `?t=` from the
+address bar with `history.replaceState` once they have read it.
+
+The `?t=` form still exists and still works, because an email link may be opened
+on a device that has no cookie. What it must not do is stay in a URL that a
+referrer or an analytics script can copy, so the app never puts it there itself:
+`placeOrder` redirects without it, and neither Stripe return URL carries it.
+If you ever add a link that does, add it to the scrubber in
+`sentry-common.ts` as well.
+
+## Cron schedule
+
+`vercel.json` drives three, all guarded by `authorizedMachineRequest`:
+
+| Route | When | What it does |
+| --- | --- | --- |
+| `/api/cron/auto-approve` | daily 03:00 | captures proofs nobody answered within `AUTO_APPROVE_DAYS` |
+| `/api/cron/cleanup` | daily 03:30 | deletes artwork past its retention window and uploads that never became an order |
+| `/api/cron/reconcile` | hourly | captures approved orders whose payment was never captured, and records payments Stripe says are already captured |
+
+The third exists because `approveAndCapture` sets the order status before it asks
+Stripe for money. A failure between the two used to leave an approved order with
+an expiring authorization and nothing looking at it again.
+
+`/api/health` is the unauthenticated liveness probe for an uptime monitor. It
+answers `{ ok: true }` and reads nothing, so it stays green during a database
+outage. `/api/status` is the operator's view and needs an admin session.
+
+## Consent
+
+`components/consent-store.ts` holds the answer to the cookie notice and
+`AnalyticsWithConsent` is the only mount point for `@vercel/analytics`, so
+analytics stays off until the visitor says yes and stays off when they say no.
+Sentry starts regardless: it is the mechanism that would report a breach, and it
+is configured with no cookies, headers, bodies, query strings or user identity.
 
 ## Injection sinks
 

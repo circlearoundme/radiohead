@@ -62,6 +62,35 @@ export async function POST(req: NextRequest) {
   const id = randomUUID();
   const service = await supabaseServiceClient();
 
+  // The size and type above are the browser's claim. The object itself is the
+  // authority, and the row is what the admin job sheet and the size ceiling
+  // read, so ask storage before writing them down. A missing entry is not a
+  // rejection: the tus upload can still be settling, and an unregistered
+  // object is removed by the cleanup cron.
+  let verifiedSize = sizeBytes;
+  let verifiedType = contentType;
+  if (service) {
+    const segments = storageKey.split("/");
+    const objectName = segments.pop() ?? "";
+    const folder = segments.join("/");
+    const { data: listed } = await service.storage
+      .from("artwork")
+      .list(folder, { search: objectName, limit: 1 });
+    const entry = listed?.find((e) => e.name === objectName);
+    const size = entry?.metadata?.size;
+    const mimetype = entry?.metadata?.mimetype;
+    if (typeof size === "number" && size !== sizeBytes) {
+      if (size > maxFileSizeMb() * 1024 * 1024) {
+        return NextResponse.json(
+          { error: `Maximum size is ${maxFileSizeMb()} MB.` },
+          { status: 400 },
+        );
+      }
+      verifiedSize = size;
+    }
+    if (typeof mimetype === "string" && mimetype) verifiedType = mimetype;
+  }
+
   let callerId: string | null = null;
   if (isSupabaseConfigured()) {
     const { supabase } = getSupabaseRouteClient(req);
@@ -95,13 +124,15 @@ export async function POST(req: NextRequest) {
       storage_key: storageKey,
       original_filename: filename,
       filename,
-      size_bytes: sizeBytes,
-      content_type: contentType,
+      size_bytes: verifiedSize,
+      content_type: verifiedType,
       order_id: null,
       created_by: callerId,
       validation: {
-        sizeBytes,
-        contentType,
+        sizeBytes: verifiedSize,
+        contentType: verifiedType,
+        declaredSizeBytes: sizeBytes,
+        declaredContentType: contentType,
       },
     });
     if (error) {

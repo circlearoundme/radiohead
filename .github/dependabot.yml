@@ -1,0 +1,35 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: "/"
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      # Next, React and the type packages move together or not at all.
+      framework:
+        patterns:
+          - next
+          - eslint-config-next
+          - react
+          - react-dom
+          - "@types/*"
+      # Test and tooling updates are noise next to runtime ones.
+      tooling:
+        dependency-type: development
+        patterns:
+          - "*"
+    ignore:
+      # A major needs a migration, not a pull request. The security checks that
+      # do matter run in CI on every push (`npm audit --audit-level=high`).
+      - dependency-name: next
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react
+        update-types: ["version-update:semver-major"]
+      - dependency-name: react-dom
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
