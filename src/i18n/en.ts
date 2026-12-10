@@ -327,6 +327,10 @@ export const en = {
         "Canceled or never-paid order: it can be deleted together with its uploaded files. Paid orders are kept for accounting.",
       history: "History",
       actor: "actor {id}",
+      suppliers: "Suppliers",
+      suppliersNote:
+        "Everyone registered to produce this product. Staff pick who takes a given job.",
+      noSuppliers: "No suppliers registered for this product yet.",
     },
     products: {
       dbMissing: "The database is not configured, so there are no products to manage.",

@@ -318,6 +318,10 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
         "Atšauktas arba neapmokėtas užsakymas: jį galima ištrinti kartu su įkeltais failais. Apmokėti užsakymai saugomi apskaitai.",
       history: "Istorija",
       actor: "atlikėjas {id}",
+      suppliers: "Tiekėjai",
+      suppliersNote:
+        "Visi, registruoti šio produkto gamybai. Konkretų darbą priskiria darbuotojai.",
+      noSuppliers: "Šiam produktui tiekėjų dar neregistruota.",
     },
     products: {
       dbMissing: "Duomenų bazė nesukonfigūruota, todėl produktų valdyti negalima.",

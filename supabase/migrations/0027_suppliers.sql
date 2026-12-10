@@ -1,7 +1,11 @@
--- 0026: suppliers.
+-- 0027: suppliers.
 --
 -- Products can be produced by more than one supplier (many-to-many), and the
 -- admin order view lists the suppliers registered for the ordered product.
+--
+-- Numbered 0027 because 0026 is the catalog translation migration, which shipped
+-- first; two files claiming one number means the shop cannot tell from
+-- schema_migrations which one it has already applied.
 -- Only the service role touches these tables: no policies, RLS on, and the
 -- client roles lost all table privileges in 0025.
 
