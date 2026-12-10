@@ -29,7 +29,10 @@ async function orderProductName(orderId: string): Promise<string | null> {
 const proofSchema = z.object({
   storageKey: z
     .string()
-    .regex(/^[A-Za-z0-9-]{1,60}(\/[A-Za-z0-9._%-]{1,150}){1,2}$/),
+    // The same shape `POST /api/orders/files` enforced when the object was
+    // registered. The two disagreed: this one allowed `%`, which `safeFileName`
+    // strips, so a key no uploader can produce was accepted here.
+    .regex(/^[A-Za-z0-9-]{1,60}\/[A-Za-z0-9-]{1,60}\/[A-Za-z0-9._-]{1,150}$/),
   filename: z.string().min(1).max(255),
   requotedTotalCents: z.number().int().min(1).optional(),
 });
@@ -98,20 +101,31 @@ export async function POST(
     role: "proof",
   });
   if (fileError) {
-    // 0028: one row per stored object. A second proof row for the same key means
-    // the request is confused, not that the proof went out; anything else is a
-    // write that did not land, and the caller must not be told it did.
+    // 0028: one row per stored object. A 23505 is a retry of this very request
+    // (the row was written, the order update below was not), so it has to be
+    // allowed to continue -- answering 409 here made the 503 below a dead end
+    // for that file, and the remedy it printed could not work. A key that
+    // belongs to another order or another role is still a conflict.
     if (fileError.code === "23505") {
+      const { data: existing } = await supabase
+        .from("order_files")
+        .select("order_id, role")
+        .eq("storage_key", body.data.storageKey)
+        .maybeSingle<{ order_id: string | null; role: string | null }>();
+      const ours = existing?.order_id === id && existing?.role === "proof";
+      if (!ours) {
+        return NextResponse.json(
+          { error: "This file is already registered for an order." },
+          { status: 409 },
+        );
+      }
+    } else {
+      console.error("proof: could not record the file", fileError);
       return NextResponse.json(
-        { error: "This file is already registered for an order." },
-        { status: 409 },
+        { error: "Could not record the proof file." },
+        { status: 500 },
       );
     }
-    console.error("proof: could not record the file", fileError);
-    return NextResponse.json(
-      { error: "Could not record the proof file." },
-      { status: 500 },
-    );
   }
 
   const updates: Record<string, unknown> = {
@@ -158,6 +172,21 @@ export async function POST(
     console.error(`proof (${id}): ${label} failed`, error),
   );
   await db.write("orders.proof_sent", supabase.from("orders").update(updates).eq("id", id));
+  if (body.data.requotedTotalCents) {
+    // The order now costs what the proof says, so its line has to say it too:
+    // the admin order page, the stats page and the invoice all read
+    // `order_items.line_total_cents` and would otherwise quote the old price
+    // beside the new total. `payments.amount_cents` is deliberately left alone --
+    // it records what was *authorized* at Stripe, and the capture takes the
+    // smaller of the two (`captureAmountCents`).
+    await db.write(
+      "order_items.requote",
+      supabase
+        .from("order_items")
+        .update({ line_total_cents: body.data.requotedTotalCents })
+        .eq("order_id", id),
+    );
+  }
   await db.write(
     "order_events.proof_sent",
     supabase.from("order_events").insert({

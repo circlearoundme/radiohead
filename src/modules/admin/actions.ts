@@ -1,6 +1,7 @@
 "use server";
 
 import { recordAdminAudit } from "./audit";
+import { createWriteTracker } from "@/lib/db-write";
 import { ORDER_STATUSES, canTransition, type OrderStatus } from "@/modules/orders/status";
 import { approveAndCapture } from "@/modules/orders/approve";
 import { releasePaymentOnCancel } from "@/modules/orders/payment-release";
@@ -316,6 +317,20 @@ export async function setUserRole(input: {
       .eq("id", input.profileId)
       .maybeSingle();
 
+    // The panel must not be able to run out of admins. Two other checks already
+    // make that unreachable today (an admin cannot demote themselves, and an
+    // admin account cannot be deleted), but they are two separate rules standing
+    // where one invariant belongs: whoever relaxes either of them should not have
+    // to notice this one.
+    if (target?.role === "admin" && input.role !== "admin") {
+      const { count } = await supabase
+        .from("profiles")
+        .select("id", { count: "exact", head: true })
+        .eq("role", "admin");
+      if ((count ?? 0) <= 1)
+        return { error: "This is the only admin account, so it cannot be demoted." };
+    }
+
     const { error } = await supabase
       .from("profiles")
       .update({ role: input.role })
@@ -371,7 +386,7 @@ export async function createProduct(input: {
 
     // Minimal orderable setup: one size option and one pricing tier. Options
     // can be fleshed out from the product edit page afterwards.
-    await supabase.from("product_options").insert({
+    const { error: optionError } = await supabase.from("product_options").insert({
       product_id: product.id,
       name: "size",
       value: "standard",
@@ -379,12 +394,21 @@ export async function createProduct(input: {
       group_label: "Size",
       option_label: "Standard",
     });
-    await supabase.from("pricing_rules").insert({
+    const { error: tierError } = await supabase.from("pricing_rules").insert({
       product_id: product.id,
       min_quantity: 1,
       max_quantity: input.maxQuantity,
       unit_price_cents: input.basePriceCents,
     });
+    // A product with no size or no tier is filtered out of `getProducts()`, so it
+    // is listed nowhere and cannot be quoted: "created" would be a lie the
+    // operator cannot see until a customer tries.
+    if (optionError || tierError) {
+      revalidateCatalog(slug);
+      return {
+        error: `The product was created, but its first size or price row did not save (${(optionError ?? tierError)!.message}). Add them on the product page before selling it.`,
+      };
+    }
 
     revalidateCatalog(slug);
     return {};
@@ -460,14 +484,20 @@ export async function setOrderStatus(input: {
       .eq("id", input.orderId);
     if (error) return { error: error.message };
 
-    await supabase.from("order_events").insert({
-      order_id: input.orderId,
-      status: input.status,
-      actor,
-      note:
-        input.note.trim() ||
-        `Status manually set from ${from} to ${input.status} by staff.`,
-    });
+    const db = createWriteTracker((label, error) =>
+      console.error(`setOrderStatus (${input.orderId}): ${label} failed`, error),
+    );
+    await db.write(
+      "order_events.status",
+      supabase.from("order_events").insert({
+        order_id: input.orderId,
+        status: input.status,
+        actor,
+        note:
+          input.note.trim() ||
+          `Status manually set from ${from} to ${input.status} by staff.`,
+      }),
+    );
 
     await recordAdminAudit({
       actor,
@@ -482,16 +512,26 @@ export async function setOrderStatus(input: {
       // goes into the order's own history where the desk will find it.
       const release = await releasePaymentOnCancel(input.orderId, actor);
       if (release.reason === "needs-manual-refund" || release.reason === "db") {
-        await supabase.from("order_events").insert({
-          order_id: input.orderId,
-          status: "canceled",
-          actor,
-          note: release.detail ?? "The payment needs a manual refund.",
-        });
+        await db.write(
+          "order_events.release",
+          supabase.from("order_events").insert({
+            order_id: input.orderId,
+            status: "canceled",
+            actor,
+            note: release.detail ?? "The payment needs a manual refund.",
+          }),
+        );
       }
     }
 
     revalidateOrder(input.orderId);
+    // The status itself landed, so this is not "the change failed": it is "the
+    // change has no history line", which the desk has to know because the order
+    // page is the only place that would have shown it.
+    if (db.failed)
+      return {
+        error: `The status was set, but its history entry did not save (${db.failures.join(", ")}). Add a note to this order.`,
+      };
     return {};
   });
 }
@@ -569,19 +609,40 @@ export async function deleteOrder(input: {
           "This order has a payment or invoice record. Cancel it instead; deleting would erase the only trace of the money.",
       };
 
-    // Remove uploaded artwork from storage first (order_files rows cascade).
+    // Artwork first, and not because anything cascades. `order_files.order_id` is
+    // `on delete set null` (0005), so deleting the order would leave every row
+    // behind unclaimed -- the exact shape `guestMayPreview()` hands a signed URL
+    // to -- for the cleanup cron to collect a week later. The object is removed
+    // before its row for the same reason: a row deleted without its object leaves
+    // an upload nothing can find again.
     const { data: files } = await supabase
       .from("order_files")
       .select("storage_key")
       .eq("order_id", input.orderId);
+
     if (files && files.length > 0) {
       const paths = files
         .map((f) => f.storage_key)
         .filter((k): k is string => Boolean(k));
       if (paths.length > 0) {
-        // Best effort; a missing object must not block the delete.
-        await supabase.storage.from("artwork").remove(paths);
+        const { error: removeError } = await supabase.storage
+          .from("artwork")
+          .remove(paths);
+        // Refuse rather than half-delete: with the rows gone there is nothing
+        // left to tell the cleanup cron which object to retry.
+        if (removeError)
+          return {
+            error: `The artwork could not be removed from storage (${removeError.message}), so nothing was deleted. Try again.`,
+          };
       }
+      const { error: filesError } = await supabase
+        .from("order_files")
+        .delete()
+        .eq("order_id", input.orderId);
+      if (filesError)
+        return {
+          error: `The artwork rows could not be removed (${filesError.message}), so the order was kept. Try again.`,
+        };
     }
 
     const { error } = await supabase
@@ -801,16 +862,32 @@ export async function sendOrderInvoice(input: {
             : `Invoice ${result.invoiceId} was created and emailed, but recording it failed (${paymentError.message}). Reconcile it in Stripe before invoicing again.`,
       };
     }
-    await supabase.from("order_events").insert({
-      order_id: input.orderId,
-      status: order.status,
-      actor,
-      note: `Stripe invoice ${result.invoiceId} emailed to ${email} (14-day terms).`,
-    });
-    await supabase
-      .from("orders")
-      .update({ payment_status: "invoiced" })
-      .eq("id", input.orderId);
+    const db = createWriteTracker((label, error) =>
+      console.error(`invoice (${input.orderId}): ${label} failed`, error),
+    );
+    await db.write(
+      "order_events.invoiced",
+      supabase.from("order_events").insert({
+        order_id: input.orderId,
+        status: order.status,
+        actor,
+        note: `Stripe invoice ${result.invoiceId} emailed to ${email} (14-day terms).`,
+      }),
+    );
+    await db.write(
+      "orders.payment_status",
+      supabase
+        .from("orders")
+        .update({ payment_status: "invoiced" })
+        .eq("id", input.orderId),
+    );
+    // The invoice is out and the payments row exists, so this order is invoiced
+    // whether or not these two landed. A silent failure leaves it reading
+    // `awaiting_payment` in the desk while Stripe waits for money.
+    if (db.failed)
+      return {
+        error: `Invoice ${result.invoiceId} was created and emailed, but this order's records did not update (${db.failures.join(", ")}). Reconcile it in Stripe before invoicing again.`,
+      };
 
     await recordAdminAudit({
       actor,
