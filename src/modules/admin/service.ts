@@ -1,10 +1,10 @@
-import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 
-export async function adminServiceClient(): Promise<SupabaseClient | null> {
-  if (!isSupabaseConfigured()) return null;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
+// "The admin client" is the same service-role client every other server path
+// uses; it keeps its own name because the admin module's call sites read better
+// for it, and because the previous implementation (one createClient per call)
+// lived here.
+export function adminServiceClient(): Promise<SupabaseClient | null> {
+  return supabaseServiceClient();
 }

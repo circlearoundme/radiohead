@@ -6,6 +6,7 @@ import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import { formatDate } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
+import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 type OrderRow = {
   id: string;
@@ -29,13 +30,6 @@ function embedName(v: unknown): string | null {
   return null;
 }
 
-async function serviceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
-}
 
 async function OrdersTable({ status, date }: { status: string; date: string }) {
   const { locale, dict } = await getServerDict();

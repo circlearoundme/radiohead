@@ -1,10 +1,16 @@
+import { cache } from "react";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AdminCheck =
   | { ok: true; id: string }
   | { ok: false; reason: "nosession" | "norole" };
 
-export async function isSignedInAdminDetailed(): Promise<AdminCheck> {
+// Wrapped in React's `cache()`: the admin layout and the page inside it render in
+// parallel and both guard themselves, and every server action re-checks. Without
+// this, one admin page render cost two `getUser()` round-trips plus two profile
+// reads, and an action cost another. The cache is per request, so it cannot leak
+// a session between visitors.
+export const isSignedInAdminDetailed = cache(async (): Promise<AdminCheck> => {
   const supabase = await getSupabaseServerClient();
   if (!supabase) return { ok: false, reason: "nosession" };
 
@@ -55,25 +61,17 @@ export async function isSignedInAdminDetailed(): Promise<AdminCheck> {
     return { ok: true, id: userId };
   }
   return { ok: false, reason: "norole" };
-}
+});
 
 export async function isSignedInAdmin(): Promise<boolean>;
 export async function isSignedInAdmin(withUser: true): Promise<{ id: string } | null>;
-export async function isSignedInAdmin(withUser?: true): Promise<boolean | { id: string } | null> {
-  const supabase = await getSupabaseServerClient();
-  if (!supabase) return false;
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return false;
-
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle<{ role: string }>();
-
-  const ok = profile?.role === "admin" || profile?.role === "staff";
-  return withUser ? (ok ? { id: user.id } : null) : ok;
+export async function isSignedInAdmin(
+  withUser?: true,
+): Promise<boolean | { id: string } | null> {
+  // One implementation, one cached check. This used to repeat the getUser() and
+  // profile read without the refresh-retry fallback, so the boolean answer and
+  // the detailed answer could disagree about the same visitor.
+  const state = await isSignedInAdminDetailed();
+  if (withUser) return state.ok ? { id: state.id } : null;
+  return state.ok;
 }

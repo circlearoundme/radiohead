@@ -14,6 +14,7 @@ import { requireAdmin } from "@/modules/auth/require-admin";
 import { formatDate, formatDateTime } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
 import { interpolate } from "@/i18n/format";
+import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 // Mirrors DELETABLE_ORDER_STATUSES in modules/admin/actions.ts.
 const DELETABLE_STATUSES = new Set([
@@ -33,13 +34,6 @@ type FileRow = {
   created_at: string;
 };
 
-async function serviceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
-}
 
 async function Detail({
   params,

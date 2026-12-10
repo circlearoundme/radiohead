@@ -4,6 +4,7 @@ import { isSignedInAdmin } from "@/modules/auth/admin";
 import { canTransition, type OrderStatus } from "@/modules/orders/status";
 import { currentAdminId } from "@/modules/admin/actor";
 import { approveAndCapture } from "@/modules/orders/approve";
+import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 const transitionSchema = z.object({
   to: z.enum([
@@ -21,13 +22,6 @@ const transitionSchema = z.object({
   reason: z.string().min(3).max(500).optional(),
 });
 
-async function serviceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
-}
 
 export async function POST(
   req: NextRequest,

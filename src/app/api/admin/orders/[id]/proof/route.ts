@@ -7,6 +7,7 @@ import {
 import { ProofEmail } from "@/modules/emails/templates/proof-email";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { siteUrl } from "@/lib/site-url";
+import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 async function orderProductName(orderId: string): Promise<string | null> {
   const supabase = await serviceClient();
@@ -31,13 +32,6 @@ const proofSchema = z.object({
   requotedTotalCents: z.number().int().min(1).optional(),
 });
 
-async function serviceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
-}
 
 // A signed-in admin or staff session only: the previous static `x-admin-token`
 // path let one shared secret upload proofs (and email buyers) for any order,

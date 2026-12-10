@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getProductBySlug } from "@/modules/catalog/repo";
-import { quoteProduct } from "@/modules/pricing/quote";
+import { quoteForOrder } from "@/modules/pricing/quote-order";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 
 const priceRequestSchema = z.object({
@@ -51,7 +51,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const quote = quoteProduct(product, {
+    const quote = await quoteForOrder(product, {
       quantity: parsed.data.qty,
       size: parsed.data.size,
       options: parsed.data.options,

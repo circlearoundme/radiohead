@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { supabaseServiceClient } from "@/lib/supabase/service";
+import { secretMatches } from "@/lib/secret-compare";
 
 function retentionDays(): number {
   const raw = Number(process.env.ARTWORK_RETENTION_DAYS);
@@ -10,8 +12,6 @@ function orphanDays(): number {
   const raw = Number(process.env.ORPHAN_UPLOAD_DAYS);
   return Number.isFinite(raw) && raw > 0 ? raw : 7;
 }
-
-import { secretMatches } from "@/lib/secret-compare";
 
 function authorized(req: NextRequest): boolean {
   const token = process.env.ADMIN_API_TOKEN;
@@ -27,6 +27,14 @@ export async function GET(req: NextRequest) {
   return POST(req);
 }
 
+// How many files one pass may touch. The sweep used to select every matching row
+// in one query and delete them serially: fine at a hundred rows, a timeout and a
+// half-deleted batch at ten thousand. A batch keeps one invocation short and
+// bounded, and the loop drains a backlog across a few invocations instead.
+const BATCH = 200;
+
+type FileRow = { id: string; storage_key: string | null; role: string };
+
 export async function POST(req: NextRequest) {
   if (!authorized(req)) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
@@ -35,10 +43,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Storage is not configured." }, { status: 503 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
+  const client = await supabaseServiceClient();
+  if (!client) {
+    return NextResponse.json({ error: "Storage is not configured." }, { status: 503 });
+  }
+  const supabase = client;
 
   const retentionCutoff = new Date(
     Date.now() - retentionDays() * 24 * 60 * 60 * 1000,
@@ -62,47 +71,65 @@ export async function POST(req: NextRequest) {
       .in("status", ["canceled", "payment_failed", "payment_expired"])
       .lt("created_at", orphanCutoff),
   ]);
+
   const staleOrderIds = [
     ...new Set([...(finished ?? []), ...(abandoned ?? [])].map((o) => o.id)),
   ];
 
-  // 2. Orphaned uploads never attached to an order.
-  const { data: orphans } = await supabase
-    .from("order_files")
-    .select("id, storage_key, role, created_at")
-    .is("order_id", null)
-    .lt("created_at", orphanCutoff);
-
-  const staleFiles =
-    staleOrderIds.length > 0
-      ? (
-          await supabase
-            .from("order_files")
-            .select("id, storage_key, role")
-            .in("order_id", staleOrderIds)
-            .eq("role", "artwork")
-        ).data ?? []
-      : [];
-
-  const all = [...(orphans ?? []), ...staleFiles];
   let objectsDeleted = 0;
   let rowsDeleted = 0;
+  let batches = 0;
 
-  for (const f of all) {
-    if (f.storage_key) {
-      const { error } = await supabase.storage
-        .from("artwork")
-        .remove([f.storage_key]);
-      if (!error) objectsDeleted += 1;
+  async function sweepRows(rows: FileRow[]) {
+    for (const f of rows) {
+      if (f.storage_key) {
+        const { error } = await supabase.storage
+          .from("artwork")
+          .remove([f.storage_key]);
+        if (!error) objectsDeleted += 1;
+      }
+      await supabase.from("order_files").delete().eq("id", f.id);
+      rowsDeleted += 1;
     }
-    await supabase.from("order_files").delete().eq("id", f.id);
-    rowsDeleted += 1;
+  }
+
+  // 2. Orphaned uploads never attached to an order, and artwork of the stale
+  //    orders from step 1. Each pass takes one batch, so an invocation finishes.
+  for (;;) {
+    const { data: orphans } = await supabase
+      .from("order_files")
+      .select("id, storage_key, role")
+      .is("order_id", null)
+      .lt("created_at", orphanCutoff)
+      .limit(BATCH);
+
+    if (!orphans?.length) break;
+    await sweepRows(orphans as FileRow[]);
+    batches += 1;
+    if (orphans.length < BATCH) break;
+  }
+
+  // Stale-order artwork is swept a batch of orders at a time: the row selection
+  // is per order, and an `in` list of ten thousand uuids is its own problem.
+  for (let i = 0; i < staleOrderIds.length; i += BATCH) {
+    const chunk = staleOrderIds.slice(i, i + BATCH);
+    const { data: staleFiles } = await supabase
+      .from("order_files")
+      .select("id, storage_key, role")
+      .in("order_id", chunk)
+      .eq("role", "artwork");
+    if (staleFiles?.length) {
+      await sweepRows(staleFiles as FileRow[]);
+      batches += 1;
+    }
   }
 
   return NextResponse.json({
     artworkRetentionDays: retentionDays(),
     abandonedOrderArtworkDays: orphanDays(),
     orphanUploadDays: orphanDays(),
+    batchSize: BATCH,
+    batches,
     objectsDeleted,
     rowsDeleted,
   });

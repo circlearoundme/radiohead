@@ -5,6 +5,7 @@ import {
   sendTransactionalEmail,
 } from "@/modules/emails/send";
 import { ConfirmationEmail } from "@/modules/emails/templates/proof-email";
+import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 async function orderProductName(supabase: NonNullable<Awaited<ReturnType<typeof serviceClient>>>, orderId: string): Promise<string> {
   const { data } = await supabase
@@ -30,13 +31,6 @@ type PaymentRow = {
   amount_cents: number;
 };
 
-async function serviceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
-}
 
 export async function approveAndCapture(
   orderId: string,

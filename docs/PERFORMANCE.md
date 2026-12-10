@@ -28,3 +28,28 @@ Product cards and the uploaded-file preview now use `next/image` with
 stability still apply. Re-measure LCP on the landing page after merging:
 once image hosts are known, switch to explicit `remotePatterns` and drop
 `unoptimized` to enable AVIF/WebP resizing.
+
+## Request-path costs (December 2026)
+
+Five changes from the second audit, all of them removing work that happened on
+every request or several times inside one.
+
+| Cost | Was | Now |
+| --- | --- | --- |
+| Auth in middleware | `auth.getUser()` on every non-static request: one network round-trip to Supabase auth, on every page, to answer "is there a session?" | `auth.getSession()`, which reads the cookie and checks the JWT locally. The pages and route handlers still verify with `getUser()` and can refresh; the middleware only needs to know whether a session exists to redirect `/account` |
+| Service client | A `createClient()` per call, in seven files, each with its own `await import("@supabase/supabase-js")` | One instance per process (`src/lib/supabase/service.ts`), rebuilt only if the URL or key changes, so a rotated key still takes effect without a restart |
+| `placeOrder` session reads | Up to three `getUser()` calls in one action (place, notify, redirect) | One, read at the top and reused |
+| Admin guard | The layout, the page inside it and every action each ran `getUser()` + a profile read; two implementations answered the same question | `isSignedInAdminDetailed` is wrapped in React's `cache()`, so one render is one check, and `isSignedInAdmin` now derives from it instead of repeating the work |
+| Cleanup cron | Selected every matching `order_files` row in one query and deleted them one by one: unbounded in both directions | Batches of 200 per pass, looping until a batch comes back short, and orders swept in chunks instead of one giant `in` list |
+
+Two of these are also correctness fixes and are written up in
+[SECURITY.md](SECURITY.md#second-pass-money-and-file-state-december-2026).
+
+### One pricing path
+
+`/api/price` (the configurator preview) and `placeOrder` (the charge) both called
+`quoteProduct` and then handled the shop's minimum order value themselves. Now
+both call `quoteForOrder()` (`src/modules/pricing/quote-order.ts`), which prices
+and applies the floor in one place, so the number on screen and the number on the
+card cannot be two implementations of the same idea. The client still clamps and
+explains the floor for display; it is no longer the only thing doing it.
