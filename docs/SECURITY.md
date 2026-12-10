@@ -205,6 +205,23 @@ that table is not guaranteed to be the admin panel.
 cookie. It refuses an `Origin` that does not match the request host, so another
 site cannot flip a visitor's language, and it is rate limited like the rest.
 
+## Second pass: money and file state (December 2026)
+
+Five findings that the first audit missed, all about *state that is written but
+not verified*.
+
+| Finding | What went wrong | Now |
+| --- | --- | --- |
+| Webhook writes | Every PostgREST write in `webhooks/stripe` was awaited and its `{ error }` discarded. The handler answered `{ received: true }`, the event stayed claimed in `processed_events`, and Stripe never retried: an authorized card could leave the order in `awaiting_payment` forever | Every write goes through `createWriteTracker()` (`src/lib/db-write.ts`). Any failure releases the claim and answers 503, so Stripe retries, and the label of the failed write is in the log |
+| `place_order` artwork claim | The ownership check and the `update` were separate statements with no lock. Two concurrent placements of the same file id both passed, the second `update` matched nothing, and the order shipped without artwork | `0028` locks the rows with `select … for update` before inspecting them and asserts the update's row count; a lost file raises instead of returning an order id |
+| `order_files.storage_key` | No uniqueness, and registration only requires a `guest/` prefix: a leaked key could be registered again, leaving two rows for one object | `0028` deduplicates and adds a unique index; the registration route treats a repeat from the same uploader as the same upload and anyone else's as a conflict (409) |
+| Proof upload | Any regex-shaped key was accepted, so a proof row could point at a missing object or another order's artwork | The route asks storage whether the object exists in `artwork` first (400 if not), and maps a duplicate key to 409 |
+| Partial refund | `charge.refunded` wrote `paid` for a partial refund, which reads as settled in full and could downgrade an `authorized` payment | `0028` adds `partially_refunded`; the handler writes it |
+
+The fifth finding of that pass is a deployment task, not a code task: the CSP is
+still `Report-Only` until `CSP_ENFORCE=1`, so until then it reports rather than
+blocks.
+
 ## When something breaks
 
 `src/app/error.tsx` is the route error boundary and `src/app/global-error.tsx`

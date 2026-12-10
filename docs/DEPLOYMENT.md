@@ -14,13 +14,16 @@ code cannot enforce.
 
 1. Create a project at supabase.com (free tier works).
 2. In the SQL editor, run every file in `supabase/migrations/` in numeric
-   order (0001 → 0027). This creates the schema, RLS policies, the `place_order`
+   order (0001 → 0028). This creates the schema, RLS policies, the `place_order`
    function, the storage buckets and the product catalog. `0022`, `0023`, `0024`,
-   `0025`, `0026` and `0027` are the security-hardening, audit, storage-policy,
-   privilege-minimisation, catalog-translation and supplier migrations — do not
-   skip them. `0027` adds `suppliers` and `product_suppliers`; the shop registers
+   `0025` through `0028` are the security-hardening, audit, storage-policy,
+   privilege-minimisation, catalog-translation, supplier and claim-race
+   migrations — do not skip them. `0027` adds `suppliers` and `product_suppliers`; the shop registers
    them on `/admin/products/<slug>`, and they are optional (a product with no
-   supplier still orders normally).
+   supplier still orders normally). `0028` locks the artwork claim in
+   `place_order`, makes `order_files.storage_key` unique and adds
+   `partially_refunded` to the `payment_status` enum; it deletes duplicate
+   `order_files` rows first, keeping the one attached to an order.
    `0026` also seeds the Lithuanian taglines, descriptions and option labels for
    the eight products the catalog ships with. `supabase/tests/rls_test.sql` verifies the policies
    afterwards; `docs/SECURITY.md` has the `SUPABASE_DB_URL` it needs.

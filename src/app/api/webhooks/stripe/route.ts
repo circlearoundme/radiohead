@@ -7,6 +7,7 @@ import {
   sendTransactionalEmail,
 } from "@/modules/emails/send";
 import { OrderConfirmationEmail } from "@/modules/emails/templates/order-confirmation-email";
+import { createWriteTracker } from "@/lib/db-write";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 async function orderStatus(
@@ -45,9 +46,14 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid signature." }, { status: 400 });
   }
 
-  // M2: when the database is unreachable or a write fails, answer 5xx so
-  // Stripe retries the event instead of silently losing it.
-  let dbFailure = false;
+  // M2: when the database is unreachable or a write fails, answer 5xx so Stripe
+  // retries the event instead of silently losing it. `db` is the whole mechanism:
+  // every write below is awaited through it, because a discarded PostgREST error
+  // used to leave the handler answering 200 with the state change missing -- and
+  // the event already claimed, so Stripe never came back.
+  const db = createWriteTracker((label, error) =>
+    console.error(`stripe webhook ${event.type} (${event.id}): ${label} failed`, error),
+  );
 
   // Idempotency (0019): claim the event id first. If the insert returns no
   // row, this event was already processed (retry or concurrent delivery) --
@@ -96,7 +102,7 @@ export async function POST(req: Request) {
 
   if (event.type === "checkout.session.completed") {
     const supabase = await serviceClient();
-    if (!supabase) dbFailure = true;
+    if (!supabase) db.fail("client");
 
     // Plan requirement: take the state from the object that owns it,
     // retrieved fresh -- a late or duplicate event must not write stale
@@ -126,10 +132,10 @@ export async function POST(req: Request) {
       if (order && ["awaiting_payment", "payment_failed", "payment_expired"].includes(order.status)) {
         const guestEmail = session.customer_details?.email ?? null;
         if (guestEmail) {
-          await supabase
-            .from("orders")
-            .update({ guest_email: guestEmail })
-            .eq("id", orderId);
+          await db.write(
+            "orders.guest_email",
+            supabase.from("orders").update({ guest_email: guestEmail }).eq("id", orderId),
+          );
         }
         const { data: payment } = await supabase
           .from("payments")
@@ -143,33 +149,45 @@ export async function POST(req: Request) {
             : (session.payment_intent?.id ?? null);
 
         if (payment) {
-          await supabase
-            .from("payments")
-            .update({
-              provider_ref: intentRef ?? payment.provider_ref,
+          await db.write(
+            "payments.authorized",
+            supabase
+              .from("payments")
+              .update({
+                provider_ref: intentRef ?? payment.provider_ref,
+                amount_cents: session.amount_total ?? 0,
+                status: "authorized",
+              })
+              .eq("provider_ref", payment.provider_ref),
+          );
+        } else {
+          await db.write(
+            "payments.insert",
+            supabase.from("payments").insert({
+              order_id: orderId,
+              provider: "stripe",
+              provider_ref: intentRef ?? session.id,
               amount_cents: session.amount_total ?? 0,
               status: "authorized",
-            })
-            .eq("provider_ref", payment.provider_ref);
-        } else {
-          await supabase.from("payments").insert({
-            order_id: orderId,
-            provider: "stripe",
-            provider_ref: intentRef ?? session.id,
-            amount_cents: session.amount_total ?? 0,
-            status: "authorized",
-          });
+            }),
+          );
         }
 
-        await supabase
-          .from("orders")
-          .update({ status: "paid_on_hold", payment_status: "authorized" })
-          .eq("id", orderId);
-        await supabase.from("order_events").insert({
-          order_id: orderId,
-          status: "paid_on_hold",
-          note: `Payment authorized (event ${event.id}), held until proof approval.`,
-        });
+        await db.write(
+          "orders.paid_on_hold",
+          supabase
+            .from("orders")
+            .update({ status: "paid_on_hold", payment_status: "authorized" })
+            .eq("id", orderId),
+        );
+        await db.write(
+          "order_events.paid_on_hold",
+          supabase.from("order_events").insert({
+            order_id: orderId,
+            status: "paid_on_hold",
+            note: `Payment authorized (event ${event.id}), held until proof approval.`,
+          }),
+        );
 
         const { data: item } = await supabase
           .from("order_items")
@@ -218,15 +236,21 @@ export async function POST(req: Request) {
         .eq("id", orderId)
         .maybeSingle();
       if (order && (order.status === "awaiting_payment" || order.status === "payment_failed")) {
-        await supabase
-          .from("orders")
-          .update({ status: "payment_failed", payment_status: "failed" })
-          .eq("id", orderId);
-        await supabase.from("order_events").insert({
-          order_id: orderId,
-          status: "payment_failed",
-          note: `Payment failed: ${intent.last_payment_error?.message ?? "declined by the bank"} (event ${event.id}).`,
-        });
+        await db.write(
+          "orders.payment_failed",
+          supabase
+            .from("orders")
+            .update({ status: "payment_failed", payment_status: "failed" })
+            .eq("id", orderId),
+        );
+        await db.write(
+          "order_events.payment_failed",
+          supabase.from("order_events").insert({
+            order_id: orderId,
+            status: "payment_failed",
+            note: `Payment failed: ${intent.last_payment_error?.message ?? "declined by the bank"} (event ${event.id}).`,
+          }),
+        );
       }
     }
   }
@@ -242,15 +266,21 @@ export async function POST(req: Request) {
         .eq("id", orderId)
         .maybeSingle();
       if (order && order.status === "awaiting_payment") {
-        await supabase
-          .from("orders")
-          .update({ status: "payment_expired" })
-          .eq("id", orderId);
-        await supabase.from("order_events").insert({
-          order_id: orderId,
-          status: "payment_expired",
-          note: `Checkout session expired before payment (event ${event.id}). You can place the order again.`,
-        });
+        await db.write(
+          "orders.payment_expired",
+          supabase
+            .from("orders")
+            .update({ status: "payment_expired" })
+            .eq("id", orderId),
+        );
+        await db.write(
+          "order_events.payment_expired",
+          supabase.from("order_events").insert({
+            order_id: orderId,
+            status: "payment_expired",
+            note: `Checkout session expired before payment (event ${event.id}). You can place the order again.`,
+          }),
+        );
       }
     }
   }
@@ -258,7 +288,7 @@ export async function POST(req: Request) {
   if (event.type === "charge.refunded") {
     const charge = event.data.object as Stripe.Charge;
     const supabase = await serviceClient();
-    if (!supabase) dbFailure = true;
+    if (!supabase) db.fail("client");
     if (supabase) {
       const { data: payment } = await supabase
         .from("payments")
@@ -266,23 +296,31 @@ export async function POST(req: Request) {
         .eq("provider_ref", charge.payment_intent as string)
         .maybeSingle();
       if (payment) {
-        // M4: keep the order's real status in the event; only mark the
-        // payment fully refunded when the whole amount is back.
+        // M4/S5: a partial refund used to overwrite the payment status with
+        // "paid", which read as "settled in full" and could downgrade an
+        // authorized (not yet captured) payment. The enum gained
+        // `partially_refunded` in 0028 so the state says what happened.
         const fully = charge.amount_refunded >= charge.amount;
-        await supabase
-          .from("payments")
-          .update({ status: fully ? "refunded" : "paid" })
-          .eq("order_id", payment.order_id);
+        await db.write(
+          "payments.refunded",
+          supabase
+            .from("payments")
+            .update({ status: fully ? "refunded" : "partially_refunded" })
+            .eq("order_id", payment.order_id),
+        );
         const { data: order } = await supabase
           .from("orders")
           .select("status")
           .eq("id", payment.order_id)
           .maybeSingle();
-        await supabase.from("order_events").insert({
-          order_id: payment.order_id,
-          status: (order?.status as string) ?? "canceled",
-          note: `${fully ? "Refund" : "Partial refund"} issued (event ${event.id}).`,
-        });
+        await db.write(
+          "order_events.refunded",
+          supabase.from("order_events").insert({
+            order_id: payment.order_id,
+            status: (order?.status as string) ?? "canceled",
+            note: `${fully ? "Refund" : "Partial refund"} issued (event ${event.id}).`,
+          }),
+        );
       }
     }
   }
@@ -294,21 +332,24 @@ export async function POST(req: Request) {
     const invoice = event.data.object as Stripe.Invoice;
     const orderId = invoice.metadata?.orderId;
     const supabase = await serviceClient();
-    if (!supabase) dbFailure = true;
+    if (!supabase) db.fail("client");
     if (orderId && supabase) {
-      await supabase
-        .from("payments")
-        .update({ status: "paid" })
-        .eq("provider_ref", invoice.id);
-      await supabase
-        .from("orders")
-        .update({ payment_status: "paid" })
-        .eq("id", orderId);
-      await supabase.from("order_events").insert({
-        order_id: orderId,
-        status: (await orderStatus(supabase, orderId)) ?? "awaiting_payment",
-        note: `Invoice ${invoice.number ?? invoice.id} paid (event ${event.id}).`,
-      });
+      await db.write(
+        "payments.invoice_paid",
+        supabase.from("payments").update({ status: "paid" }).eq("provider_ref", invoice.id),
+      );
+      await db.write(
+        "orders.invoice_paid",
+        supabase.from("orders").update({ payment_status: "paid" }).eq("id", orderId),
+      );
+      await db.write(
+        "order_events.invoice_paid",
+        supabase.from("order_events").insert({
+          order_id: orderId,
+          status: (await orderStatus(supabase, orderId)) ?? "awaiting_payment",
+          note: `Invoice ${invoice.number ?? invoice.id} paid (event ${event.id}).`,
+        }),
+      );
     }
   }
 
@@ -316,27 +357,44 @@ export async function POST(req: Request) {
     const invoice = event.data.object as Stripe.Invoice;
     const orderId = invoice.metadata?.orderId;
     const supabase = await serviceClient();
-    if (!supabase) dbFailure = true;
+    if (!supabase) db.fail("client");
     if (orderId && supabase) {
-      await supabase
-        .from("orders")
-        .update({ payment_status: "failed" })
-        .eq("id", orderId);
-      await supabase.from("order_events").insert({
-        order_id: orderId,
-        status: (await orderStatus(supabase, orderId)) ?? "awaiting_payment",
-        note: `Invoice payment failed (event ${event.id}); Stripe retries automatically.`,
-      });
+      await db.write(
+        "orders.invoice_failed",
+        supabase.from("orders").update({ payment_status: "failed" }).eq("id", orderId),
+      );
+      await db.write(
+        "order_events.invoice_failed",
+        supabase.from("order_events").insert({
+          order_id: orderId,
+          status: (await orderStatus(supabase, orderId)) ?? "awaiting_payment",
+          note: `Invoice payment failed (event ${event.id}); Stripe retries automatically.`,
+        }),
+      );
     }
   }
 
-  if (dbFailure) {
-    // Release the claim so Stripe's retry can process the event.
+  if (db.failed) {
+    // Release the claim so Stripe's retry can process the event. A failure here
+    // leaves the claim in place, which is the safe side: Stripe retries, the
+    // claim makes the retry a no-op, and the missing write is already logged.
     if (claimClient) {
-      await claimClient.from("processed_events").delete().eq("event_id", event.id);
+      const { error: releaseError } = await claimClient
+        .from("processed_events")
+        .delete()
+        .eq("event_id", event.id);
+      if (releaseError) {
+        console.error(
+          `stripe webhook ${event.type} (${event.id}): could not release the claim`,
+          releaseError,
+        );
+      }
     }
     return NextResponse.json(
-      { error: "The database is unreachable; retry this event." },
+      {
+        error: "A database write failed; retry this event.",
+        failed: db.failures,
+      },
       { status: 503 },
     );
   }
