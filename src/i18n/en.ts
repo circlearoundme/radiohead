@@ -228,6 +228,7 @@ export const en = {
     yourOrders: "Your orders",
     noOrders: "No orders yet. Your first one will appear here.",
     order: "Order",
+    orderHeading: "Order {id}",
     paymentReceived: "Payment received. Thank you.",
     paid: "Payment authorized. We will start once you approve the proof.",
     approve: "Approve proof",

@@ -214,7 +214,7 @@ export function AssetRow({ asset }: { asset: Asset }) {
           </button>
           <button
             type="button"
-            className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+            className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger hover:text-background disabled:opacity-40"
             disabled={pending}
             onClick={() => {
               if (!window.confirm(interpolate(dict.admin.assetsForm.deleteConfirm, { title: asset.title }))) return;

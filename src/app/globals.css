@@ -17,6 +17,13 @@
      stays leuchtorange, so the text on it stays dark. It used to be written out
      as the literal #14120e in fifteen buttons. */
   --accent-on: #14120e;
+  /* The inverted band (footer, closing call to action) is `bg-foreground
+     text-background`, so it flips: dark in light mode, pale in dark mode. These
+     three greys are the text on it, and they have to flip with it -- as literals
+     they were light-on-light in dark mode (1.9:1). */
+  --band-body: #b7b2a6;
+  --band-label: #8d8878;
+  --band-kicker: #9b968a;
   --success: #0f7a4d;
   --success-soft: #e3f2ea;
   --info: #1d5fbf;
@@ -42,6 +49,9 @@
   --accent-ink: #ffb266;
   --accent-soft: #33200f;
   --accent-on: #14120e;
+  --band-body: #55514a;
+  --band-label: #6b665c;
+  --band-kicker: #6b665c;
   --success: #4ade9d;
   --success-soft: #12281e;
   --info: #7cb0ff;
@@ -66,6 +76,9 @@ html.color-scheme-dark {
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
   --color-accent-on: var(--accent-on);
+  --color-band-body: var(--band-body);
+  --color-band-label: var(--band-label);
+  --color-band-kicker: var(--band-kicker);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-info: var(--info);

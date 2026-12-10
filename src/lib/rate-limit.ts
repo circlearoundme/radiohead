@@ -1,4 +1,5 @@
 import { headers } from "next/headers";
+import { NextResponse } from "next/server";
 
 type Bucket = { count: number; resetAt: number };
 
@@ -102,4 +103,23 @@ export async function rateLimitAction(
   const requestHeaders = await headers();
   const key = clientKeyFromRequest(new Request("http://localhost", { headers: requestHeaders }));
   return rateLimit(`action:${scope}:${key}`, limit, windowMs);
+}
+
+// The 429 that a rate-limited endpoint returns, or null when the caller is under
+// the limit. Four routes wrote these six lines out by hand -- each with its own
+// wording and its own hand-built response -- so the shape of a refusal existed
+// five times and a change to it would have been made five times.
+export async function enforceRateLimit(
+  req: Request,
+  scope: string,
+  limit: number,
+  message: string,
+): Promise<NextResponse | null> {
+  const { allowed } = await rateLimit(
+    `${scope}:${clientKeyFromRequest(req)}`,
+    limit,
+    60_000,
+  );
+  if (allowed) return null;
+  return NextResponse.json({ error: message }, { status: 429 });
 }

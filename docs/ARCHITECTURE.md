@@ -60,6 +60,11 @@ actions. Everything they have in common lives in `action-support.ts`:
   regeneration, so a superset costs a little regeneration and buys the guarantee
   that no page keeps a stale copy because an action forgot to name it.
 
+`action-support.test.ts` covers that guard directly: that an unauthorized caller
+never causes a service-role client to be built, that a missing database refuses
+instead of running the body, and that each `revalidate*` helper marks the full
+set of pages it promises to.
+
 The status vocabulary lives in `modules/orders/status.ts`: `ORDER_STATUSES` is
 the list, `OrderStatus` derives from it, and `STAFF_SETTABLE_STATUSES` is the
 subset the transition route accepts (the two payment-failure states are written
@@ -141,6 +146,21 @@ monospace anywhere; ink-dark contact
 block, and the corner system: buttons, chips and inputs are square, cards use
 16px radius. Motion stays calm: staggered fade-up entrances and framer-motion
 transitions, no looping animations.
+
+Every colour in the UI comes from a token in `src/app/globals.css`, because the
+palette has a second ground: `.dark` swaps `--background` and `--foreground`, so
+anything drawn as `bg-foreground text-background` — the footer, the closing call
+to action, primary buttons — *inverts* between themes. Tokens that pair with that
+band have to invert with it: `--band-body`, `--band-label` and `--band-kicker` are
+the greys for text on it, and `--accent-on` is the ink that sits on the orange
+fill. Written as literals they were light-on-light in dark mode (1.9:1, unreadable);
+a hover that said `text-white` on the same band disappeared entirely.
+
+The same rule retires `text-white` from the codebase. A white label belongs on a
+fill that is dark in both themes, and none of ours is: `--success` and `--danger`
+brighten in dark mode, and `--accent` never moves at all. Text on those reads
+`text-background` (which flips with the fill) or `text-accent-on` (for the orange,
+which does not flip). White on `#ff6a00` was 2.9:1 in either theme.
 
 ### The admin panel on a phone
 

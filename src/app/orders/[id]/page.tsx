@@ -10,7 +10,7 @@ import { secretMatches } from "@/lib/secret-compare";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { Dict } from "@/i18n/en";
 import type { Locale } from "@/i18n";
-import { formatPrice, formatNumber } from "@/i18n/format";
+import { formatNumber, formatPrice, interpolate } from "@/i18n/format";
 
 export const metadata = {
   // Private pages carry no SEO value and must stay out of indexes.
@@ -112,7 +112,7 @@ async function OrderContent({
       {order ? (
         <>
           <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
-            Order {order.id.slice(0, 8)}
+            {interpolate(dict.orders.orderHeading, { id: order.id.slice(0, 8) })}
             <span className="text-accent-ink">.</span>
           </h1>
           <p className="mt-2 text-muted-foreground">
@@ -133,7 +133,7 @@ async function OrderContent({
       ) : (
         <>
           <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
-            Order {id.slice(0, 8)}
+            {interpolate(dict.orders.orderHeading, { id: id.slice(0, 8) })}
             <span className="text-accent-ink">.</span>
           </h1>
           {isSupabaseConfigured() ? (

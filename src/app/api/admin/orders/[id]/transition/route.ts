@@ -8,6 +8,7 @@ import {
 } from "@/modules/orders/status";
 import { approveAndCapture } from "@/modules/orders/approve";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
+import { readValidatedBody } from "@/lib/api-body";
 
 // The list comes from the status module rather than being written out again:
 // this enum was the third copy of the status vocabulary, and it had already
@@ -27,10 +28,8 @@ export async function POST(
   }
 
   const { id } = await params;
-  const parsed = transitionSchema.safeParse(await req.json().catch(() => null));
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid transition." }, { status: 400 });
-  }
+  const body = await readValidatedBody(req, transitionSchema, "Invalid transition.");
+  if (!body.ok) return body.response;
 
   const supabase = await serviceClient();
   if (!supabase) {
@@ -49,9 +48,9 @@ export async function POST(
     return NextResponse.json({ error: "Order not found." }, { status: 404 });
   }
 
-  if (!canTransition(order.status as OrderStatus, parsed.data.to)) {
+  if (!canTransition(order.status as OrderStatus, body.data.to)) {
     return NextResponse.json(
-      { error: `Cannot move from ${order.status} to ${parsed.data.to}.` },
+      { error: `Cannot move from ${order.status} to ${body.data.to}.` },
       { status: 400 },
     );
   }
@@ -61,7 +60,7 @@ export async function POST(
   // so it must capture here too. This route used to write the status only,
   // leaving the authorization uncaptured for good, because the capture path
   // then refused an order that was no longer proof_sent.
-  if (parsed.data.to === "proof_approved") {
+  if (body.data.to === "proof_approved") {
     const result = await approveAndCapture(id, { actor: admin.id, manualByStaff: true });
     if (!result.ok) {
       console.error("approveAndCapture failed", result.error);
@@ -75,16 +74,16 @@ export async function POST(
 
   await supabase
     .from("orders")
-    .update({ status: parsed.data.to })
+    .update({ status: body.data.to })
     .eq("id", id);
   await supabase.from("order_events").insert({
     order_id: id,
-    status: parsed.data.to,
+    status: body.data.to,
     actor: admin.id,
     note:
-      parsed.data.to === "canceled"
-        ? `Canceled by staff${parsed.data.reason ? `: ${parsed.data.reason}` : ""}`
-        : `Status set to ${parsed.data.to} by staff.`,
+      body.data.to === "canceled"
+        ? `Canceled by staff${body.data.reason ? `: ${body.data.reason}` : ""}`
+        : `Status set to ${body.data.to} by staff.`,
   });
 
   return NextResponse.json({ ok: true });

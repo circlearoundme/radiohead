@@ -1,4 +1,4 @@
-import { adminServiceClient } from "./service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 
 // Append-only trail for actions that change access or destroy data. Best
 // effort: an audit write must never break the action it records, so failures
@@ -10,7 +10,7 @@ export async function recordAdminAudit(input: {
   detail?: Record<string, unknown>;
 }): Promise<void> {
   if (!input.actor) return;
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
   if (!supabase) return;
   const { error } = await supabase.from("admin_audit").insert({
     actor: input.actor,

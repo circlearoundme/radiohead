@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adminServiceClient } from "@/modules/admin/service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { StatusChip } from "@/components/admin-order-controls";
 import { formatPrice, formatDate, interpolate } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
@@ -91,7 +91,7 @@ type Row = {
 export default async function AdminCapacityPage() {
   await requireAdmin();
   const { locale, dict } = await getServerDict();
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
 
   if (!supabase) {
     return (

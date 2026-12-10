@@ -178,7 +178,7 @@ export function AdminOrderControls({
             type="button"
             disabled={busy}
             onClick={() => post(`/api/admin/orders/${orderId}/capture`)}
-            className="border border-transparent bg-success px-4 py-2 font-semibold text-white transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
+            className="border border-transparent bg-success px-4 py-2 font-semibold text-background transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
           >
             {dict.admin.orderControls.approveCapture}
           </button>
@@ -186,7 +186,7 @@ export function AdminOrderControls({
             type="button"
             disabled={busy}
             onClick={() => setCancelOpen(true)}
-            className="border border-danger px-4 py-2 text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-55"
+            className="border border-danger px-4 py-2 text-danger transition-colors hover:bg-danger hover:text-background disabled:opacity-55"
           >
             {dict.admin.orderControls.decline}
           </button>
@@ -232,7 +232,7 @@ export function AdminOrderControls({
                       reason: reason.trim(),
                     })
                   }
-                  className="border border-danger px-3 py-1.5 text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
+                  className="border border-danger px-3 py-1.5 text-danger transition-colors hover:bg-danger hover:text-background disabled:opacity-40"
                 >
                   {dict.admin.orderControls.confirmCancel}
                 </button>

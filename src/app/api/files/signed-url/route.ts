@@ -1,7 +1,8 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { isSignedInAdmin } from "@/modules/auth/admin";
-import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { readValidatedBody } from "@/lib/api-body";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 // 2 segments (legacy keys) or 3 (prefix/uuid/name since the storage
@@ -52,29 +53,16 @@ function guestMayPreview(row: FileRow): boolean {
 }
 
 export async function POST(req: NextRequest) {
-  const { allowed } = await rateLimit(
-    `signed:${clientKeyFromRequest(req)}`,
+  const limited = await enforceRateLimit(
+    req,
+    "signed",
     40,
-    60_000,
+    "Too many preview requests. Try again shortly.",
   );
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "Too many preview requests. Try again shortly." },
-      { status: 429 },
-    );
-  }
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-
-  const parsed = signedUrlSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid storage key." }, { status: 400 });
-  }
+  const body = await readValidatedBody(req, signedUrlSchema, "Invalid storage key.");
+  if (!body.ok) return body.response;
 
   const supabase = await serviceClient();
   if (!supabase) {
@@ -91,7 +79,7 @@ export async function POST(req: NextRequest) {
   } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
 
   const isAdmin = user ? await isSignedInAdmin() : false;
-  const row = await fileRow(parsed.data.storageKey);
+  const row = await fileRow(body.data.storageKey);
   const allowedToRead =
     isAdmin || Boolean(row && (user ? mayRead(row, user.id) : guestMayPreview(row)));
 
@@ -104,7 +92,7 @@ export async function POST(req: NextRequest) {
 
   const { data, error } = await supabase.storage
     .from("artwork")
-    .createSignedUrl(parsed.data.storageKey, 60);
+    .createSignedUrl(body.data.storageKey, 60);
 
   if (error || !data?.signedUrl) {
     return NextResponse.json(

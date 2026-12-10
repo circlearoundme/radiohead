@@ -1,4 +1,4 @@
-import { adminServiceClient } from "@/modules/admin/service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { SettingsForm } from "@/components/admin-settings";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import { getServerDict } from "@/i18n/server";
@@ -6,7 +6,7 @@ import { getServerDict } from "@/i18n/server";
 export default async function AdminSettingsPage() {
   await requireAdmin();
   const { dict } = await getServerDict();
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
 
   if (!supabase) {
     return (

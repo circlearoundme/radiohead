@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { adminServiceClient } from "@/modules/admin/service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { RemoveAccountForm, RoleForm } from "@/components/admin-forms";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import { formatDate, interpolate } from "@/i18n/format";
@@ -8,7 +8,7 @@ import { getServerDict } from "@/i18n/server";
 export default async function AdminUsersPage() {
   await requireAdmin();
   const { locale, dict } = await getServerDict();
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
 
   if (!supabase) {
     return (

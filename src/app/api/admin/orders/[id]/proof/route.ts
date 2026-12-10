@@ -7,6 +7,7 @@ import {
 import { ProofEmail } from "@/modules/emails/templates/proof-email";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { siteUrl } from "@/lib/site-url";
+import { readValidatedBody } from "@/lib/api-body";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 async function orderProductName(orderId: string): Promise<string | null> {
@@ -45,17 +46,8 @@ export async function POST(
   }
 
   const { id } = await params;
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
-
-  const parsed = proofSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid proof payload." }, { status: 400 });
-  }
+  const body = await readValidatedBody(req, proofSchema, "Invalid proof payload.");
+  if (!body.ok) return body.response;
 
   const supabase = await serviceClient();
   if (!supabase) {
@@ -84,7 +76,7 @@ export async function POST(
   // or copied key became a proof row pointing at nothing (the buyer's email then
   // linked to a 404) or at another order's artwork. Ask storage whether the
   // object is really there before the row claims it is.
-  const segments = parsed.data.storageKey.split("/");
+  const segments = body.data.storageKey.split("/");
   const objectName = segments.pop() ?? "";
   const folder = segments.join("/");
   const { data: listed, error: listError } = await supabase.storage
@@ -99,9 +91,9 @@ export async function POST(
 
   const { error: fileError } = await supabase.from("order_files").insert({
     order_id: id,
-    storage_key: parsed.data.storageKey,
-    original_filename: parsed.data.filename,
-    filename: parsed.data.filename,
+    storage_key: body.data.storageKey,
+    original_filename: body.data.filename,
+    filename: body.data.filename,
     role: "proof",
   });
   if (fileError) {
@@ -125,7 +117,7 @@ export async function POST(
     status: "proof_sent",
     proof_sent_at: new Date().toISOString(),
   };
-  if (parsed.data.requotedTotalCents) {
+  if (body.data.requotedTotalCents) {
     // M3 (option A): Stripe cannot capture more than was authorized, so an
     // upward re-quote would be silently under-collected. Block it -- if the
     // job genuinely costs more, that is a customer conversation, not a
@@ -140,12 +132,12 @@ export async function POST(
       .maybeSingle();
     if (
       payment?.amount_cents &&
-      parsed.data.requotedTotalCents > payment.amount_cents
+      body.data.requotedTotalCents > payment.amount_cents
     ) {
       return NextResponse.json(
         {
           error: `This re-quote (${(
-            parsed.data.requotedTotalCents / 100
+            body.data.requotedTotalCents / 100
           ).toFixed(2)} EUR) exceeds the authorized ${(
             payment.amount_cents / 100
           ).toFixed(2)} EUR and cannot be captured. Send the proof at the original price or contact the customer.`,
@@ -153,7 +145,7 @@ export async function POST(
         { status: 400 },
       );
     }
-    updates.total_cents = parsed.data.requotedTotalCents;
+    updates.total_cents = body.data.requotedTotalCents;
   }
 
   await supabase.from("orders").update(updates).eq("id", id);
@@ -161,8 +153,8 @@ export async function POST(
     order_id: id,
     status: "proof_sent",
     actor: admin.id,
-    note: parsed.data.requotedTotalCents
-      ? `Proof uploaded; re-quoted to ${(parsed.data.requotedTotalCents / 100).toFixed(2)} EUR.`
+    note: body.data.requotedTotalCents
+      ? `Proof uploaded; re-quoted to ${(body.data.requotedTotalCents / 100).toFixed(2)} EUR.`
       : "Proof uploaded.",
   });
 

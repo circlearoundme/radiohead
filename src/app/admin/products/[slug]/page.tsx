@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { adminServiceClient } from "@/modules/admin/service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import {
   AddOptionForm,
   AddSupplierForm,
@@ -31,7 +31,7 @@ export default async function AdminProductDetailPage({
 }) {
   await requireAdmin();
   const { slug } = await params;
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
 
   if (!supabase) {
     return (

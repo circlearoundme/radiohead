@@ -1,4 +1,4 @@
-import { adminServiceClient } from "@/modules/admin/service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import type { OrderStatus } from "@/modules/orders/status";
 import { formatDayMonth, formatPrice, interpolate } from "@/i18n/format";
@@ -28,7 +28,7 @@ const IN_PROGRESS: OrderStatus[] = [
 export default async function AdminStatsPage() {
   await requireAdmin();
   const { locale, dict } = await getServerDict();
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
 
   if (!supabase) {
     return (
