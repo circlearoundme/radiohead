@@ -36,21 +36,6 @@ export const ORDER_STATUS_FLOW: OrderStatus[] = [
   "ready",
 ];
 
-export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
-  awaiting_payment: "Awaiting payment",
-  paid_on_hold: "Paid, on hold",
-  proof_sent: "Proof sent",
-  proof_approved: "Proof approved",
-  received: "Received",
-  prepress_check: "Prepress check",
-  proof_approval: "Proof approval",
-  printing: "Printing",
-  ready: "Ready",
-  payment_failed: "Payment failed",
-  payment_expired: "Checkout expired",
-  canceled: "Canceled",
-};
-
 const TERMINAL: OrderStatus[] = ["ready", "canceled"];
 
 export function canTransition(from: OrderStatus, to: OrderStatus): boolean {

@@ -3,8 +3,7 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { FileDown, X } from "lucide-react";
-import type { Asset } from "@/modules/assets/repo";
-import { assetDownloadUrl, formatAssetBytes } from "@/modules/assets/repo";
+import { type Asset, assetDownloadUrl, formatAssetBytes } from "@/modules/assets/repo";
 import { formatDate } from "@/i18n/format";
 
 export type AssetCardStrings = {
@@ -118,7 +117,7 @@ export function AssetCards({
                 <a
                   href={assetDownloadUrl(selected)}
                   download
-                  className="mt-6 flex min-h-12 items-center justify-center gap-2 border border-transparent bg-accent px-4 py-3 font-semibold text-[#14120e] transition-colors duration-300 hover:border-accent hover:bg-foreground hover:text-background"
+                  className="mt-6 flex min-h-12 items-center justify-center gap-2 border border-transparent bg-accent px-4 py-3 font-semibold text-accent-on transition-colors duration-300 hover:border-accent hover:bg-foreground hover:text-background"
                 >
                   <FileDown className="size-4" />
                   {strings.download}

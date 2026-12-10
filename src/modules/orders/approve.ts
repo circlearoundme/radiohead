@@ -31,7 +31,6 @@ type PaymentRow = {
   amount_cents: number;
 };
 
-
 export async function approveAndCapture(
   orderId: string,
   options: { actor?: string | null; manualByStaff?: boolean } = {},

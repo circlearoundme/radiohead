@@ -5,14 +5,12 @@ import { OrderActions } from "@/components/order-actions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatNumber } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import type { Dict } from "@/i18n/en";
 import type { Locale } from "@/i18n";
-import { formatNumber } from "@/i18n/format";
-
 
 type OrderData = {
   id: string;

@@ -20,7 +20,6 @@ type FileRow = {
   orders?: { buyer_id: string | null }[] | { buyer_id: string | null } | null;
 };
 
-
 async function fileRow(storageKey: string): Promise<FileRow | null> {
   const supabase = await serviceClient();
   if (!supabase) return null;

@@ -2,9 +2,8 @@ import { Suspense } from "react";
 import Link from "next/link";
 import type { OrderStatus } from "@/modules/orders/status";
 import { StatusChip } from "@/components/admin-order-controls";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatDate } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
-import { formatDate } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
@@ -29,7 +28,6 @@ function embedName(v: unknown): string | null {
   }
   return null;
 }
-
 
 async function OrdersTable({ status, date }: { status: string; date: string }) {
   const { locale, dict } = await getServerDict();
@@ -178,7 +176,7 @@ async function AdminContent({
         </label>
         <button
           type="submit"
-          className="w-full border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-[#14120e] sm:w-auto"
+          className="w-full border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-accent-on sm:w-auto"
         >
           {dict.admin.orders.filter}
         </button>

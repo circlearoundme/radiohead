@@ -29,9 +29,7 @@ const CHIP_COLOR: Record<string, string> = {
 };
 
 // Read by the order list, the capacity queues and the order page, so the chip
-// takes its wording from the dictionary like everything else around it. The
-// English `ORDER_STATUS_LABELS` map is still used by the control buttons below,
-// which are translated in the follow-up forms pass.
+// takes its wording from the dictionary like everything else around it.
 export function StatusChip({ status }: { status: string }) {
   const { dict } = useDict();
 
@@ -157,7 +155,7 @@ export function AdminOrderControls({
           type="button"
           disabled={!proofFile || busy || status !== "paid_on_hold"}
           onClick={uploadProof}
-          className="border border-transparent bg-foreground px-4 py-2 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-40"
+          className="border border-transparent bg-foreground px-4 py-2 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on disabled:opacity-40"
         >
           {busy ? dict.admin.orderControls.sending : dict.admin.orderControls.sendProof}
         </button>

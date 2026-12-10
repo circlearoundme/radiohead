@@ -13,6 +13,10 @@
   --accent: #ff6a00;
   --accent-ink: #b34a00;
   --accent-soft: #ffede0;
+  /* Ink that sits *on* the accent fill. Same value in both themes: the accent
+     stays leuchtorange, so the text on it stays dark. It used to be written out
+     as the literal #14120e in fifteen buttons. */
+  --accent-on: #14120e;
   --success: #0f7a4d;
   --success-soft: #e3f2ea;
   --info: #1d5fbf;
@@ -37,6 +41,7 @@
   --accent: #ff6a00;
   --accent-ink: #ffb266;
   --accent-soft: #33200f;
+  --accent-on: #14120e;
   --success: #4ade9d;
   --success-soft: #12281e;
   --info: #7cb0ff;
@@ -60,6 +65,7 @@ html.color-scheme-dark {
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-accent-soft: var(--accent-soft);
+  --color-accent-on: var(--accent-on);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-info: var(--info);

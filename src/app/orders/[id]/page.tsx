@@ -10,14 +10,12 @@ import { secretMatches } from "@/lib/secret-compare";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { Dict } from "@/i18n/en";
 import type { Locale } from "@/i18n";
-import { formatPrice } from "@/i18n/format";
-import { formatNumber } from "@/i18n/format";
+import { formatPrice, formatNumber } from "@/i18n/format";
 
 export const metadata = {
   // Private pages carry no SEO value and must stay out of indexes.
   robots: { index: false, follow: false },
 };
-
 
 type OrderData = {
   id: string;

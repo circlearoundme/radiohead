@@ -7,9 +7,8 @@ import { ArrowRight } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
 import { cn } from "@/lib/utils";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatNumber } from "@/i18n/format";
 import { useDict } from "@/i18n/context";
-import { formatNumber } from "@/i18n/format";
 import { productName } from "@/i18n/catalog";
 
 export function QuickEstimate({ products }: { products: Product[] }) {
@@ -124,7 +123,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
       </p>
       <Link
         href={`/products/${slug}/order`}
-        className="group mt-6 inline-flex items-center gap-2 border border-foreground bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+        className="group mt-6 inline-flex items-center gap-2 border border-foreground bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on"
       >
         {dict.landing.configure} {productName(dict, slug, product?.name ?? slug)}
         <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />

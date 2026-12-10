@@ -114,7 +114,7 @@ export function NavDrawer({
                     <Link
                       href="/order"
                       onClick={() => setOpen(false)}
-                      className="flex min-h-12 items-center justify-center border border-foreground bg-foreground px-4 text-center text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+                      className="flex min-h-12 items-center justify-center border border-foreground bg-foreground px-4 text-center text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on"
                     >
                       {dict.header.startAnOrder}
                     </Link>

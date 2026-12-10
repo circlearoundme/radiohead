@@ -8,9 +8,8 @@ import {
   type LocalOrder,
 } from "@/modules/orders/local";
 import { useDict } from "@/i18n/context";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatDateTime, formatNumber } from "@/i18n/format";
 import { OrderTimeline } from "@/components/order-timeline";
-import { formatDateTime, formatNumber } from "@/i18n/format";
 
 const EMPTY: LocalOrder[] = [];
 const KEY = "printhub-local-orders";

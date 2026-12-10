@@ -25,9 +25,8 @@ import {
   type UploadState,
 } from "@/modules/files/tus-upload";
 import { cn } from "@/lib/utils";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatNumber, interpolate } from "@/i18n/format";
 import { useDict } from "@/i18n/context";
-import { formatNumber, interpolate } from "@/i18n/format";
 import { productName } from "@/i18n/catalog";
 
 type OptionState = Record<string, string>;
@@ -946,7 +945,7 @@ export function OrderPage({
                 pricing ||
                 !shownEstimate
               }
-              className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-55"
+              className="mt-6 w-full border border-transparent bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on disabled:opacity-55"
             >
               {registering
                 ? dict.configurator.uploading

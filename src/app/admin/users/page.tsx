@@ -2,9 +2,8 @@ import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { RemoveAccountForm, RoleForm } from "@/components/admin-forms";
 import { requireAdmin } from "@/modules/auth/require-admin";
-import { formatDate } from "@/i18n/format";
+import { formatDate, interpolate } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
-import { interpolate } from "@/i18n/format";
 
 export default async function AdminUsersPage() {
   await requireAdmin();
