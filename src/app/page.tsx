@@ -252,9 +252,6 @@ export default async function Home() {
           <div className="hero-grid absolute inset-0" aria-hidden />
           <div className="relative grid items-center gap-12 py-16 sm:grid-cols-[1.2fr_1fr] sm:py-36">
             <div>
-              <div className="animate-fade-up">
-                <Kicker>{dict.landing.kicker}</Kicker>
-              </div>
               <h1
                 className="animate-fade-up mt-6 font-display text-[clamp(2.9rem,7.4vw,6.1rem)] font-bold leading-[0.99] tracking-[-0.045em]"
                 style={{ animationDelay: "0.1s" }}

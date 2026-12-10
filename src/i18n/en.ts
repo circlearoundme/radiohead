@@ -4,7 +4,7 @@ export const en = {
   // page with a Lithuanian body: <title>, og:title and the meta description are
   // what a search result and a shared link actually show.
   meta: {
-    title: "PrintHub — printing, simply handled",
+    title: "PrintHub · printing, simply handled",
     description:
       "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
     orderTitle: "Order printing online",
@@ -12,7 +12,7 @@ export const en = {
       "Pick a product, configure sizes, stocks and finishes, and get an instant price for your print run.",
     productOrderTitle: "Order {product}",
     productOrderDescription:
-      "Configure {product} — sizes, stocks and finishes, instant price, PDF upload.",
+      "Configure {product}: sizes, stocks and finishes, instant price, PDF upload.",
   },
   // Labels that only assistive technology reads. They are user-facing copy all
   // the same: a screen reader in Lithuanian announcing "Close menu" in English is
@@ -48,7 +48,6 @@ export const en = {
     admin: "Admin",
   },
   landing: {
-    kicker: "Hello — nice to meet you.",
     heroNote: "Guest checkout welcome. No account needed.",
     heroCardNote: "your price, live",
     title: "Print that arrives when promised.",
@@ -160,7 +159,7 @@ export const en = {
     missingFile: "your artwork file",
     missingTerms: "terms confirmation",
     missingSize: "a valid custom size",
-    minOrderNote: "Minimum order value is {min} — the total is set to the minimum.",
+    minOrderNote: "Minimum order value is {min}. The total is set to the minimum.",
     vatIdLabel: "VAT ID (optional, for business invoices)",
     vatIdPlaceholder: "e.g. ATU12345678",
     net: "Net (excl. VAT)",
@@ -303,9 +302,9 @@ export const en = {
       delete: "Delete",
       saving: "Saving…",
       saved: "Saved.",
-      done: "Done — updated.",
+      done: "Done, updated.",
       failedAction: "Failed.",
-      networkError: "Network error — try again.",
+      networkError: "Network error. Try again.",
       uploadFailed: "Upload failed.",
       storageMissing: "Storage is not configured.",
     },
@@ -345,7 +344,7 @@ export const en = {
         "For B2B customers: email a Stripe invoice with 14-day terms. They pay on Stripe's page (card or SEPA); reminders are automatic. Card checkout is disabled for the order afterwards.",
       setStatus: "Set status",
       setStatusNote:
-        "Manual override — any status, any direction. The change and the actor are logged in the history below.",
+        "Manual override: any status, any direction. The change and the actor are logged in the history below.",
       proof: "Proof",
       dangerZone: "Danger zone",
       dangerNote:
@@ -418,7 +417,7 @@ export const en = {
       intro:
         "Everything added here appears on the public Samples and Templates pages with a download popup. Without an uploaded PDF, the download uses a placeholder file.",
       notice:
-        "Nothing added yet — the public pages currently show built-in placeholder cards with a placeholder PDF. Add your first entry below and it takes over the page immediately.",
+        "Nothing added yet. The public pages currently show built-in placeholder cards with a placeholder PDF. Add your first entry below and it takes over the page immediately.",
       allEntries: "All entries",
       addSample: "Add a sample",
       addTemplate: "Add a template",
@@ -429,7 +428,7 @@ export const en = {
       intro: "Shop-wide rules. Changes apply to every product page immediately.",
       minOrder: "Minimum order value",
       minOrderNote:
-        "Orders whose total is below this value are priced up to it — the configurator shows the floored total live, and the server enforces the same value when the order is placed. Set 0 to disable.",
+        "Orders whose total is below this value are priced up to it: the configurator shows the floored total live, and the server enforces the same value when the order is placed. Set 0 to disable.",
     },
     field: {
       title: "Title",
@@ -452,7 +451,7 @@ export const en = {
       sendProof: "Send proof",
       sending: "Sending…",
       requoteNote:
-        "Re-quote in cents — downward only: Stripe cannot capture more than the authorized amount, so an upward re-quote is rejected.",
+        "Re-quote in cents, downward only: Stripe cannot capture more than the authorized amount, so an upward re-quote is rejected.",
       onlyOnHold:
         "A proof can be sent while the order is paid, on hold. Current status: {status}.",
       approveCapture: "Approve + capture payment",
@@ -471,7 +470,7 @@ export const en = {
       statusNotePlaceholder: "note (optional)",
       dueDateAria: "Due date",
       deleteConfirm:
-        "Delete this order and its files for good? Only do this for canceled or unpaid orders — paid orders must be kept for accounting.",
+        "Delete this order and its files for good? Only do this for canceled or unpaid orders. Paid orders must be kept for accounting.",
       deleteOrder: "Delete order",
       deleting: "Deleting…",
       invoiceConfirm:
@@ -482,11 +481,11 @@ export const en = {
       accountHasOrders: "Orders: {orders}. Kept for accounting, so the account stays.",
       removeAccount: "Remove account",
       removeAccountConfirm:
-        "Permanently delete the account for {email}? This cannot be undone. Accounts with orders are refused — those records must be kept for accounting.",
+        "Permanently delete the account for {email}? This cannot be undone. Accounts with orders are refused, because those records must be kept for accounting.",
     },
     settingsForm: {
       minOrderLabel: "Minimum order value (EUR)",
-      savedNote: "Saved — live on all product pages.",
+      savedNote: "Saved. Live on all product pages.",
     },
     assetsForm: {
       titleRequired: "A title is required.",
@@ -494,7 +493,7 @@ export const en = {
       titleTemplatePlaceholder: "e.g. A5 flyer template",
       descriptionPlaceholder: "Shown in the download popup on the site",
       categoryPlaceholder: "e.g. Flyers",
-      pdf: "PDF (optional — a placeholder download is used without one)",
+      pdf: "PDF (optional; a placeholder download is used without one)",
       choosePdf: "Choose PDF…",
       changeFile: "Change file…",
       addSample: "Add sample",
@@ -506,7 +505,7 @@ export const en = {
       searchPlaceholder: "Search by title, category, description…",
       showing: "{shown} of {total}",
       matching: "matching “{query}”",
-      emptyAll: "Nothing here yet — add your first sample or template below.",
+      emptyAll: "Nothing here yet. Add your first sample or template below.",
       emptySearch: "No results for this search.",
     },
   },
@@ -530,7 +529,7 @@ export const en = {
         download: "Download PDF",
         category: "Category",
         updated: "Updated",
-        placeholderFile: "Placeholder PDF — the real file is coming soon",
+        placeholderFile: "Placeholder PDF: the real file is coming soon",
         noDescription: "No description yet.",
         empty: "Template downloads are being prepared. Check back soon.",
       },
