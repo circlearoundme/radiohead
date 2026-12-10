@@ -18,6 +18,28 @@ describe("customSizeMultiplier", () => {
   });
 });
 
+describe("quoteProduct turnaround and delivery", () => {
+  it("keeps the express uplift as its own component", () => {
+    const q = quoteProduct(flyers, { ...base, turnaround: "express" });
+    expect(q.subtotalCents).toBe(2500);
+    expect(q.expressCents).toBe(875);
+    expect(q.totalCents).toBe(3375);
+    expect(q.totalCents).toBe(q.subtotalCents + q.expressCents + q.deliveryCents);
+  });
+
+  it("starts with no express uplift and no top-up", () => {
+    const q = quoteProduct(flyers, base);
+    expect(q.expressCents).toBe(0);
+    expect(q.minOrderTopUpCents).toBe(0);
+  });
+
+  it("adds the courier fee on top of pieces and express", () => {
+    const q = quoteProduct(flyers, { ...base, turnaround: "express", delivery: "courier" });
+    expect(q.deliveryCents).toBeGreaterThan(0);
+    expect(q.totalCents).toBe(q.subtotalCents + q.expressCents + q.deliveryCents);
+  });
+});
+
 describe("quoteProduct", () => {
   it("prices from the matching tier with option deltas", () => {
     const q = quoteProduct(flyers, base);

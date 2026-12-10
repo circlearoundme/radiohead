@@ -18,5 +18,11 @@ export async function quoteForOrder(
   const quote = quoteProduct(product, input);
   const { minOrderCents } = await getSettings();
   if (quote.totalCents >= minOrderCents) return quote;
-  return { ...quote, totalCents: applyMinOrder(minOrderCents, quote.totalCents) };
+  // The top-up is its own named component: applying the floor to `totalCents`
+  // alone left Stripe explaining the difference as "Price adjustment".
+  return {
+    ...quote,
+    minOrderTopUpCents: applyMinOrder(minOrderCents, quote.totalCents) - quote.totalCents,
+    totalCents: applyMinOrder(minOrderCents, quote.totalCents),
+  };
 }

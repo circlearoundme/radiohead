@@ -19,6 +19,8 @@ export type Quote = {
   unitPriceCents: number;
   subtotalCents: number;
   deliveryCents: number;
+  expressCents: number;
+  minOrderTopUpCents: number;
   totalCents: number;
   sizeMultiplier: number;
   turnaroundMultiplier: number;
@@ -85,14 +87,20 @@ export function quoteProduct(product: Product, input: QuoteInput): Quote {
   const turnaroundMultiplier = TURNAROUND_MULTIPLIER[turnaround];
   const subtotalCents = unitPriceCents * input.quantity;
   const deliveryCents = deliveryFeeCents(input.delivery);
-  const totalCents =
-    Math.round(subtotalCents * turnaroundMultiplier) + deliveryCents;
+  // Kept apart from `subtotalCents` on purpose: the express uplift used to be
+  // derived as `subtotal * multiplier - subtotal`, which is zero because
+  // `subtotal` is already pieces only. The customer's Stripe line then read
+  // "Price adjustment (re-quote)" for a charge labelled express.
+  const expressCents = Math.round(subtotalCents * turnaroundMultiplier) - subtotalCents;
+  const totalCents = subtotalCents + expressCents + deliveryCents;
 
   return {
     quantity: input.quantity,
     unitPriceCents,
     subtotalCents,
     deliveryCents,
+    expressCents,
+    minOrderTopUpCents: 0,
     totalCents,
     sizeMultiplier: multiplier,
     turnaroundMultiplier,
