@@ -53,7 +53,7 @@ export function OrderActions({
           type="button"
           disabled={pending}
           onClick={() => run(() => approveProof(orderId, token))}
-          className="border border-transparent bg-accent px-6 py-3 font-semibold text-white transition-colors duration-300 hover:bg-foreground hover:text-background disabled:opacity-55"
+          className="border border-transparent bg-accent px-6 py-3 font-semibold text-accent-on transition-colors duration-300 hover:bg-foreground hover:text-background disabled:opacity-55"
         >
           {pending ? dict.orders.approving : dict.orders.approve}
         </button>

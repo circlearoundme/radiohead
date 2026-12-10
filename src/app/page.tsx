@@ -43,7 +43,7 @@ function Kicker({
     <p
       className={cn(
         "flex items-center gap-2.5 font-label text-xs uppercase tracking-[0.06em]",
-        dark ? "text-[#9b968a]" : "text-muted-foreground",
+        dark ? "text-band-kicker" : "text-muted-foreground",
       )}
     >
       <span className="inline-block size-[9px] bg-accent" />
@@ -273,7 +273,7 @@ export default async function Home() {
               >
                 <Link
                   href="/order"
-                  className="btn-lift group inline-flex items-center gap-2 border border-transparent bg-accent px-7 py-3.5 font-semibold text-white hover:border-foreground hover:bg-foreground"
+                  className="btn-lift group inline-flex items-center gap-2 border border-transparent bg-accent px-7 py-3.5 font-semibold text-accent-on hover:border-foreground hover:bg-foreground hover:text-background"
                 >
                   {dict.landing.ctaPrimary}
                   <ArrowRight className="size-4 transition-transform duration-500 ease-out group-hover:translate-x-1" />
@@ -441,18 +441,18 @@ export default async function Home() {
             <h2 className="mt-6 font-display text-[clamp(2.6rem,6vw,5rem)] font-bold leading-[1.02] tracking-[-0.04em]">
               {dict.landing.contactTitle.replace("?", "")}<span className="text-accent-ink">?</span>
             </h2>
-            <p className="mt-6 max-w-[52ch] text-[1.05rem] text-[#b7b2a6]">
+            <p className="mt-6 max-w-[52ch] text-[1.05rem] text-band-body">
               {dict.landing.contactText}
             </p>
             <a
               href="mailto:info@printhub.lt"
-              className="mt-8 inline-block border-b-2 border-transparent py-2 font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent-ink transition-colors duration-300 hover:border-accent hover:text-white"
+              className="mt-8 inline-block border-b-2 border-transparent py-2 font-display text-[clamp(1.35rem,3.4vw,2.5rem)] font-bold tracking-tight text-accent-ink transition-colors duration-300 hover:border-accent hover:text-background"
             >
               info@printhub.lt
             </a>
           </div>
         </Reveal>
-        <div className="mt-12 flex flex-wrap gap-x-6 gap-y-2 font-label text-xs uppercase tracking-[0.07em] text-[#8d8878]">
+        <div className="mt-12 flex flex-wrap gap-x-6 gap-y-2 font-label text-xs uppercase tracking-[0.07em] text-band-label">
           {[
             ["/samples", dict.content.footer.samples],
             ["/templates", dict.content.footer.templates],

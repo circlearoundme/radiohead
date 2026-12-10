@@ -222,6 +222,7 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
     yourOrders: "Jūsų užsakymai",
     noOrders: "Užsakymų dar nėra — pirmasis atsiras čia.",
     order: "Užsakymas",
+    orderHeading: "Užsakymas {id}",
     paymentReceived: "Apmokėjimas gautas. Dėkojame.",
     paid: "Apmokėjimas rezervuotas. Pradėsime, kai patvirtinsite maketą.",
     approve: "Patvirtinti maketą",

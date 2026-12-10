@@ -2,7 +2,8 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { quoteForOrder } from "@/modules/pricing/quote-order";
-import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit } from "@/lib/rate-limit";
+import { readValidatedBody } from "@/lib/api-body";
 
 const priceRequestSchema = z.object({
   product_id: z.string().min(1).max(100),
@@ -21,43 +22,30 @@ const priceRequestSchema = z.object({
 });
 
 export async function POST(req: Request) {
-  const { allowed } = await rateLimit(
-    `price:${clientKeyFromRequest(req)}`,
+  const limited = await enforceRateLimit(
+    req,
+    "price",
     30,
-    60_000,
+    "Too many price requests. Try again shortly.",
   );
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "Too many price requests. Try again shortly." },
-      { status: 429 },
-    );
-  }
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
+  const body = await readValidatedBody(req, priceRequestSchema, "Invalid request.");
+  if (!body.ok) return body.response;
 
-  const parsed = priceRequestSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid request." }, { status: 400 });
-  }
-
-  const product = await getProductBySlug(parsed.data.product_id);
+  const product = await getProductBySlug(body.data.product_id);
   if (!product) {
     return NextResponse.json({ error: "Unknown product." }, { status: 404 });
   }
 
   try {
     const quote = await quoteForOrder(product, {
-      quantity: parsed.data.qty,
-      size: parsed.data.size,
-      options: parsed.data.options,
-      customSize: parsed.data.customSize ?? null,
-      turnaround: parsed.data.turnaround,
-      delivery: parsed.data.delivery,
+      quantity: body.data.qty,
+      size: body.data.size,
+      options: body.data.options,
+      customSize: body.data.customSize ?? null,
+      turnaround: body.data.turnaround,
+      delivery: body.data.delivery,
     });
     const { vatRate, vatFromGross } = await import("@/modules/pricing/tax");
     const vat = vatFromGross(quote.totalCents);
@@ -66,7 +54,7 @@ export async function POST(req: Request) {
       netCents: vat.netCents,
       vatCents: vat.vatCents,
       product_id: product.slug,
-      qty: parsed.data.qty,
+      qty: body.data.qty,
       ...quote,
       currency: "EUR",
     });

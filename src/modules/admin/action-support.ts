@@ -1,7 +1,7 @@
 import { revalidatePath } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { isSignedInAdmin } from "@/modules/auth/admin";
-import { adminServiceClient } from "./service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 
 export type ActionOutcome = { error?: string; hostedUrl?: string };
 
@@ -20,7 +20,7 @@ export async function withAdmin(
 ): Promise<ActionOutcome> {
   const actor = await isSignedInAdmin(true);
   if (!actor) return { error: "Not authorized." };
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
   if (!supabase) return { error: "Database is not configured." };
   return handler({ supabase, actor: actor.id });
 }

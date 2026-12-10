@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { adminServiceClient } from "@/modules/admin/service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import type { OrderStatus } from "@/modules/orders/status";
 import { formatPrice, formatDate, interpolate } from "@/i18n/format";
@@ -23,7 +23,7 @@ export default async function AdminCustomerPage({
   await requireAdmin();
   const { id } = await params;
   const { locale, dict } = await getServerDict();
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
   if (!supabase) notFound();
 
   const { data: profile } = await supabase

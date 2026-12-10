@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isLocale, LOCALE_COOKIE } from "@/i18n/index";
-import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit } from "@/lib/rate-limit";
 
 // The one state-changing endpoint that needs no session, so it is the one a
 // page on another site can drive: a cross-site form post would silently switch
@@ -8,17 +8,13 @@ import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
 // without it (curl, server-to-server) are allowed through, since only a browser
 // attaches it in the first place.
 export async function POST(req: NextRequest) {
-  const { allowed } = await rateLimit(
-    `locale:${clientKeyFromRequest(req)}`,
+  const limited = await enforceRateLimit(
+    req,
+    "locale",
     20,
-    60_000,
+    "Too many requests. Try again shortly.",
   );
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "Too many requests. Try again shortly." },
-      { status: 429 },
-    );
-  }
+  if (limited) return limited;
 
   const origin = req.headers.get("origin");
   if (origin) {

@@ -1,4 +1,4 @@
-import { adminServiceClient } from "@/modules/admin/service";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { AddAssetForm, AssetsSearchList } from "@/components/admin-assets";
 import type { Asset, AssetKind } from "@/modules/assets/repo";
 import { requireAdmin } from "@/modules/auth/require-admin";
@@ -22,7 +22,7 @@ type Row = {
 export default async function AdminAssetsPage() {
   await requireAdmin();
   const { dict } = await getServerDict();
-  const supabase = await adminServiceClient();
+  const supabase = await supabaseServiceClient();
 
   if (!supabase) {
     return (

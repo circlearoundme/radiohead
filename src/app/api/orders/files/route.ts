@@ -8,7 +8,8 @@ import {
   maxFileSizeMb,
   safeFileName,
 } from "@/modules/files/limits";
-import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { enforceRateLimit, rateLimit } from "@/lib/rate-limit";
+import { readValidatedBody } from "@/lib/api-body";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 
 // The row is deliberately never attached to an order here: an order id coming
@@ -29,31 +30,18 @@ const fileMetaSchema = z.object({
 });
 
 export async function POST(req: NextRequest) {
-  const { allowed } = await rateLimit(
-    `files:${clientKeyFromRequest(req)}`,
+  const limited = await enforceRateLimit(
+    req,
+    "files",
     30,
-    60_000,
+    "Too many uploads. Try again shortly.",
   );
-  if (!allowed) {
-    return NextResponse.json(
-      { error: "Too many uploads. Try again shortly." },
-      { status: 429 },
-    );
-  }
+  if (limited) return limited;
 
-  let body: unknown;
-  try {
-    body = await req.json();
-  } catch {
-    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
-  }
+  const body = await readValidatedBody(req, fileMetaSchema, "Invalid file metadata.");
+  if (!body.ok) return body.response;
 
-  const parsed = fileMetaSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid file metadata." }, { status: 400 });
-  }
-
-  const { storageKey, filename, sizeBytes, contentType } = parsed.data;
+  const { storageKey, filename, sizeBytes, contentType } = body.data;
 
   if (!hasAcceptedExtension(filename)) {
     return NextResponse.json({ error: "Unsupported file type." }, { status: 400 });

@@ -5,7 +5,7 @@ import { OrderActions } from "@/components/order-actions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { OrderStatus } from "@/modules/orders/status";
-import { formatPrice, formatNumber } from "@/i18n/format";
+import { formatNumber, formatPrice, interpolate } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
@@ -102,7 +102,7 @@ async function OrderContent({
       {order ? (
         <>
           <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
-            Order {order.id.slice(0, 8)}
+            {interpolate(dict.orders.orderHeading, { id: order.id.slice(0, 8) })}
             <span className="text-accent-ink">.</span>
           </h1>
           <p className="mt-2 text-muted-foreground">
@@ -114,7 +114,7 @@ async function OrderContent({
       ) : (
         <>
           <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
-            Order {id.slice(0, 8)}
+            {interpolate(dict.orders.orderHeading, { id: id.slice(0, 8) })}
             <span className="text-accent-ink">.</span>
           </h1>
           {order === null && id === "local" ? null : isSupabaseConfigured() ? (

@@ -56,7 +56,7 @@ export function OrderTimeline({ status }: { status: OrderStatus }) {
               }
               className={cn(
                 "flex size-8 shrink-0 items-center justify-center border text-xs font-medium transition-colors duration-300",
-                done && "border-success bg-success text-white",
+                done && "border-success bg-success text-background",
                 active && "border-2",
                 !done && !active && "border-border bg-surface text-muted-foreground",
               )}
