@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { siteUrl } from "@/lib/site-url";
-import { getStripe } from "@/modules/payments/gateway";
+import { getStripe, sessionSettled } from "@/modules/payments/gateway";
 import {
   buyerEmail,
   sendTransactionalEmail,
@@ -60,6 +60,8 @@ export async function POST(req: Request) {
   // released again before the 5xx so Stripe's retry can reprocess.
   const HANDLED_TYPES = new Set([
     "checkout.session.completed",
+    "checkout.session.async_payment_succeeded",
+    "checkout.session.async_payment_failed",
     "payment_intent.payment_failed",
     "checkout.session.expired",
     "charge.refunded",
@@ -100,7 +102,10 @@ export async function POST(req: Request) {
     }
   }
 
-  if (event.type === "checkout.session.completed") {
+  if (
+    event.type === "checkout.session.completed" ||
+    event.type === "checkout.session.async_payment_succeeded"
+  ) {
     const supabase = await serviceClient();
     if (!supabase) db.fail("client");
 
@@ -127,9 +132,25 @@ export async function POST(req: Request) {
         .eq("id", orderId)
         .maybeSingle();
 
-      // M1: a declined first card attempt marks the order payment_failed;
-      // the completed session of a later attempt must still be processed.
-      if (order && ["awaiting_payment", "payment_failed", "payment_expired"].includes(order.status)) {
+      // A session completes when the customer confirms, which is not the same
+      // moment the money arrives: Stripe sends `checkout.session.completed` with
+      // `payment_status = 'unpaid'` for the delayed-notification methods (SEPA,
+      // bank transfer, and the vouchers) and `async_payment_succeeded` once they
+      // settle. Advancing on completion alone recorded an authorization that did
+      // not exist, mailed "payment authorized" to someone who had not paid, and
+      // left a proof flow that could only fail its capture. A session that is not
+      // paid yet is recorded and left in `awaiting_payment`; the settlement event
+      // is what moves it.
+      if (order && !sessionSettled(session)) {
+        await db.write(
+          "order_events.awaiting_settlement",
+          supabase.from("order_events").insert({
+            order_id: orderId,
+            status: order.status as string,
+            note: `Checkout completed but no money has arrived yet (${(session.payment_method_types ?? []).join(", ") || "delayed payment method"}, event ${event.id}). The order advances when Stripe reports settlement.`,
+          }),
+        );
+      } else if (order && ["awaiting_payment", "payment_failed", "payment_expired"].includes(order.status)) {
         // A1: the amount Stripe actually authorized has to equal the amount the
         // order says it costs. A promotion code, a hand-edited session or a
         // price change between quote and payment all broke that silently: the
@@ -289,6 +310,40 @@ export async function POST(req: Request) {
             order_id: orderId,
             status: "payment_failed",
             note: `Payment failed: ${intent.last_payment_error?.message ?? "declined by the bank"} (event ${event.id}).`,
+          }),
+        );
+      }
+    }
+  }
+
+  // The delayed-notification methods report settlement failure with their own
+  // event; without this the order sat in `awaiting_payment` forever and the
+  // desk had no record of why.
+  if (event.type === "checkout.session.async_payment_failed") {
+    const session = event.data.object as Stripe.Checkout.Session;
+    const orderId = session.metadata?.orderId;
+    const supabase = await serviceClient();
+    if (!supabase) db.fail("client");
+    if (orderId && supabase) {
+      const { data: order } = await supabase
+        .from("orders")
+        .select("id, status")
+        .eq("id", orderId)
+        .maybeSingle();
+      if (order && (order.status === "awaiting_payment" || order.status === "payment_failed")) {
+        await db.write(
+          "orders.async_payment_failed",
+          supabase
+            .from("orders")
+            .update({ status: "payment_failed", payment_status: "failed" })
+            .eq("id", orderId),
+        );
+        await db.write(
+          "order_events.async_payment_failed",
+          supabase.from("order_events").insert({
+            order_id: orderId,
+            status: "payment_failed",
+            note: `The delayed payment did not settle (${(session.payment_method_types ?? []).join(", ") || "delayed payment method"}, event ${event.id}). The order needs another payment method.`,
           }),
         );
       }
