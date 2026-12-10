@@ -115,7 +115,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
             ? "…"
             : estimate !== null
               ? formatPrice(estimate, locale)
-              : "—"}
+              : "–"}
         </motion.span>
       </div>
       <p className="mt-2 text-xs text-muted-foreground">

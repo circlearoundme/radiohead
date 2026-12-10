@@ -137,7 +137,7 @@ export default async function AdminStatsPage() {
     { label: dict.admin.stats.lastMonth, value: formatPrice(lastMonthCents, locale) },
     {
       label: dict.admin.common.averageOrder,
-      value: rows.length > 0 ? formatPrice(Math.round(totalCents / rows.length), locale) : "—",
+      value: rows.length > 0 ? formatPrice(Math.round(totalCents / rows.length), locale) : "–",
     },
     { label: dict.admin.common.inProgress, value: String(inProgress) },
     {

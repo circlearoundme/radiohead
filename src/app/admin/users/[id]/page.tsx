@@ -138,8 +138,8 @@ export default async function AdminCustomerPage({
 
       <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: dict.admin.common.firstOrder, value: first ? fmtDate(first.created_at) : "—" },
-          { label: dict.admin.common.latestOrder, value: last ? fmtDate(last.created_at) : "—" },
+          { label: dict.admin.common.firstOrder, value: first ? fmtDate(first.created_at) : "–" },
+          { label: dict.admin.common.latestOrder, value: last ? fmtDate(last.created_at) : "–" },
           { label: dict.admin.common.inProgress, value: String(open) },
           {
             label: dict.admin.common.statuses,
@@ -149,7 +149,7 @@ export default async function AdminCustomerPage({
                   ([s, n]) =>
                     `${dict.orders.status[s as OrderStatus] ?? s} ×${n}`,
                 )
-                .join(", ") || "—",
+                .join(", ") || "–",
           },
         ].map((card) => (
           <div
@@ -223,7 +223,7 @@ export default async function AdminCustomerPage({
                     <td className="p-3 capitalize text-muted-foreground sm:p-4">
                       {o.payment_status.replace("_", " ")}
                     </td>
-                    <td className="p-3 sm:p-4">{o.product ?? "—"}</td>
+                    <td className="p-3 sm:p-4">{o.product ?? "–"}</td>
                     <td className="p-3 text-right sm:p-4">{formatPrice(o.total_cents, locale)}</td>
                   </tr>
                 ))}

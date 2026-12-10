@@ -128,7 +128,7 @@ async function Detail({
   }
 
   function formatBytes(n: number | null): string {
-    if (n === null) return "—";
+    if (n === null) return "–";
     if (n < 1024) return `${n} B`;
     if (n < 1024 * 1024) return `${(n / 1024).toFixed(1)} KB`;
     return `${(n / (1024 * 1024)).toFixed(1)} MB`;
@@ -160,12 +160,12 @@ async function Detail({
             <div className="flex justify-between gap-4">
               <dt className="shrink-0 text-muted-foreground">{dict.admin.order.product}</dt>
               <dd className="min-w-0 break-words text-right">
-                {(item?.products as unknown as { name: string } | null)?.name ?? "—"}
+                {(item?.products as unknown as { name: string } | null)?.name ?? "–"}
               </dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt className="shrink-0 text-muted-foreground">{dict.admin.order.quantity}</dt>
-              <dd>{item?.quantity ?? "—"}</dd>
+              <dd>{item?.quantity ?? "–"}</dd>
             </div>
             {Object.entries(specs).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">

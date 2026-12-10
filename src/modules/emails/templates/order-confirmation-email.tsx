@@ -24,7 +24,7 @@ export function OrderConfirmationEmail({
   return (
     <Html>
       <Head />
-      <Preview>Order confirmed — {productName}</Preview>
+      <Preview>Order confirmed: {productName}</Preview>
       <Body style={{ backgroundColor: "#faf9f5", margin: 0, padding: 24 }}>
         <Container
           style={{

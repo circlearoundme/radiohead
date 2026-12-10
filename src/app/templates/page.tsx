@@ -16,7 +16,7 @@ function placeholderTemplates(): Asset[] {
       kind: "template",
       title: "Flyer & postcard template (A5)",
       description:
-        "A5 with 3 mm bleed, trim and quiet-zone marks, CMYK, 300 dpi — passes the prepress check on the first try.",
+        "A5 with 3 mm bleed, trim and quiet-zone marks, CMYK, 300 dpi. Passes the prepress check on the first try.",
       category: "Flyers",
       fileKey: null,
       fileName: null,

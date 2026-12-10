@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
-export const alt = "PrintHub — printing, simply handled";
+export const alt = "PrintHub: printing, simply handled";
 
 // Branded share card in the site's design system: paper background, ink
 // typography, accent square. Rendered by Next at request time.
