@@ -91,10 +91,17 @@ export async function middleware(request: NextRequest) {
   try {
     const client = getSupabaseRouteClient(request);
     response = client.response;
+    // getSession() reads the cookie and checks the JWT locally; getUser() asks
+    // the auth server. This middleware runs on every page and the only question
+    // it answers is "is there a session to redirect from /account for?" -- the
+    // pages and route handlers verify the token themselves (and refresh it), so
+    // the network round-trip here was pure latency. An expired-but-refreshable
+    // session still counts as a session, which is what we want: the page below
+    // is the one that decides, and it can refresh.
     const {
-      data: { user: signedIn },
-    } = await client.supabase.auth.getUser();
-    user = signedIn ?? null;
+      data: { session },
+    } = await client.supabase.auth.getSession();
+    user = session?.user ? { id: session.user.id } : null;
   } catch (error) {
     console.error("middleware auth lookup failed", error);
     return finish(NextResponse.next({ request: { headers: request.headers } }));

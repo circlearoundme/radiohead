@@ -3,10 +3,11 @@
 import { z } from "zod";
 import { randomUUID } from "crypto";
 import { getProductBySlug } from "@/modules/catalog/repo";
-import { quoteProduct } from "@/modules/pricing/quote";
+import { quoteForOrder } from "@/modules/pricing/quote-order";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { checkVies, formatValidVatId } from "@/modules/orders/vat";
 import { rateLimitAction } from "@/lib/rate-limit";
+import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 const placeOrderSchema = z.object({
   product_id: z.string().min(1).max(100),
@@ -58,7 +59,7 @@ export async function placeOrder(
 
   let quote;
   try {
-    quote = quoteProduct(product, {
+    quote = await quoteForOrder(product, {
       quantity: parsed.data.qty,
       size: parsed.data.size,
       options: parsed.data.options,
@@ -81,14 +82,6 @@ export async function placeOrder(
       ? `Custom ${parsed.data.customSize.widthMm} × ${parsed.data.customSize.heightMm} mm`
       : "Custom";
 
-  // Shop settings: orders below the minimum are priced up to it (the floor
-  // also shows live in the configurator, so the price is no surprise).
-  const { getSettings, applyMinOrder } = await import("@/modules/settings/repo");
-  const { minOrderCents } = await getSettings();
-  if (quote.totalCents < minOrderCents) {
-    quote.totalCents = applyMinOrder(minOrderCents, quote.totalCents);
-  }
-
   const specs = {
     size: sizeLabel,
     options: parsed.data.options,
@@ -99,20 +92,18 @@ export async function placeOrder(
 
   let orderId: string;
 
-  if (isSupabaseConfigured()) {
-    const { getSupabaseServerClient } = await import("@/lib/supabase/server");
-    const userClient = await getSupabaseServerClient();
-    const {
-      data: { user },
-    } = userClient
-      ? await userClient.auth.getUser()
-      : { data: { user: null } };
+  // One session read for the whole action: it used to call getUser() up to three
+  // times (placing, notifying, redirecting), which is three auth round-trips on
+  // the slowest path in the shop.
+  const { getSupabaseServerClient } = await import("@/lib/supabase/server");
+  const userClient = await getSupabaseServerClient();
+  const {
+    data: { user },
+  } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
 
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-    if (!key) return { error: "Database is not configured." };
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(url, key);
+  if (isSupabaseConfigured()) {
+    const supabase = await serviceClient();
+    if (!supabase) return { error: "Database is not configured." };
     const { data, error } = await supabase.rpc("place_order", {
       p_product_id: product.slug,
       p_specs: specs,
@@ -133,25 +124,16 @@ export async function placeOrder(
     // placement (sendTransactionalEmail swallows its own failures).
     const { sendShopNotification } = await import("@/modules/emails/send");
     const { formatPrice } = await import("@/i18n/format");
-    const {
-      data: { user: buyer },
-    } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
     await sendShopNotification({
       orderId,
       productName: product.name,
       quantity: parsed.data.qty,
       totalFormatted: formatPrice(quote.totalCents),
-      buyerEmail: buyer?.email ?? null,
+      buyerEmail: user?.email ?? null,
     });
   } else {
     orderId = parsed.data.clientOrderId ?? randomUUID();
   }
-
-  const { getSupabaseServerClient } = await import("@/lib/supabase/server");
-  const userClient = await getSupabaseServerClient();
-  const {
-    data: { user },
-  } = userClient ? await userClient.auth.getUser() : { data: { user: null } };
 
   if (user) {
     return { redirectTo: `/account/orders/${orderId}` };
@@ -160,12 +142,9 @@ export async function placeOrder(
   // Guests land on the public tracking page, which only shows the order with
   // the per-order access token -- without it the page reads as unauthorized
   // right after placing.
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
   let token = "";
-  if (url && key) {
-    const { createClient } = await import("@supabase/supabase-js");
-    const service = createClient(url, key);
+  const service = await serviceClient();
+  if (service) {
     const { data: row } = await service
       .from("orders")
       .select("access_token")

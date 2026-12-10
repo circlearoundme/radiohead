@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 // 2 segments (legacy keys) or 3 (prefix/uuid/name since the storage
 // ownership hardening): <guest|uid>/<uuid>/<name>
@@ -19,13 +20,6 @@ type FileRow = {
   orders?: { buyer_id: string | null }[] | { buyer_id: string | null } | null;
 };
 
-async function serviceClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, key);
-}
 
 async function fileRow(storageKey: string): Promise<FileRow | null> {
   const supabase = await serviceClient();
