@@ -180,11 +180,25 @@ export async function POST(req: Request) {
             amount_cents: session.amount_total ?? 0,
             status: "authorized",
           });
-          // 0029 makes one payment row per order the schema's job. A retry that
-          // finds the row already there is the guard working, not a failure: it
-          // used to fall through to another insert and leave two rows, which
-          // every later `.maybeSingle()` read then choked on.
-          if (insertError && insertError.code !== "23505") {
+          // 0029 makes one payment row per order the schema's job. A pending
+          // checkout that lands here means the row appeared between the read
+          // above and this insert, so a 23505 is the same retry the other branch
+          // handles: refresh the row rather than leaving it pointing at the
+          // PaymentIntent the customer abandoned, which no capture could use.
+          if (insertError?.code === "23505") {
+            await db.write(
+              "payments.reauthorized",
+              supabase
+                .from("payments")
+                .update({
+                  ...(intentRef ? { provider_ref: intentRef } : {}),
+                  amount_cents: session.amount_total ?? 0,
+                  status: "authorized",
+                })
+                .eq("order_id", orderId)
+                .eq("provider", "stripe"),
+            );
+          } else if (insertError) {
             db.fail("payments.insert", insertError);
           }
         }
@@ -397,18 +411,21 @@ export async function POST(req: Request) {
         }
       }
       if (orderId) {
+        // `disputed` is its own payment state (0031): a chargeback is not a
+        // refund -- it may still be won -- and writing "refunded" here made a
+        // disputed charge read as settled money going back to the customer.
         await db.write(
           "orders.disputed",
           supabase
             .from("orders")
-            .update({ payment_status: "failed" })
+            .update({ payment_status: "disputed" })
             .eq("id", orderId),
         );
         await db.write(
           "payments.disputed",
           supabase
             .from("payments")
-            .update({ status: "refunded" })
+            .update({ status: "disputed" })
             .eq("order_id", orderId),
         );
         await db.write(

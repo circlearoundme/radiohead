@@ -186,20 +186,26 @@ export async function getProductBySlug(
       .eq("active", true)
       .maybeSingle<ProductRow>();
 
-    if (error) return (await getProducts(locale)).find((p) => p.slug === slug);
-    if (!productRow) {
-      // Same fallback `getProducts` makes: a project with the catalog tables
-      // empty still serves the bundled products.
-      const all = await getProducts(locale);
-      return all === staticProducts
-        ? staticProducts.find((p) => p.slug === slug)
-        : undefined;
-    }
+    // One fallback for both failure shapes: `getProducts` already knows which
+    // products are bundled and how to degrade, so a read error or a slug that is
+    // not there (removed, or inactive and filtered) both end here.
+    if (error || !productRow) return (await getProducts(locale)).find((p) => p.slug === slug);
 
-    const [{ data: optionRows }, { data: ruleRows }] = await Promise.all([
+    const [
+      { data: optionRows, error: optionError },
+      { data: ruleRows, error: ruleError },
+    ] = await Promise.all([
       supabase.from("product_options").select("*").eq("product_id", productRow.id),
       supabase.from("pricing_rules").select("*").eq("product_id", productRow.id),
     ]);
+    // Fail closed: a product with no tiers maps to nothing below, which is a 404
+    // at `/api/price` and a refused order. Falling back to the bundled catalog
+    // here would quote a *static* price for a database product, and that number
+    // is what the customer is charged.
+    if (optionError || ruleError) {
+      console.error("getProductBySlug: catalog read failed", optionError ?? ruleError);
+      return undefined;
+    }
 
     const mapped = mapCatalog(
       {

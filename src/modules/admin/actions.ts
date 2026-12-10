@@ -481,7 +481,7 @@ export async function setOrderStatus(input: {
       // live card hold behind. A captured payment is not refunded here, so it
       // goes into the order's own history where the desk will find it.
       const release = await releasePaymentOnCancel(input.orderId, actor);
-      if (release.reason === "needs-manual-refund") {
+      if (release.reason === "needs-manual-refund" || release.reason === "db") {
         await supabase.from("order_events").insert({
           order_id: input.orderId,
           status: "canceled",

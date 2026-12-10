@@ -194,30 +194,45 @@ client key comes from `x-vercel-forwarded-for`, then `x-real-ip`, then the last
 
 A guest order is reachable through a token, not through its UUID: the UUID is in
 emails, logs and referrers. Since the fifth audit round that token is delivered
-as an `httpOnly`, `sameSite=lax` cookie (`ot_<orderId>`, 30 days, path `/`) set
-by the server action that places the order, and the pages strip `?t=` from the
-address bar with `history.replaceState` once they have read it.
+as an `httpOnly`, `sameSite=lax` cookie (`ot_<orderId>`, 30 days, path `/`), and
+it is read through one helper (`resolveOrderToken`) that prefers a `?t=` in the
+URL and falls back to the cookie.
 
-The `?t=` form still exists and still works, because an email link may be opened
-on a device that has no cookie. What it must not do is stay in a URL that a
-referrer or an analytics script can copy, so the app never puts it there itself:
-`placeOrder` redirects without it, and neither Stripe return URL carries it.
-If you ever add a link that does, add it to the scrubber in
+The `?t=` form still exists, because an email link may be opened on a device that
+has none. What it must not do is stay in a URL that a referrer or an analytics
+script can copy, so the app never puts it there itself -- `placeOrder` redirects
+without it and neither Stripe return URL carries it -- and when a visitor arrives
+from a link, the middleware copies `t` into the cookie and redirects to the same
+URL without it. That is the only place the token can be persisted on the way in:
+a page render cannot set a cookie, so a visitor who refreshed after the in-page
+scrubber (`components/strip-token-param.tsx`) ran used to be left with neither
+URL token nor cookie and saw "order not found" for their own order.
+
+The token is only ever trusted after `secretMatches` compares it to the stored
+`orders.access_token`; a wrong or missing one reads as a missing order. It is
+still serialised to the client in `OrderActions`' props, so it appears in the
+page source of the order page a guest is already authorised to read -- the gain
+is that it no longer appears in URLs, history, referrers or query-string logs.
+If you add a link that carries it, add it to the scrubber in
 `sentry-common.ts` as well.
 
 ## Cron schedule
 
-`vercel.json` drives three, all guarded by `authorizedMachineRequest`:
+`vercel.json` drives two, both daily and both guarded by
+`authorizedMachineRequest`:
 
 | Route | When | What it does |
 | --- | --- | --- |
-| `/api/cron/auto-approve` | daily 03:00 | captures proofs nobody answered within `AUTO_APPROVE_DAYS` |
+| `/api/cron/auto-approve` | daily 03:00 | captures proofs nobody answered within `AUTO_APPROVE_DAYS`, then runs the capture repair |
 | `/api/cron/cleanup` | daily 03:30 | deletes artwork past its retention window and uploads that never became an order |
-| `/api/cron/reconcile` | hourly | captures approved orders whose payment was never captured, and records payments Stripe says are already captured |
 
-The third exists because `approveAndCapture` sets the order status before it asks
-Stripe for money. A failure between the two used to leave an approved order with
-an expiring authorization and nothing looking at it again.
+The repair pass (`modules/orders/reconcile.ts`) exists because `approveAndCapture`
+sets the order status before it asks Stripe for money: a failure between the two
+left an approved order with an expiring authorization and nothing looking at it
+again. It shares the 03:00 invocation because the deployment plan allows two
+crons a day and rejects a third or an hourly schedule at deploy time -- a
+deployment requirement, not a preference. Moving it to its own route means
+running the project on a plan that permits it.
 
 `/api/health` is the unauthenticated liveness probe for an uptime monitor. It
 answers `{ ok: true }` and reads nothing, so it stays green during a database

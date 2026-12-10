@@ -34,7 +34,9 @@ pay, and follow the order through production.
 ```
 pricing/    pure calculation, no I/O — shared by client and server
 catalog/    products, options, quantity tiers, turnaround multipliers
-orders/     order state machine + audit trail
+orders/     order state machine + audit trail, the guest capability token
+            (`order-token.ts` / `order-cookie.ts`), cancellation release
+            (`payment-release.ts`) and the capture repair (`reconcile.ts`)
 files/      presigning, PDF.js validation results
 payments/   Stripe adapter
 auth/       Supabase client factories, org helpers
@@ -249,13 +251,21 @@ Stripe Checkout, behind the small `src/modules/payments/gateway.ts`
 adapter:
 
 - `POST /api/orders` re-prices server-side, then, when `STRIPE_SECRET_KEY`
-  is set, creates a Checkout Session (line item per piece plus a separate
-  express-surcharge item) and returns `checkoutUrl`; the browser redirects.
-- `success_url` is `/orders/{id}?paid=1` (status page), `cancel_url` returns
-  to the configurator.
+  is set, creates a Checkout Session (a line per piece, one for the express
+  uplift, one for courier delivery, one for the minimum-order top-up, and a
+  remainder line only for breakdowns stored before those were split out) and
+  returns `checkoutUrl`; the browser redirects. Promotion codes are off: a
+  discount would reduce `amount_total` below `orders.total_cents` with nothing
+  to reconcile it.
+- `success_url` is `/payment/success?order={id}`, `cancel_url` returns to the
+  configurator (signed-in buyers) or the tracking page (guests). Neither
+  carries the order token; both authorise themselves from the httpOnly cookie
+  described under "Guest checkout".
 - `/api/webhooks/stripe` verifies the signature with
   `STRIPE_WEBHOOK_SECRET`; on `checkout.session.completed` it marks the order
-  `paid` and records the payment.
+  `paid_on_hold`, records the payment as `authorized`, and compares
+  `session.amount_total` with `orders.total_cents` — a mismatch is logged and
+  written into `order_events`, never silently accepted.
 - Without Stripe keys the order is accepted with no checkout URL and the UI
   explains that payment is not configured.
 
@@ -266,8 +276,17 @@ Guests complete the full flow: place -> pay -> approve the proof. The order id
 
 - Guests land on `/orders/[id]` (public status page, service-client lookup);
   signed-in buyers land on `/account/orders/[id]`.
-- `startCheckout` and `approveProof` load the order by id server-side, no
-  buyer scoping; `/account/*` remains login-only.
+- The capability is the per-order `access_token`, not the id. It lives in an
+  `httpOnly`, `sameSite=lax` cookie (`ot_<id>`, 30 days, `order-cookie.ts`) and
+  only falls back to `?t=` for a link opened on a device that has none. Three
+  places write the cookie: the order action, the checkout and approval actions,
+  and — for email links — the middleware, which stamps it and redirects to the
+  same URL without `t` before any page renders. Without that last one a refresh
+  after the in-page scrubber ran left a visitor with no token at all.
+- `startCheckout` and `approveProof` load the order by id server-side and
+  compare the resolved token with `secretMatches` against the stored one; there
+  is no buyer scoping on those reads, so the token comparison is the gate.
+  `/account/*` remains login-only.
 - Guest emails: Stripe checkout captures `customer_details.email`, stored on
   `orders.guest_email` (migration 0012); `buyerEmail()` falls back to it, so
   proof and confirmation emails reach guests too.
@@ -413,6 +432,13 @@ awaiting_payment → paid_on_hold → proof_sent → proof_approved → prepress
   uses the smaller current total (`captureAmountCents`); Stripe releases the
   remainder automatically. Capture happens **before** the status update, so
   a failed capture never marks an order approved (compensation-safe order).
+- Because the status flips before Stripe is asked, a crash in between used to
+  strand an approved order with an expiring authorization. `reconcile.ts`
+  repairs it: it captures authorized payments on `proof_approved` orders,
+  records payments Stripe says were already captured, and skips any order with
+  an `order_events` row from the last 15 minutes so it never races a capture
+  that is still in flight. It runs as the second half of the daily
+  `/api/cron/auto-approve` pass (`vercel.json` allows two crons a day).
 
 ## Order flow implementation
 

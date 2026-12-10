@@ -83,10 +83,12 @@ function timeout or a Stripe 5xx between the two writes left the order approved
 and `payments.status` still `authorized`, with nothing in the app looking at it
 again. The hold expires after seven days and the job prints unpaid.
 
-`/api/cron/reconcile` (hourly, `CRON_SECRET` or `ADMIN_API_TOKEN`) walks approved
-orders whose payment is still `authorized`, captures them through the same
-`captureAmountCents` ceiling, and writes down what happened. A payment Stripe
-reports as already captured is recorded as paid rather than retried forever.
+`modules/orders/reconcile.ts` walks approved orders whose payment is still
+`authorized`, captures them through the same `captureAmountCents` ceiling, and
+writes down what happened. A payment Stripe reports as already captured is
+recorded as paid rather than retried forever. It runs as the second half of the
+daily `/api/cron/auto-approve` pass; see the review note under "What review
+changed" for why it is not a route of its own.
 
 ## P5 — A silent write, in the one place the pattern was already fixed (fixed)
 
@@ -115,10 +117,13 @@ was.
   `sameSite=lax` cookie (`ot_<orderId>`, 30 days), set from the server action.
 - `placeOrder` redirects to `/orders/<id>` with no token, and the Stripe success
   and cancel URLs carry none either.
-- `startCheckout` and `approveProof` stamp the cookie when the caller arrives
-  from an email link, which is the one place a URL token is unavoidable.
-- The order and payment-success pages read the cookie as a fallback and strip
-  `?t=` from the address bar with `history.replaceState` once it has been read.
+- Arriving from an email link is the one case a URL token is unavoidable. The
+  middleware stamps it into the cookie and redirects to the same URL without it,
+  before any page renders; `startCheckout`, `approveProof` and the order pages
+  read it through one helper (`resolveOrderToken`) that prefers the URL and falls
+  back to the cookie.
+- `strip-token-param.tsx` scrubs `?t=` from the address bar as a backstop for any
+  path the middleware does not cover.
 
 ## P7 — The consent banner gated nothing (fixed)
 
@@ -174,7 +179,8 @@ left implicit.
 ```bash
 npx tsc --noEmit        # clean
 npx eslint              # clean
-npx vitest run          # 80 passed (9 new: line labels, express split, status lists)
+npx vitest run          # 87 passed, 13 files (16 new: line labels, express split,
+                        #   status lists, token URL handling)
 npx next build          # success
 ```
 
@@ -183,6 +189,41 @@ the express uplift, must keep the named lines summing to `totalCents`, and must
 fall back to the remainder line for a breakdown written before the split; the
 quote must keep `subtotal + express + delivery = total`; the staff list must not
 offer a status nothing can enter.
+
+### What review changed before the merge
+
+Six corrections, all in this pass's own files -- four of them places where the
+round broke its own rule or measured the wrong thing:
+
+- **The token was not persisted on the way in (P6).** Moving it from `?t=` to a
+  cookie missed the case the `?t=` form exists for: a visitor arriving from an
+  email link. The scrubber removed the parameter and no cookie was written, so a
+  refresh read as "order not found" for the visitor's own order. The middleware
+  now stamps the cookie and redirects to the clean URL before the page renders,
+  and `resolveOrderToken` is the single reader. `order-cookie.test.ts` covers the
+  URL cases, including the crawler-facing `/lt/` prefix.
+- **The reconcile backoff measured order age, not approval time (P4).**
+  `orders` has no approval timestamp, so `created_at < now() - 15 min` was true
+  for every order the moment it was approved and gated nothing. It now skips
+  orders with an `order_events` row from the last 15 minutes, which is also the
+  backoff that stops a failing order being retried on every pass.
+- **The new files repeated the silent-write class this round removed (P5).**
+  `payment-release.ts` and `reconcile.ts` discarded their status writes. Both go
+  through `createWriteTracker` now, `releasePaymentOnCancel` reports a `db`
+  outcome the caller surfaces, and a capture whose recording failed counts as
+  needing attention rather than as captured.
+- **A chargeback was recorded as a refund (P1's class).** `0031` adds `disputed`
+  to `payment_status`; the dispute handler writes that instead of `refunded`, and
+  a cancellation of a disputed order asks for a manual decision instead of
+  claiming nothing was charged.
+- **A `23505` on the payment insert was ignored.** The row then kept pointing at
+  the PaymentIntent the customer abandoned and no capture could use it. That path
+  now refreshes the row the same way the retry branch does.
+- **A third cron failed the deployment.** The reconcile pass was scheduled hourly
+  as a third entry; the plan allows two a day and rejects the rest at deploy
+  time. It now runs as the second half of `/api/cron/auto-approve` (the repair
+  belongs after the approval that strands it anyway), which leaves `vercel.json`
+  at two entries.
 
 # Security audit — second round, December 2026
 

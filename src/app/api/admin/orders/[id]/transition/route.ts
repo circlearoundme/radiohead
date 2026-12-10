@@ -92,7 +92,9 @@ export async function POST(
   // then looked like nothing had ever been charged.
   if (body.data.to === "canceled") {
     const release = await releasePaymentOnCancel(id, admin.id);
-    if (release.reason === "needs-manual-refund") {
+    // `db` is not a quiet outcome: the hold is gone at Stripe while the row here
+    // still says "authorized", and only a person can reconcile that.
+    if (release.reason === "needs-manual-refund" || release.reason === "db") {
       return NextResponse.json({
         ok: true,
         warning: release.detail ?? "The payment needs a manual refund.",

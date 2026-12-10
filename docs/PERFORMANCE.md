@@ -58,6 +58,8 @@ clean-up that followed finished the job and closed three more:
 | Admin identity | Three ways to ask the same question. `currentAdminId()` re-ran `getUser()` beside a guard that had already answered it, and was not `cache()`d -- six actions paid two auth round-trips each | The guard returns the id (`isSignedInAdmin(true)`). `modules/admin/actor.ts` is gone |
 | Header on mount | `account-link.tsx` ran two effects over one session: the second depended on the state the first wrote, so the header cost two `getUser()` calls plus a profile read, and the two answers could disagree | One effect, one resolve, one listener |
 | Cron credential check | Written twice, once per cron route, with the two secrets compared in the opposite order | `src/lib/machine-auth.ts`, one function, used by both |
+| Catalog read for a quote | `/api/price` is hit on every keystroke pause in the configurator, and `getProductBySlug` loaded *every* product, option and pricing rule in the shop to price one of them | Three filtered reads for the one product. The fallback stayed a single rule: a read error or a missing slug falls through to `getProducts()`, which owns the bundled-catalog fallback, and a failed option/rule read fails closed rather than quoting a static price for a database product |
+| Rate limiter call | An unresponsive Upstash added its own socket timeout to every limited route | `AbortSignal.timeout(2000)`, so a slow limiter falls back to the in-memory bucket instead of holding the request |
 
 ### One pricing path
 
