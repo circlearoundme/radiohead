@@ -87,13 +87,46 @@ export async function POST(
     );
   }
 
-  await supabase.from("order_files").insert({
+  // S4: the route used to accept any key that matched the shape, so a mistyped
+  // or copied key became a proof row pointing at nothing (the buyer's email then
+  // linked to a 404) or at another order's artwork. Ask storage whether the
+  // object is really there before the row claims it is.
+  const segments = parsed.data.storageKey.split("/");
+  const objectName = segments.pop() ?? "";
+  const folder = segments.join("/");
+  const { data: listed, error: listError } = await supabase.storage
+    .from("artwork")
+    .list(folder, { search: objectName, limit: 1 });
+  if (listError || !listed?.some((entry) => entry.name === objectName)) {
+    return NextResponse.json(
+      { error: "That file is not in the artwork bucket." },
+      { status: 400 },
+    );
+  }
+
+  const { error: fileError } = await supabase.from("order_files").insert({
     order_id: id,
     storage_key: parsed.data.storageKey,
     original_filename: parsed.data.filename,
     filename: parsed.data.filename,
     role: "proof",
   });
+  if (fileError) {
+    // 0028: one row per stored object. A second proof row for the same key means
+    // the request is confused, not that the proof went out; anything else is a
+    // write that did not land, and the caller must not be told it did.
+    if (fileError.code === "23505") {
+      return NextResponse.json(
+        { error: "This file is already registered for an order." },
+        { status: 409 },
+      );
+    }
+    console.error("proof: could not record the file", fileError);
+    return NextResponse.json(
+      { error: "Could not record the proof file." },
+      { status: 500 },
+    );
+  }
 
   const updates: Record<string, unknown> = {
     status: "proof_sent",
