@@ -20,10 +20,18 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 // The statuses an operator may choose in the transition route. `payment_failed`
-// and `payment_expired` are recorded by the Stripe webhook; the desk never picks
-// them.
+// and `payment_expired` are recorded by the Stripe webhook, and `received` and
+// `proof_approval` are enum values from `0001` that nothing ever enters: no edge
+// of the state machine leads to them, so offering them only produced a button
+// that always failed. They stay in the type (the database column still allows
+// them) and out of every list a human picks from.
+export const UNREACHABLE_STATUSES: OrderStatus[] = ["received", "proof_approval"];
+
 export const STAFF_SETTABLE_STATUSES = ORDER_STATUSES.filter(
-  (status) => status !== "payment_failed" && status !== "payment_expired",
+  (status) =>
+    status !== "payment_failed" &&
+    status !== "payment_expired" &&
+    !UNREACHABLE_STATUSES.includes(status),
 );
 
 export const ORDER_STATUS_FLOW: OrderStatus[] = [

@@ -41,6 +41,9 @@ const upstashBucket = async (
 ): Promise<{ allowed: boolean; remaining: number }> => {
   const url = process.env.UPSTASH_REDIS_REST_URL!;
   const token = process.env.UPSTASH_REDIS_REST_TOKEN!;
+  // A limiter that hangs is worse than one that declines to help: without a
+  // deadline, an unresponsive Upstash adds its own timeout to every limited
+  // route instead of falling back to the in-memory bucket.
   const result = await fetch(`${url}/pipeline`, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
@@ -49,6 +52,7 @@ const upstashBucket = async (
       ["PEXPIRE", `rl:${key}`, String(windowMs), "NX"],
     ]),
     cache: "no-store",
+    signal: AbortSignal.timeout(2000),
   });
   const data = (await result.json()) as { result?: number | [number, number] }[];
   const count = Number(data?.[0]?.result ?? 1);

@@ -18,4 +18,11 @@ export type PriceBreakdown = {
   subtotalCents: number;
   turnaroundMultiplier: number;
   totalCents: number;
+  // Named components of `totalCents` that are not pieces, so the Stripe lines
+  // and the invoice can say what the customer is paying for. A breakdown
+  // stored before these existed has neither, which is what the reader in
+  // `payments/gateway` falls back from.
+  deliveryCents?: number;
+  expressCents?: number;
+  minOrderTopUpCents?: number;
 };

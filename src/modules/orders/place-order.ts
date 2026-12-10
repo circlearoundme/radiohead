@@ -8,6 +8,7 @@ import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { checkVies, formatValidVatId } from "@/modules/orders/vat";
 import { rateLimitAction } from "@/lib/rate-limit";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
+import { setOrderTokenCookie } from "./order-token";
 
 const placeOrderSchema = z.object({
   product_id: z.string().min(1).max(100),
@@ -139,9 +140,9 @@ export async function placeOrder(
     return { redirectTo: `/account/orders/${orderId}` };
   }
 
-  // Guests land on the public tracking page, which only shows the order with
-  // the per-order access token -- without it the page reads as unauthorized
-  // right after placing.
+  // Guests land on the public tracking page. The token goes into an httpOnly
+  // cookie the page can read, not into the URL: a query string is copied into
+  // history, referrers and analytics, and that token approves the proof.
   let token = "";
   const service = await serviceClient();
   if (service) {
@@ -152,7 +153,8 @@ export async function placeOrder(
       .maybeSingle();
     token = row?.access_token ?? "";
   }
+  if (token) await setOrderTokenCookie(orderId, token);
   // The client navigates itself: a redirect() thrown inside a server action
   // surfaces as a NEXT_REDIRECT error when awaited in a client try/catch.
-  return { redirectTo: `/orders/${orderId}${token ? `?t=${token}` : ""}` };
+  return { redirectTo: `/orders/${orderId}` };
 }

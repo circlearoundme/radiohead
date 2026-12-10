@@ -14,7 +14,7 @@ code cannot enforce.
 
 1. Create a project at supabase.com (free tier works).
 2. In the SQL editor, run every file in `supabase/migrations/` in numeric
-   order (0001 → 0028). This creates the schema, RLS policies, the `place_order`
+   order (0001 → 0031). This creates the schema, RLS policies, the `place_order`
    function, the storage buckets and the product catalog. `0022`, `0023`, `0024`,
    `0025` through `0028` are the security-hardening, audit, storage-policy,
    privilege-minimisation, catalog-translation, supplier and claim-race
@@ -24,6 +24,14 @@ code cannot enforce.
    `place_order`, makes `order_files.storage_key` unique and adds
    `partially_refunded` to the `payment_status` enum; it deletes duplicate
    `order_files` rows first, keeping the one attached to an order.
+   `0029` makes `payments` one row per order (it folds any duplicates first,
+   keeping the row that made the most progress) so a single-row read cannot come
+   back ambiguous -- **it deletes rows, so take a backup or a
+   `create table payments_backup as select * from payments;` first on a live
+   project**. `0030` revokes the default `EXECUTE` grant on future `public`
+   functions from `anon` and `authenticated`, the function equivalent of what
+   `0025` did for tables. `0031` adds `disputed` to `payment_status`, so a
+   chargeback stops being recorded as a refund.
    `0026` also seeds the Lithuanian taglines, descriptions and option labels for
    the eight products the catalog ships with. `supabase/tests/rls_test.sql` verifies the policies
    afterwards; `docs/SECURITY.md` has the `SUPABASE_DB_URL` it needs.

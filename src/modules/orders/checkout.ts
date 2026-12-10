@@ -6,6 +6,7 @@ import { getProductBySlug } from "@/modules/catalog/repo";
 import { createCheckoutSession } from "@/modules/payments/gateway";
 import { siteUrl } from "@/lib/site-url";
 import { secretMatches } from "@/lib/secret-compare";
+import { resolveOrderToken, setOrderTokenCookie } from "./order-token";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
 export async function startCheckout(
@@ -29,15 +30,23 @@ export async function startCheckout(
   }
 
   // Explicit authorization: the signed-in buyer, or the per-order access
-  // token from the guest tracking link. The service client below bypasses
-  // RLS, so this check is the gate.
+  // token from the guest tracking link -- in the URL for an email link opened
+  // on another device, in the httpOnly cookie otherwise. The service client
+  // below bypasses RLS, so this check is the gate.
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const guestToken = await resolveOrderToken(orderId, token);
   const authorized =
-    (token && secretMatches(token, order.access_token)) ||
+    (guestToken && secretMatches(guestToken, order.access_token)) ||
     (user && order.buyer_id && user.id === order.buyer_id);
   if (!authorized) return { error: "Order not found." };
+
+  // Refreshing the cookie keeps the capability alive for the Stripe return URL
+  // and the success page, neither of which carries a token any more.
+  if (guestToken && secretMatches(guestToken, order.access_token)) {
+    await setOrderTokenCookie(orderId, guestToken);
+  }
 
   // An invoice already exists for this order: card checkout would double-bill.
   const { data: payment } = await supabaseService
@@ -73,15 +82,14 @@ export async function startCheckout(
       price: item.price_breakdown as PriceBreakdown,
       currency: "EUR",
       specs: (item.specs as Record<string, unknown>) ?? {},
-      // H4: guests have no account; send them to the public order page.
-      // Both buyers and guests land on the payment-success page: it confirms
-      // the email that follows and offers tracking, account creation or sign-in.
-      successUrl: order.buyer_id
-        ? `${siteUrl()}/payment/success?order=${orderId}`
-        : `${siteUrl()}/payment/success?order=${orderId}&t=${order.access_token}`,
+      // Neither return URL carries `?t=` any more. The browser that started
+      // checkout holds the httpOnly order cookie, so the page can authorise
+      // itself without putting the capability in a URL where analytics and logs
+      // can read it.
+      successUrl: `${siteUrl()}/payment/success?order=${orderId}`,
       cancelUrl: order.buyer_id
         ? `${siteUrl()}/account/orders/${orderId}?checkout=canceled`
-        : `${siteUrl()}/orders/${orderId}?checkout=canceled&t=${order.access_token}`,
+        : `${siteUrl()}/orders/${orderId}?checkout=canceled`,
     });
   } catch (e) {
     console.error("createCheckoutSession failed", e);

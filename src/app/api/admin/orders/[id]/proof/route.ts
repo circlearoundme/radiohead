@@ -8,6 +8,7 @@ import { ProofEmail } from "@/modules/emails/templates/proof-email";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { siteUrl } from "@/lib/site-url";
 import { readValidatedBody } from "@/lib/api-body";
+import { createWriteTracker } from "@/lib/db-write";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
 async function orderProductName(orderId: string): Promise<string | null> {
@@ -148,15 +149,32 @@ export async function POST(
     updates.total_cents = body.data.requotedTotalCents;
   }
 
-  await supabase.from("orders").update(updates).eq("id", id);
-  await supabase.from("order_events").insert({
-    order_id: id,
-    status: "proof_sent",
-    actor: admin.id,
-    note: body.data.requotedTotalCents
-      ? `Proof uploaded; re-quoted to ${(body.data.requotedTotalCents / 100).toFixed(2)} EUR.`
-      : "Proof uploaded.",
-  });
+  // The buyer's email says "your proof is ready", so the state change behind it
+  // has to have landed first. PostgREST reports a failed write in the result
+  // rather than throwing, so both writes go through the tracker and a failure
+  // answers 503 instead of mailing a link to an order that never left
+  // `paid_on_hold`.
+  const db = createWriteTracker((label, error) =>
+    console.error(`proof (${id}): ${label} failed`, error),
+  );
+  await db.write("orders.proof_sent", supabase.from("orders").update(updates).eq("id", id));
+  await db.write(
+    "order_events.proof_sent",
+    supabase.from("order_events").insert({
+      order_id: id,
+      status: "proof_sent",
+      actor: admin.id,
+      note: body.data.requotedTotalCents
+        ? `Proof uploaded; re-quoted to ${(body.data.requotedTotalCents / 100).toFixed(2)} EUR.`
+        : "Proof uploaded.",
+    }),
+  );
+  if (db.failed) {
+    return NextResponse.json(
+      { error: "The proof was stored but the order was not updated. Try again.", failed: db.failures },
+      { status: 503 },
+    );
+  }
 
   const email = await buyerEmail(id);
   if (email) {

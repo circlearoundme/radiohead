@@ -1,3 +1,230 @@
+# Security audit — fifth round: money state, capability tokens, silent writes
+
+Scope: every route handler, every server action, the Stripe webhook, the upload
+path, all 30 migrations and storage policies, the consent banner, rate limiting
+and CI. Static audit plus the local checks under "Verification"; no live Stripe
+or Supabase project was available to this round.
+
+The rounds before this one fixed what the code read. This one is about what the
+code *claims*: an amount Stripe authorized versus an amount the order says, a
+write that failed while the answer said success, a token in a URL, a consent
+banner nobody consulted, and a capture that could be skipped without a trace.
+
+## P1 — The charge and the order total were unrelated (fixed)
+
+`allow_promotion_codes: true` on the Checkout session let any code reduce
+`session.amount_total`, and the webhook wrote that number into
+`payments.amount_cents` and advanced the order to `paid_on_hold` without ever
+comparing it to `orders.total_cents`. Nothing in the shop offers a coupon, so
+the setting only ever created a way to be paid less than the quote, with the
+order page still showing the full price.
+
+- The session no longer allows promotion codes. Re-enabling it needs a discount
+  column and a reconciliation rule first.
+- The handler now compares the two amounts and, on a mismatch, logs it and
+  writes an `order_events` row naming both figures. The payment is still
+  recorded, because the customer's money is real and dropping the event would
+  leave a paid order stuck in `awaiting_payment`; the difference is what the
+  desk reads before printing.
+
+`buildOrderLines` had the same shape of bug in the other direction: the express
+uplift was derived as `subtotal * multiplier - subtotal`, which is zero because
+`subtotal` is already pieces only. Every express surcharge and every
+minimum-order top-up therefore landed in one catch-all line called "Price
+adjustment (re-quote)". `Quote` now carries `expressCents` and
+`minOrderTopUpCents`, the courier fee stays its own line, and the remainder line
+survives only for breakdowns stored before those fields existed.
+
+## P2 — Invoicing was not idempotent (fixed)
+
+`sendOrderInvoice` created the invoice with `idempotencyKey: invoice:<orderId>`
+and then added line items in a loop with no key at all. A retry after a partial
+failure, or two admins clicking at once, reused the same invoice and appended the
+same items to it again, doubling what the customer owed. The `payments` insert
+that guards the whole action discarded its error, so the guard was not durable
+either.
+
+Items are now keyed per `(invoice, position)`, and a failed `payments` insert is
+reported instead of ignored. `0029` makes one payment row per order the schema's
+job, so a duplicate insert answers 23505 rather than adding a third row. That
+constraint also repairs three read paths: the webhook's
+`.eq("order_id", …).maybeSingle()`, the invoice guard in `startCheckout`, and the
+refund lookup, which all returned `null` (not a row) whenever an order had more
+than one payment.
+
+Invoicing and account deletion are now admin-only. `withAdmin` admits `staff` on
+purpose, but `deleteUserAccount` never asked the narrower question, so a staff
+login could erase a customer's account.
+
+## P3 — A cancel left the card hold in place (fixed)
+
+`canTransition` allows any non-terminal status to go to `canceled`, and nothing
+in the codebase talked to Stripe about the payment that came with the order. The
+authorization then sat there until Stripe expired it, or was captured by a later
+mistake, and `deleteOrder` could remove the order entirely, cascading the
+`payments` row away with it, so nothing recorded that money had ever been
+authorized.
+
+`releasePaymentOnCancel` now runs on every cancel, from both the transition route
+and the `setOrderStatus` action:
+
+- no payment row: nothing to do;
+- an uncaptured authorization: `paymentIntents.cancel`, the payment and order are
+  marked failed, and an `order_events` row says nothing was captured;
+- a captured payment or an invoice: no money moves automatically, and the order's
+  history gets a line telling staff to refund in Stripe;
+- an order with any payment row can no longer be deleted at all.
+
+## P4 — An approved order could keep an uncaptured payment forever (fixed)
+
+`approveAndCapture` flips the order to `proof_approved` before it asks Stripe for
+the money. That ordering is what makes concurrent callers safe, but a crash, a
+function timeout or a Stripe 5xx between the two writes left the order approved
+and `payments.status` still `authorized`, with nothing in the app looking at it
+again. The hold expires after seven days and the job prints unpaid.
+
+`modules/orders/reconcile.ts` walks approved orders whose payment is still
+`authorized`, captures them through the same `captureAmountCents` ceiling, and
+writes down what happened. A payment Stripe reports as already captured is
+recorded as paid rather than retried forever. It runs as the second half of the
+daily `/api/cron/auto-approve` pass; see the review note under "What review
+changed" for why it is not a route of its own.
+
+## P5 — A silent write, in the one place the pattern was already fixed (fixed)
+
+The webhook writes through `createWriteTracker` so a failed PostgREST write
+releases the idempotency claim and answers 503. The proof route, which emails the
+buyer "your proof is ready" and moves the order to `proof_sent`, did not: both
+writes discarded their errors, so a failed update told the customer to approve a
+proof on an order still sitting in `paid_on_hold`. Both writes go through the
+tracker now and a failure answers 503 without sending the mail.
+
+Two more discarded results, same class, fixed in place: the Resend SDK resolves
+`{ error }` for a rejected send and `sendTransactionalEmail` reported
+`{ sent: true }` regardless, and the cleanup cron ignored its deletes inside a
+`for(;;)` that only ended when a batch came back empty, so one permanently
+failing row could hold the invocation until its timeout.
+
+## P6 — The guest capability token was in the URL (fixed)
+
+`?t=<access_token>` authorises a guest to read an order and approve its proof,
+which captures the card. It travelled in the redirect after placement, in both
+Stripe return URLs and in every in-app link, so it reached browser history,
+referrers and product analytics. Sentry was already redacting it; nothing else
+was.
+
+- The browser that places an order now receives the token as an `httpOnly`,
+  `sameSite=lax` cookie (`ot_<orderId>`, 30 days), set from the server action.
+- `placeOrder` redirects to `/orders/<id>` with no token, and the Stripe success
+  and cancel URLs carry none either.
+- Arriving from an email link is the one case a URL token is unavoidable. The
+  middleware stamps it into the cookie and redirects to the same URL without it,
+  before any page renders; `startCheckout`, `approveProof` and the order pages
+  read it through one helper (`resolveOrderToken`) that prefers the URL and falls
+  back to the cookie.
+- `strip-token-param.tsx` scrubs `?t=` from the address bar as a backstop for any
+  path the middleware does not cover.
+
+## P7 — The consent banner gated nothing (fixed)
+
+`cookie-consent.tsx` wrote `localStorage['cookie-consent'] = 'accepted'` and no
+code read it. `@vercel/analytics` mounted unconditionally in the root layout, so
+it reported before the visitor answered anything, and the banner offered no way
+to refuse.
+
+The notice now stores `accepted` or `denied` through a small store
+(`components/consent-store.ts`), `AnalyticsWithConsent` renders nothing until the
+answer is `granted`, and the banner has a second button that records a refusal.
+Error monitoring is still started before consent: it is the mechanism that would
+notice a breach, it is configured with no cookies, no headers, no bodies, no
+query strings and no user identity, and that decision is stated here rather than
+left implicit.
+
+## P8 — Hardening (fixed)
+
+| Item | Was | Now |
+| --- | --- | --- |
+| Function default privileges | `0025` closed the table class only, so every new `SECURITY DEFINER` function started callable by `anon`. `0016`, `0017` and `0028` each had to restate the `place_order` revoke by hand | `0030` revokes the default `EXECUTE` grant for functions created later, the same treatment `0025` gave tables |
+| Upload metadata | `/api/orders/files` stored the browser's `sizeBytes` and `contentType` as fact, and created the row before the object was known to exist | the object is listed first; its real size is what the row and the ceiling use, the declared values are kept in `validation` for comparison, and a stated size over the limit is refused |
+| `deleteAsset` | removed the row and left a public PDF at its old URL | removes the object too, and logs when storage refuses |
+| Dead statuses | `received` and `proof_approval` are enum values no edge leads to, and `STAFF_SETTABLE_STATUSES` offered them | both are named in `UNREACHABLE_STATUSES` and dropped from every list a human picks from; a test asserts nothing can transition into them |
+| `/api/price` | read the whole catalog (products, options, rules) to price one product, unauthenticated, on every keystroke pause | `getProductBySlug` reads that product and its own options and rules |
+| Upstash limiter | no timeout, so a hung Upstash added its latency to every limited route instead of falling back | 2s deadline, then the in-memory bucket |
+| `/api/locale` cookie | no `Secure`, no `HttpOnly` | both set |
+| Uptime | `/api/status` is admin-gated on purpose, so no monitor could use it | `/api/health` answers `{ ok: true }` and touches nothing |
+| Refund on a non-PaymentIntent charge | compared `provider_ref` to `null`, matched nothing, reported success | says so in the log and skips the match |
+
+## What was found and deliberately left
+
+- **Auto-approval captures money nobody approved.** After `AUTO_APPROVE_DAYS`
+  (3 by default) the cron captures the card for a proof the customer never
+  answered. Silence is not consent under EU consumer law, and the fix is a policy
+  decision, not a patch: either the customer is warned twice before the deadline
+  and the terms say so, or the cron stops capturing. Left as it was.
+- **A valid VAT ID does not zero the VAT.** `place-order` checks VIES and stores
+  `specs.vatId`, and `tax.ts` applies `NEXT_PUBLIC_VAT_RATE` regardless, so an
+  intra-community B2B sale is invoiced with 21% VAT. Fixing it means deciding the
+  reverse-charge wording on the invoice and moving the rate onto the order.
+- **Anonymous storage stays unbounded.** `0012` lets `anon` insert into
+  `artwork`, and only the metadata route is rate limited; the tus endpoint is
+  Supabase's. A quota needs a bucket policy or a usage alert, not app code.
+- **`deleteOrder` still removes unpaid orders on a staff action.** Account
+  deletion and invoicing are admin-only now; this one is desk work by design.
+- **The RLS suite was not extended.** `supabase/tests/rls_test.sql` needs a live
+  `SUPABASE_DB_URL`, which this round did not have. `0030` carries the query that
+  proves its change.
+
+## Verification for this pass
+
+```bash
+npx tsc --noEmit        # clean
+npx eslint              # clean
+npx vitest run          # 87 passed, 13 files (16 new: line labels, express split,
+                        #   status lists, token URL handling)
+npx next build          # success
+```
+
+The unit tests cover what the findings were about: `buildOrderLines` must name
+the express uplift, must keep the named lines summing to `totalCents`, and must
+fall back to the remainder line for a breakdown written before the split; the
+quote must keep `subtotal + express + delivery = total`; the staff list must not
+offer a status nothing can enter.
+
+### What review changed before the merge
+
+Six corrections, all in this pass's own files -- four of them places where the
+round broke its own rule or measured the wrong thing:
+
+- **The token was not persisted on the way in (P6).** Moving it from `?t=` to a
+  cookie missed the case the `?t=` form exists for: a visitor arriving from an
+  email link. The scrubber removed the parameter and no cookie was written, so a
+  refresh read as "order not found" for the visitor's own order. The middleware
+  now stamps the cookie and redirects to the clean URL before the page renders,
+  and `resolveOrderToken` is the single reader. `order-cookie.test.ts` covers the
+  URL cases, including the crawler-facing `/lt/` prefix.
+- **The reconcile backoff measured order age, not approval time (P4).**
+  `orders` has no approval timestamp, so `created_at < now() - 15 min` was true
+  for every order the moment it was approved and gated nothing. It now skips
+  orders with an `order_events` row from the last 15 minutes, which is also the
+  backoff that stops a failing order being retried on every pass.
+- **The new files repeated the silent-write class this round removed (P5).**
+  `payment-release.ts` and `reconcile.ts` discarded their status writes. Both go
+  through `createWriteTracker` now, `releasePaymentOnCancel` reports a `db`
+  outcome the caller surfaces, and a capture whose recording failed counts as
+  needing attention rather than as captured.
+- **A chargeback was recorded as a refund (P1's class).** `0031` adds `disputed`
+  to `payment_status`; the dispute handler writes that instead of `refunded`, and
+  a cancellation of a disputed order asks for a manual decision instead of
+  claiming nothing was charged.
+- **A `23505` on the payment insert was ignored.** The row then kept pointing at
+  the PaymentIntent the customer abandoned and no capture could use it. That path
+  now refreshes the row the same way the retry branch does.
+- **A third cron failed the deployment.** The reconcile pass was scheduled hourly
+  as a third entry; the plan allows two a day and rejects the rest at deploy
+  time. It now runs as the second half of `/api/cron/auto-approve` (the repair
+  belongs after the approval that strands it anyway), which leaves `vercel.json`
+  at two entries.
+
 # Security audit — second round, December 2026
 
 Scope: every route handler, server action, page that reads with the service

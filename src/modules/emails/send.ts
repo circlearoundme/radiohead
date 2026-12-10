@@ -20,14 +20,22 @@ export async function sendTransactionalEmail(input: {
   if (!resendClient || !input.to) return { sent: false };
 
   try {
-    await resendClient.emails.send({
+    // The Resend SDK resolves with `{ error }` for a rejected send (an
+    // unverified sender domain, a revoked key, a bad address) and does not
+    // throw. Discarding it made every failure look like success to the caller.
+    const { error } = await resendClient.emails.send({
       from: process.env.EMAIL_FROM ?? "PrintHub <onboarding@resend.dev>",
       to: input.to,
       subject: input.subject,
       react: input.react,
     });
+    if (error) {
+      console.error("transactional email rejected", error);
+      return { sent: false };
+    }
     return { sent: true };
-  } catch {
+  } catch (e) {
+    console.error("transactional email failed", e);
     return { sent: false };
   }
 }

@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Analytics } from "@vercel/analytics/next";
 import { Bricolage_Grotesque, Jost } from "next/font/google";
 import { jsonLd } from "@/lib/json-ld";
 import { getServerDict } from "@/i18n/server";
@@ -7,6 +6,7 @@ import { cspNonce } from "@/lib/nonce";
 import { DictProvider } from "@/i18n/context";
 import { SiteFooter } from "@/components/site-footer";
 import { CookieConsent } from "@/components/cookie-consent";
+import { AnalyticsWithConsent } from "@/components/analytics-consent";
 import "./globals.css";
 
 // Typography (museum-inspired, open equivalents of the Frans Hals Museum
@@ -91,7 +91,7 @@ export default async function RootLayout({
           </div>
           <CookieConsent />
         </DictProvider>
-        <Analytics />
+        <AnalyticsWithConsent />
       </body>
     </html>
   );

@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { getSupabaseRouteClient } from "@/lib/supabase/route";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { orderCookieName, orderCookieOptions, tokenParamTarget } from "@/modules/orders/order-cookie";
 
 // A strict policy is still new here, so it ships as Report-Only and only
 // blocks when CSP_ENFORCE=1 is set after the reports come back clean.
@@ -65,6 +66,24 @@ export async function middleware(request: NextRequest) {
     response.headers.set(CSP_HEADER, csp);
     return response;
   };
+
+  // An email link carries the guest's order token in `?t=`, and that token
+  // approves the proof, which captures the card. Stamp it into the httpOnly
+  // order cookie and redirect to the same URL without it: a page render cannot
+  // set a cookie, and the page's scrubber only edits the address bar, so a
+  // visitor who refreshed after it ran was left with neither URL nor cookie.
+  // Doing it here also means the token never reaches analytics or a log that
+  // keeps a query string.
+  const tokenTarget = tokenParamTarget(request.nextUrl);
+  if (tokenTarget) {
+    const redirect = NextResponse.redirect(tokenTarget.clean, 307);
+    redirect.cookies.set(
+      orderCookieName(tokenTarget.orderId),
+      tokenTarget.token,
+      orderCookieOptions(),
+    );
+    return finish(redirect);
+  }
 
   // Crawlable Lithuanian routes: /lt/<path> renders the same page with the
   // locale cookie set for this request. English stays on bare paths, so

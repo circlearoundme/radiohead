@@ -539,6 +539,7 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
     consent: {
       text: "Naudojame tik funkcinius slapukus: jūsų kalbą ir, jei prisijungiate, sesiją. Jokio stebėjimo, jokios reklamos.",
       accept: "Supratau",
+      decline: "Tik būtinieji slapukai",
       link: "Privatumo politika",
     },
     footer: {

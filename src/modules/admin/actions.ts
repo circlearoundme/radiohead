@@ -3,6 +3,7 @@
 import { recordAdminAudit } from "./audit";
 import { ORDER_STATUSES, canTransition, type OrderStatus } from "@/modules/orders/status";
 import { approveAndCapture } from "@/modules/orders/approve";
+import { releasePaymentOnCancel } from "@/modules/orders/payment-release";
 import {
   productIdBySlug,
   revalidateAssets,
@@ -10,6 +11,7 @@ import {
   revalidateOrder,
   revalidateSettings,
   revalidateUsers,
+  isActingAdmin,
   withAdmin,
   type ActionOutcome,
 } from "./action-support";
@@ -302,14 +304,9 @@ export async function setUserRole(input: {
   profileId: string;
   role: "buyer" | "staff" | "admin";
 }): Promise<ActionOutcome> {
-  return withAdmin(async ({ supabase, actor }) => {
-    const { data: actorProfile } = await supabase
-      .from("profiles")
-      .select("role")
-      .eq("id", actor)
-      .maybeSingle();
-    if (actorProfile?.role !== "admin")
-      return { error: "Only admins can change roles." };
+  return withAdmin(async (ctx) => {
+    const { supabase, actor } = ctx;
+    if (!(await isActingAdmin(ctx))) return { error: "Only admins can change roles." };
     if (actor === input.profileId)
       return { error: "You cannot change your own role." };
 
@@ -479,6 +476,21 @@ export async function setOrderStatus(input: {
       detail: { from, to: input.status },
     });
 
+    if (input.status === "canceled") {
+      // Same rule as the transition route: a canceled order must not leave a
+      // live card hold behind. A captured payment is not refunded here, so it
+      // goes into the order's own history where the desk will find it.
+      const release = await releasePaymentOnCancel(input.orderId, actor);
+      if (release.reason === "needs-manual-refund" || release.reason === "db") {
+        await supabase.from("order_events").insert({
+          order_id: input.orderId,
+          status: "canceled",
+          actor,
+          note: release.detail ?? "The payment needs a manual refund.",
+        });
+      }
+    }
+
     revalidateOrder(input.orderId);
     return {};
   });
@@ -540,6 +552,21 @@ export async function deleteOrder(input: {
       return {
         error:
           "Only canceled or unpaid orders can be deleted. Paid orders must be kept for accounting.",
+      };
+
+    // A payment row is the only record that money was ever authorized, charged
+    // or invoiced for this order, and `payments` cascades with the order. An
+    // invoiced order still sits in `awaiting_payment`, so "unpaid" here does not
+    // mean "no money involved".
+    const { data: payment } = await supabase
+      .from("payments")
+      .select("id")
+      .eq("order_id", input.orderId)
+      .maybeSingle();
+    if (payment)
+      return {
+        error:
+          "This order has a payment or invoice record. Cancel it instead; deleting would erase the only trace of the money.",
       };
 
     // Remove uploaded artwork from storage first (order_files rows cascade).
@@ -637,8 +664,27 @@ export async function updateAsset(input: {
 
 export async function deleteAsset(input: { id: string }): Promise<ActionOutcome> {
   return withAdmin(async ({ supabase }) => {
+    // The row is the index; the object is what /samples and /templates hand out.
+    // Removing only the row left a public PDF at its old URL forever.
+    const { data: asset } = await supabase
+      .from("assets")
+      .select("file_key")
+      .eq("id", input.id)
+      .maybeSingle<{ file_key: string | null }>();
+
     const { error } = await supabase.from("assets").delete().eq("id", input.id);
     if (error) return { error: error.message };
+
+    if (asset?.file_key) {
+      const { error: removeError } = await supabase.storage
+        .from("assets")
+        .remove([asset.file_key]);
+      // Best effort, but said out loud: the row is gone either way, so a
+      // failed removal leaves an orphaned public object an operator has to
+      // delete by hand.
+      if (removeError)
+        console.error("asset object not removed from storage", removeError);
+    }
 
     revalidateAssets();
     return {};
@@ -679,6 +725,11 @@ export async function sendOrderInvoice(input: {
   orderId: string;
 }): Promise<ActionOutcome> {
   return withAdmin(async ({ supabase, actor }) => {
+    // Sending an invoice commits the shop to collecting money, so it is an
+    // admin action like the role change, not desk work.
+    if (!(await isActingAdmin({ supabase, actor })))
+      return { error: "Only admins can invoice an order." };
+
     const { data: order } = await supabase
       .from("orders")
       .select("id, status, buyer_id, guest_email, total_cents")
@@ -731,13 +782,25 @@ export async function sendOrderInvoice(input: {
     });
     if (!result.ok) return { error: result.error };
 
-    await supabase.from("payments").insert({
+    // The payments row is the guard that stops a second invoice for this order,
+    // so its failure cannot be ignored: the invoice has already been emailed,
+    // and a silent failure here leaves the next click free to invoice again.
+    const { error: paymentError } = await supabase.from("payments").insert({
       order_id: input.orderId,
       provider: "stripe_invoice",
       provider_ref: result.invoiceId!,
       amount_cents: order.total_cents,
       status: "invoiced",
     });
+    if (paymentError) {
+      console.error("invoice: could not record the payment row", paymentError);
+      return {
+        error:
+          paymentError.code === "23505"
+            ? "This order already has a payment or invoice record."
+            : `Invoice ${result.invoiceId} was created and emailed, but recording it failed (${paymentError.message}). Reconcile it in Stripe before invoicing again.`,
+      };
+    }
     await supabase.from("order_events").insert({
       order_id: input.orderId,
       status: order.status,
@@ -769,7 +832,10 @@ export async function sendOrderInvoice(input: {
 export async function deleteUserAccount(input: {
   profileId: string;
 }): Promise<ActionOutcome> {
-  return withAdmin(async ({ supabase, actor }) => {
+  return withAdmin(async (ctx) => {
+    const { supabase, actor } = ctx;
+    if (!(await isActingAdmin(ctx)))
+      return { error: "Only admins can delete an account." };
     if (actor === input.profileId)
       return { error: "You cannot delete your own account here." };
 

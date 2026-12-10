@@ -553,6 +553,7 @@ export const en = {
     consent: {
       text: "We use only functional cookies: your language and, if you sign in, your session. No tracking, no advertising.",
       accept: "Understood",
+      decline: "Use essential cookies only",
       link: "Privacy policy",
     },
     footer: {

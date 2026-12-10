@@ -71,7 +71,8 @@ export async function POST(req: NextRequest) {
   let rowsDeleted = 0;
   let batches = 0;
 
-  async function sweepRows(rows: FileRow[]) {
+  async function sweepRows(rows: FileRow[]): Promise<number> {
+    let removed = 0;
     for (const f of rows) {
       if (f.storage_key) {
         const { error } = await supabase.storage
@@ -79,14 +80,28 @@ export async function POST(req: NextRequest) {
           .remove([f.storage_key]);
         if (!error) objectsDeleted += 1;
       }
-      await supabase.from("order_files").delete().eq("id", f.id);
+      const { error: deleteError } = await supabase
+        .from("order_files")
+        .delete()
+        .eq("id", f.id);
+      if (deleteError) {
+        console.error(`cleanup: could not delete order_files row ${f.id}`, deleteError);
+        continue;
+      }
       rowsDeleted += 1;
+      removed += 1;
     }
+    return removed;
   }
 
   // 2. Orphaned uploads never attached to an order, and artwork of the stale
   //    orders from step 1. Each pass takes one batch, so an invocation finishes.
-  for (;;) {
+  //
+  //    A batch that removes nothing ends the loop. Without that, a delete that
+  //    keeps failing (a permission, a constraint, a row somebody else holds)
+  //    re-selects the same rows forever and the invocation dies on its timeout
+  //    with the sweep half done and no answer.
+  for (let pass = 0; ; pass += 1) {
     const { data: orphans } = await supabase
       .from("order_files")
       .select("id, storage_key, role")
@@ -95,9 +110,17 @@ export async function POST(req: NextRequest) {
       .limit(BATCH);
 
     if (!orphans?.length) break;
-    await sweepRows(orphans as FileRow[]);
+    const removed = await sweepRows(orphans as FileRow[]);
     batches += 1;
+    if (removed === 0) {
+      console.error("cleanup: a batch of orphaned uploads could not be removed; stopping this pass");
+      break;
+    }
     if (orphans.length < BATCH) break;
+    if (pass > 50) {
+      console.error("cleanup: reached the pass ceiling with orphans left; the next run continues");
+      break;
+    }
   }
 
   // Stale-order artwork is swept a batch of orders at a time: the row selection

@@ -163,10 +163,60 @@ export async function getProducts(locale: Locale = "en"): Promise<Product[]> {
   }
 }
 
+// One product, three filtered reads, instead of the whole catalog. `/api/price`
+// is an unauthenticated endpoint hit on every keystroke pause in the
+// configurator, and it used to load every product, option and pricing rule in
+// the shop to price one of them.
 export async function getProductBySlug(
   slug: string,
   locale: Locale = "en",
 ): Promise<Product | undefined> {
-  const all = await getProducts(locale);
-  return all.find((p) => p.slug === slug);
+  if (!isSupabaseConfigured()) {
+    return staticProducts.find((p) => p.slug === slug);
+  }
+
+  try {
+    const supabase = await supabaseAnonClient();
+    if (!supabase) return staticProducts.find((p) => p.slug === slug);
+
+    const { data: productRow, error } = await supabase
+      .from("products")
+      .select("*")
+      .eq("slug", slug)
+      .eq("active", true)
+      .maybeSingle<ProductRow>();
+
+    // One fallback for both failure shapes: `getProducts` already knows which
+    // products are bundled and how to degrade, so a read error or a slug that is
+    // not there (removed, or inactive and filtered) both end here.
+    if (error || !productRow) return (await getProducts(locale)).find((p) => p.slug === slug);
+
+    const [
+      { data: optionRows, error: optionError },
+      { data: ruleRows, error: ruleError },
+    ] = await Promise.all([
+      supabase.from("product_options").select("*").eq("product_id", productRow.id),
+      supabase.from("pricing_rules").select("*").eq("product_id", productRow.id),
+    ]);
+    // Fail closed: a product with no tiers maps to nothing below, which is a 404
+    // at `/api/price` and a refused order. Falling back to the bundled catalog
+    // here would quote a *static* price for a database product, and that number
+    // is what the customer is charged.
+    if (optionError || ruleError) {
+      console.error("getProductBySlug: catalog read failed", optionError ?? ruleError);
+      return undefined;
+    }
+
+    const mapped = mapCatalog(
+      {
+        products: [productRow],
+        options: (optionRows ?? []) as OptionRow[],
+        rules: (ruleRows ?? []) as RuleRow[],
+      },
+      locale,
+    );
+    return mapped.find((p) => p.sizes.length > 0 && p.tiers.length > 0);
+  } catch {
+    return staticProducts.find((p) => p.slug === slug);
+  }
 }
