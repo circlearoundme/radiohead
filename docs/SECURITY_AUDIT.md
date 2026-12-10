@@ -1,3 +1,92 @@
+# Security audit — sixth round: the silent-write class, finished
+
+Scope: the review of the fifth round found that its central claim was still
+untrue after the merge. `approve.ts`, the transition route and the invoicing
+action all discarded `{ error }` from the writes that record money and state.
+This round closes the class rather than the instances it happened to name, and
+repairs two states that had no way out.
+
+## W1 — The capture path reported success it did not have (fixed)
+
+`approveAndCapture` discarded four writes: the revert when a capture fails, the
+`payments.status = 'paid'` that records the money, the `orders.payment_status`
+beside it, and the `order_events` line. A capture that landed while
+`payments.status` stayed `authorized` produced no log line and no visible state;
+only the next day's reconcile pass noticed. All four go through
+`createWriteTracker` now, and a failure answers with what actually happened —
+"the payment was captured, but the records did not update" — instead of a generic
+error an operator would retry by capturing a second time.
+
+The same shape was open in three more places, all closed here:
+`POST /api/admin/orders/[id]/transition` (status write and audit line, both
+discarded, handler always answered `{ ok: true }`), `setOrderStatus` (the history
+line), `sendOrderInvoice` (the two writes after the invoice was already emailed),
+and `createProduct` (the first size and pricing tier, without which the new
+product is filtered out of the catalog and cannot be quoted).
+
+## W2 — An approved order with an uncaptured payment was unreachable (fixed)
+
+`approveAndCapture` only claimed orders in `proof_sent`, and the capture route
+calls it directly. So the one state reconcile exists to repair — approved, money
+not captured — could not be repaired by the operator looking at it; the daily
+pass was the only route, up to 24 hours later. The claim now accepts
+`proof_approved` while the payment is still `pending`, `authorized` or
+`invoiced`, and excludes a settled payment so a second call cannot capture twice.
+Stripe rejecting a duplicate capture with "already captured" is read as success,
+the same rule `reconcile.ts` already applied.
+
+## W3 — A failed proof send could not be retried (fixed)
+
+The proof route wrote the `order_files` row before the order update. When the
+update failed, it answered 503 "the proof was stored but the order was not
+updated. Try again" — and the retry then hit 0028's unique index on
+`storage_key`, which the route mapped to 409 "this file is already registered".
+The remedy it printed could not work with that file. A `23505` whose row belongs
+to *this* order with `role = 'proof'` is now treated as the retry it is; a key
+belonging to another order or another role is still a conflict.
+
+Two smaller contradictions in the same route:
+
+- A downward re-quote wrote `orders.total_cents` and left
+  `order_items.line_total_cents` at the old figure, so the admin page, the stats
+  page and the invoice disagreed with the order about the same job. The line is
+  written too. `payments.amount_cents` is deliberately not: it records what was
+  authorized at Stripe, and the capture takes the smaller of the two.
+- Its `storageKey` pattern allowed `%`, which `safeFileName` strips and the upload
+  route rejects, so a key no uploader can produce was accepted. One pattern now.
+
+## W4 — `deleteOrder` claimed a cascade that does not exist (fixed)
+
+`order_files.order_id` is `on delete set null` (0005), not a cascade. The action
+said "order_files rows cascade" and presented itself as full removal; deleting an
+order in fact left every artwork row behind, unattached, which is exactly the
+shape `guestMayPreview()` hands a signed URL to, until the cleanup cron collected
+it a week later. The storage removal was also best-effort with its error
+discarded. Both are now ordered and checked: remove the objects, delete the rows,
+then the order, and refuse rather than half-delete when a step fails. A row
+deleted without its object would leave an upload nothing could find again.
+
+## W5 — The last admin could, in principle, be demoted (hardened)
+
+Not reachable through the app today — an admin cannot demote themselves and an
+admin account cannot be deleted — but two separate rules were standing where one
+invariant belongs. `setUserRole` now refuses to demote the only admin, so
+relaxing either of the other two cannot lock the panel.
+
+## Verification for this pass
+
+```bash
+npx tsc --noEmit        # clean
+npx eslint              # clean
+npx vitest run          # 87 passed / 13 files (unchanged: no new pure helpers)
+npx next build          # success
+```
+
+No new tests: everything here is a PostgREST write whose failure path needs a
+database to exercise, and the repo has no route-handler test harness. The
+behaviour is verified by inspection against `createWriteTracker`, whose own test
+(`src/lib/db-write.test.ts`) covers the failure recording.
+
 # Security audit — fifth round: money state, capability tokens, silent writes
 
 Scope: every route handler, every server action, the Stripe webhook, the upload

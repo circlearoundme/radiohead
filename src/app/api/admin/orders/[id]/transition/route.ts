@@ -10,6 +10,7 @@ import { approveAndCapture } from "@/modules/orders/approve";
 import { releasePaymentOnCancel } from "@/modules/orders/payment-release";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 import { readValidatedBody } from "@/lib/api-body";
+import { createWriteTracker } from "@/lib/db-write";
 
 // The list comes from the status module rather than being written out again:
 // this enum was the third copy of the status vocabulary, and it had already
@@ -73,19 +74,35 @@ export async function POST(
     return NextResponse.json({ ok: true });
   }
 
-  await supabase
-    .from("orders")
-    .update({ status: body.data.to })
-    .eq("id", id);
-  await supabase.from("order_events").insert({
-    order_id: id,
-    status: body.data.to,
-    actor: admin.id,
-    note:
-      body.data.to === "canceled"
-        ? `Canceled by staff${body.data.reason ? `: ${body.data.reason}` : ""}`
-        : `Status set to ${body.data.to} by staff.`,
-  });
+  // A status change is the whole point of this route, so the answer has to be
+  // the write's answer. Both used to be discarded and the handler replied
+  // `{ ok: true }` regardless: an operator set "printing", the update failed, and
+  // the desk believed the job had moved.
+  const db = createWriteTracker((label, error) =>
+    console.error(`transition (${id}): ${label} failed`, error),
+  );
+  await db.write(
+    "orders.status",
+    supabase.from("orders").update({ status: body.data.to }).eq("id", id),
+  );
+  await db.write(
+    "order_events.status",
+    supabase.from("order_events").insert({
+      order_id: id,
+      status: body.data.to,
+      actor: admin.id,
+      note:
+        body.data.to === "canceled"
+          ? `Canceled by staff${body.data.reason ? `: ${body.data.reason}` : ""}`
+          : `Status set to ${body.data.to} by staff.`,
+    }),
+  );
+  if (db.failed) {
+    return NextResponse.json(
+      { error: "The status change did not land. Try again.", failed: db.failures },
+      { status: 503 },
+    );
+  }
 
   // Cancelling a paid-on-hold order has to do something about the card hold:
   // the authorization used to sit there until Stripe expired it, and the order
