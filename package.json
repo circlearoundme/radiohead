@@ -24,7 +24,7 @@
     "pdfjs-dist": "^6.5.438",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "resend": "^6.41.0",
+    "resend": "^6.42.0",
     "stripe": "^23.2.0",
     "tailwind-merge": "^3.7.2",
     "tus-js-client": "^4.3.1",
