@@ -186,6 +186,44 @@ intentional, and it is the one place content is allowed to be wider than the
 screen. Cells use `p-3 sm:p-4` and the same for card padding, so a phone shows the
 data and not the margins.
 
+### One accent, and the things that used to dilute it
+
+Leuchtorange is the identity, so it is the only hue the catalog spends. Product
+families used to carry five of them (`modules/catalog/family.ts`: flyers orange,
+cards green, stickers violet, banners blue, posters amber) as decoration: five
+colours of equal weight next to the accent, which left the accent as one of five.
+The module is gone. The line art, the card tint and the estimator chip all use
+`--accent` / `--accent-soft`, and the products are told apart by their drawing and
+their name. Status colours (`--success`, `--danger`, `--warning`, `--info`,
+`--violet` on the proof states) stay, because those mean something.
+
+The catalog cards no longer lift and shadow on hover either. A card that rises
+2px and grows a soft shadow on every pointer-over is the "everything floats"
+default; the border darkening to `--foreground` is a hover state that says the
+card is a link without pretending it is a physical object.
+
+### Navigation lives in the bar
+
+The header carried a logo, the account link and a three-bar icon at every width,
+with all destinations plus the theme toggle and the language switcher inside the
+drawer: two settings behind a hamburger on a 27-inch screen. Products, track an
+order, the language switcher, the theme toggle and the account link are now in the
+bar from `lg` up, and the drawer is the small-screen pattern it is good at. Every
+item is a real route; the account and admin links still come from the
+server-rendered session state, so they are correct on the first paint.
+
+### What the reveals guarantee
+
+`components/reveal.tsx` decides once, at mount: an element already on screen is
+never hidden, and an element below the fold is hidden while it is out of sight and
+fades in when it arrives. The previous version flipped everything to `opacity: 0`
+on hydration and restored it all on a 1.6s timer regardless of scroll, so the page
+flashed its content, went blank, played its choreography off-screen, and a visitor
+scrolling down met sections that had already finished. Hiding is instant (and
+happens off-screen); the entrance is the only animation anyone sees. The marketing
+page's marquee is gone for the same reason: it looped forever, paused only on
+hover, and repeated the product names the section below already lists.
+
 ### Product imagery decision
 
 `products.image_url` exists and the catalog renders it when present, but the

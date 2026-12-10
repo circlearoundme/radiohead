@@ -1,4 +1,3 @@
-import { familyColor } from "@/modules/catalog/family";
 
 function Art({ slug, fg }: { slug: string; fg: string }) {
   const line = "var(--border)";
@@ -96,8 +95,12 @@ function Art({ slug, fg }: { slug: string; fg: string }) {
   }
 }
 
+// The line art is drawn in the accent, for every product. It used to be drawn in
+// a per-family hue (flyers orange, cards green, stickers violet, banners blue,
+// posters amber), which put five colours of equal weight beside leuchtorange and
+// made the accent one of five rather than the identity. What tells the products
+// apart is the drawing and the name.
 export function ProductArt({ slug, className }: { slug: string; className?: string }) {
-  const family = familyColor(slug);
   return (
     <svg
       viewBox="0 0 100 100"
@@ -105,7 +108,7 @@ export function ProductArt({ slug, className }: { slug: string; className?: stri
       role="img"
       aria-hidden="true"
     >
-      <Art slug={slug} fg={family.fg} />
+      <Art slug={slug} fg="var(--accent)" />
     </svg>
   );
 }

@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { motion, useInView, useReducedMotion } from "framer-motion";
 
 const noopSubscribe = () => () => {};
@@ -14,32 +14,16 @@ function useMounted() {
   return useSyncExternalStore(noopSubscribe, getTrue, getFalse);
 }
 
-// Guarantee timer as a tiny external store: flips to true 1.6 s after the
-// first client mount, so content can never be left invisible even if the
-// IntersectionObserver never fires (hydration failures, observer quirks).
-const guaranteeListeners = new Set<() => void>();
-let guaranteeTimer: ReturnType<typeof setTimeout> | null = null;
-let guaranteeValue = false;
-
-function subscribeGuarantee(callback: () => void) {
-  guaranteeListeners.add(callback);
-  if (!guaranteeTimer) {
-    guaranteeTimer = setTimeout(() => {
-      guaranteeValue = true;
-      guaranteeListeners.forEach((l) => l());
-    }, 1600);
-  }
-  return () => guaranteeListeners.delete(callback);
-}
-
-function useGuaranteed() {
-  return useSyncExternalStore(
-    subscribeGuarantee,
-    () => guaranteeValue,
-    getFalse,
-  );
-}
-
+// A section fades in as it arrives, and only if it was already below the fold
+// when the page mounted.
+//
+// The version this replaces flipped every reveal to `opacity: 0` the moment it
+// hydrated and put them all back on a 1.6s timer, whatever the scroll position.
+// So the page flashed its content, went blank, played the whole choreography
+// off-screen, and a visitor scrolling down met sections that had already
+// finished animating. Deciding at mount instead: an element that is on screen
+// now is never hidden (no flash), an element below the fold is hidden while it
+// is out of sight and animates when it comes in.
 export function Reveal({
   children,
   delay = 0,
@@ -51,23 +35,29 @@ export function Reveal({
 }) {
   const reduced = useReducedMotion();
   const mounted = useMounted();
-  const guaranteed = useGuaranteed();
   const ref = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { once: true, margin: "-80px" });
+  const [belowFold, setBelowFold] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof window === "undefined") return;
+    setBelowFold(el.getBoundingClientRect().top > window.innerHeight);
+  }, []);
 
   if (reduced) return <div className={className}>{children}</div>;
 
-  // Server render and pre-hydration paint: fully visible. If hydration
-  // never completes, the page stays readable instead of stuck at opacity 0.
-  const shown = !mounted || guaranteed || inView;
+  const hidden = mounted && belowFold && !inView;
 
   return (
     <motion.div
       ref={ref}
       className={className ? `motion-managed ${className}` : "motion-managed"}
       initial={false}
-      animate={shown ? { opacity: 1, y: 0 } : { opacity: 0, y: 16 }}
-      transition={{ duration: 0.7, delay, ease: [0.21, 0.47, 0.32, 0.98] }}
+      animate={hidden ? { opacity: 0, y: 16 } : { opacity: 1, y: 0 }}
+      // Hiding is instant and happens off-screen; the entrance is the animation
+      // a person actually sees.
+      transition={hidden ? { duration: 0 } : { duration: 0.7, delay, ease: [0.21, 0.47, 0.32, 0.98] }}
     >
       {children}
     </motion.div>

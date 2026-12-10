@@ -5,7 +5,6 @@ import Link from "next/link";
 import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
-import { familyColor } from "@/modules/catalog/family";
 import { cn } from "@/lib/utils";
 import { formatPrice, formatNumber } from "@/i18n/format";
 import { useDict } from "@/i18n/context";
@@ -19,7 +18,6 @@ export function QuickEstimate({ products }: { products: Product[] }) {
   const [loading, setLoading] = useState(false);
 
   const product = products.find((p) => p.slug === slug);
-  const family = familyColor(slug);
 
   useEffect(() => {
     if (!product) return;
@@ -61,7 +59,6 @@ export function QuickEstimate({ products }: { products: Product[] }) {
       </p>
       <div className="mt-5 flex flex-wrap gap-2">
         {products.map((p) => {
-          const c = familyColor(p.slug);
           const active = p.slug === slug;
           return (
             <button
@@ -72,10 +69,10 @@ export function QuickEstimate({ products }: { products: Product[] }) {
               className={cn(
                 "flex min-h-11 items-center border px-3.5 text-sm transition-colors duration-300",
                 active
-                  ? "border-transparent text-background"
+                  ? "border-transparent text-accent-on"
                   : "border-border bg-surface hover:border-foreground",
               )}
-              style={active ? { background: c.fg } : undefined}
+              style={active ? { background: "var(--accent)" } : undefined}
             >
               {productName(dict, p.slug, p.name)}
             </button>
@@ -109,7 +106,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
           initial={{ opacity: 0.4 }}
           animate={{ opacity: 1 }}
           className="font-display text-4xl font-bold"
-          style={{ color: family.fg }}
+          style={{ color: "var(--accent)" }}
         >
           {loading && estimate === null
             ? "…"
