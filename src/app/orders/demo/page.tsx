@@ -7,7 +7,6 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-
 export default async function DemoOrderStatusPage() {
   const { locale, dict } = await getServerDict();
   return (

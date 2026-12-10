@@ -11,8 +11,6 @@ import { getServerDict } from "@/i18n/server";
 import { getSettings } from "@/modules/settings/repo";
 import { cspNonce } from "@/lib/nonce";
 
-
-
 export async function generateMetadata({
   params,
 }: {

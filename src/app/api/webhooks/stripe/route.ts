@@ -22,7 +22,6 @@ async function orderStatus(
   return (data?.status as string) ?? null;
 }
 
-
 export async function POST(req: Request) {
   const stripe = getStripe();
   const secret = process.env.STRIPE_WEBHOOK_SECRET;

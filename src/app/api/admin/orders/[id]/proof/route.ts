@@ -32,7 +32,6 @@ const proofSchema = z.object({
   requotedTotalCents: z.number().int().min(1).optional(),
 });
 
-
 // A signed-in admin or staff session only: the previous static `x-admin-token`
 // path let one shared secret upload proofs (and email buyers) for any order,
 // with no account behind it and no attribution in order_events.

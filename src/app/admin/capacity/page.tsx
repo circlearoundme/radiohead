@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { StatusChip } from "@/components/admin-order-controls";
-import { formatPrice } from "@/i18n/format";
+import { formatPrice, formatDate, interpolate } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
-import { formatDate } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
-import { interpolate } from "@/i18n/format";
 import type { Dict } from "@/i18n/en";
 import type { Locale } from "@/i18n";
 

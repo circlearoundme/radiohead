@@ -8,8 +8,6 @@ export const metadata = {
   robots: { index: false, follow: false },
 };
 
-
-
 export default async function LoginPage() {
   const { locale } = await getServerDict();
   return (

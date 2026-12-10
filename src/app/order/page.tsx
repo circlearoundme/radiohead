@@ -22,8 +22,6 @@ export async function generateMetadata() {
   };
 }
 
-
-
 export default async function OrderIndexPage() {
   const { locale, dict } = await getServerDict();
   const products = await getProducts(locale);

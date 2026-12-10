@@ -4,12 +4,6 @@ export type PricingProduct = {
   tiers: { min: number; max: number; unitPriceCents: number }[];
 };
 
-export type PricingOption = {
-  name: string;
-  value: string;
-  priceModifierCents: number;
-};
-
 export type Turnaround = "standard" | "express";
 
 export const TURNAROUND_MULTIPLIER: Record<Turnaround, number> = {

@@ -51,7 +51,7 @@ export default function ErrorBoundary({
         <button
           type="button"
           onClick={reset}
-          className="inline-flex min-h-11 items-center border border-foreground bg-foreground px-5 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+          className="inline-flex min-h-11 items-center border border-foreground bg-foreground px-5 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on"
         >
           {copy.retry}
         </button>

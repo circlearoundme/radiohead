@@ -31,7 +31,7 @@ export default async function AdminProductsPage() {
 
       <Link
         href="/admin/products/new"
-        className="mt-6 inline-flex min-h-11 items-center border border-foreground bg-foreground px-5 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
+        className="mt-6 inline-flex min-h-11 items-center border border-foreground bg-foreground px-5 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on"
       >
         {dict.admin.products.newProduct}
       </Link>

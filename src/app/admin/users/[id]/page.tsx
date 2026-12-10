@@ -3,10 +3,8 @@ import { notFound } from "next/navigation";
 import { adminServiceClient } from "@/modules/admin/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import type { OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/i18n/format";
-import { formatDate } from "@/i18n/format";
+import { formatPrice, formatDate, interpolate } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
-import { interpolate } from "@/i18n/format";
 
 type OrderRow = {
   id: string;

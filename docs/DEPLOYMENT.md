@@ -40,39 +40,59 @@ code cannot enforce.
 ## 2. Stripe (authorize-then-capture checkout)
 
 1. Create a Stripe account, take the **test** secret key: `STRIPE_SECRET_KEY`.
-2. Add a webhook endpoint pointing at `https://<your-domain>/api/webhooks/stripe`.
+2. Set the account's **Terms of service URL** (Dashboard → Settings → Business →
+   Public information). The session asks the customer for explicit consent
+   (`consent_collection.terms_of_service: "required"`), and without a terms URL
+   on the account, creating a Checkout Session fails with an error about the
+   missing link. Use the URL of `/legal/terms`.
+3. Add a webhook endpoint pointing at `https://<your-domain>/api/webhooks/stripe`.
    Subscribe to: `checkout.session.completed`, `checkout.session.expired`,
    `payment_intent.payment_failed`, `charge.refunded`, `invoice.paid`,
    `invoice.payment_failed`. Copy the signing secret
    to `STRIPE_WEBHOOK_SECRET`.
-3. Optional, B2B: from an awaiting-payment order's admin page, "Send Stripe
+4. Optional, B2B: from an awaiting-payment order's admin page, "Send Stripe
    invoice" emails the customer a hosted invoice with 14-day terms
    (`collection_method: send_invoice`). The `invoice.paid` webhook marks the
    order's payment paid; card checkout is disabled for invoiced orders.
-4. Checkout Studio note: `automatic_tax` is disabled in the session, so
-   totals are charged as quoted (VAT-inclusive, our own 21% calculation). To
-   move tax to Stripe, reconfigure in Checkout Studio with automatic tax on.
 5. Pay with test card 4242 4242 4242 4242. The money flow: the session uses
    `capture_method: manual`, so checkout only authorizes; the order moves to
    `paid_on_hold`; when you approve the proof (customer click or the
    auto-approve cron) the PaymentIntent is captured; re-quoted jobs capture the
    smaller amount and Stripe releases the rest.
-4. The auto-approve cron needs a scheduler that POSTs
+6. The auto-approve cron needs a scheduler that POSTs
    `/api/cron/auto-approve` with `Authorization: Bearer $CRON_SECRET`
    (`vercel.json` already schedules it; set `CRON_SECRET` in the project).
    `x-admin-token: $ADMIN_API_TOKEN` is still accepted as a fallback for an
    external scheduler. Both are compared in constant time, and neither is
    accepted anywhere else in the app.
-5. The artwork-retention cleanup is the same pattern: POST
+7. The artwork-retention cleanup is the same pattern: POST
    `/api/cron/cleanup` daily with the same credential. Point
    `ARTWORK_RETENTION_DAYS` and `ORPHAN_UPLOAD_DAYS` at the values promised on
-   `/legal/privacy`. It deletes
-   unattached uploads older than 7 days and artwork of completed orders older
-   than 90 days (`ARTWORK_RETENTION_DAYS`, `ORPHAN_UPLOAD_DAYS`). Run it to
-   honour the retention policy stated on `/legal/privacy`.
-5. Verify: place an order → pay with the test card → order status shows
+   `/legal/privacy`. It deletes unattached uploads older than 7 days and artwork
+   of completed orders older than 90 days (`ARTWORK_RETENTION_DAYS`,
+   `ORPHAN_UPLOAD_DAYS`). Run it to honour the retention policy stated on
+   `/legal/privacy`.
+8. Verify: place an order → pay with the test card → order status shows
    "Paid, on hold"; an admin-uploaded proof moves it to `proof_sent`;
    approving captures.
+
+The session is built in `src/modules/payments/gateway.ts`. What it sets, and
+why, when you reconfigure it:
+
+| Parameter | Value | Note |
+| --- | --- | --- |
+| `ui_mode` | `hosted_page` | Requires Stripe SDK ≥ 21 (this repo is on 23); older versions spell the value `hosted` |
+| `billing_address_collection` | `auto` | Collected only when the payment method needs it |
+| `phone_number_collection` | `{ enabled: true }` | The shop calls about artwork problems |
+| `name_collection` | individual, and business optional | B2B invoices need the company name |
+| `allow_promotion_codes` | `true` | Create codes under Dashboard → Discounts, or set it to `false` |
+| `submit_type` | `auto` | Stripe picks "Pay" or "Book" from the account |
+| `automatic_tax` | never enabled | Totals are charged as quoted: VAT-inclusive, from our own 21% calculation. To move tax to Stripe, enable automatic tax in the dashboard **and** add the parameter here |
+| `tax_id_collection` | not set | A Studio setting that is now off; enabling it changes what the customer is asked for |
+| `capture_method` | `manual` | Authorize-then-capture: money moves when the proof is approved |
+| `customer_creation` | `always` | Every payer gets a Stripe customer, so refunds and invoices have somewhere to land |
+| `payment_method_collection` | not set | Applies to subscription mode only |
+
 
 ## 3. Resend (transactional email)
 

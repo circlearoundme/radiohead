@@ -1,9 +1,8 @@
 import { adminServiceClient } from "@/modules/admin/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import type { OrderStatus } from "@/modules/orders/status";
-import { formatDayMonth, formatPrice } from "@/i18n/format";
+import { formatDayMonth, formatPrice, interpolate } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
-import { interpolate } from "@/i18n/format";
 
 type OrderRow = {
   id: string;

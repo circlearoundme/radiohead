@@ -17,7 +17,6 @@ const transitionSchema = z.object({
   reason: z.string().min(3).max(500).optional(),
 });
 
-
 export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },

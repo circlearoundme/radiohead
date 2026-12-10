@@ -325,10 +325,6 @@ export const products: Product[] = [
   },
 ];
 
-export function getProduct(slug: string): Product | undefined {
-  return products.find((p) => p.slug === slug);
-}
-
 export function fromPrice(product: Product): number {
   const lowestTier = [...product.tiers].sort((a, b) => a.unitPriceCents - b.unitPriceCents)[0];
   return lowestTier.unitPriceCents;

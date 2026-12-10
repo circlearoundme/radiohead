@@ -20,37 +20,48 @@ export function AccountLink({
   const [signedIn, setSignedIn] = useState<boolean | null>(
     initialSignedIn ?? (isSupabaseConfigured() ? null : false),
   );
-
-  useEffect(() => {
-    if (!isSupabaseConfigured()) return;
-    const supabase = getSupabaseBrowserClient();
-    if (!supabase) return;
-
-    supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user)));
-    const { data: sub } = supabase.auth.onAuthStateChange(() => {
-      supabase.auth.getUser().then(({ data }) => setSignedIn(Boolean(data.user)));
-    });
-    return () => sub.subscription.unsubscribe();
-  }, []);
-
   const [isAdmin, setIsAdmin] = useState(Boolean(initialIsAdmin));
 
+  // One effect, one resolve. This used to be two: the second depended on the
+  // state the first wrote, so mounting the header cost three auth round-trips
+  // (two getUser() calls and a profile read) and the pair could disagree --
+  // "signed in" and "admin" came from separate reads of the same session.
   useEffect(() => {
     if (!isSupabaseConfigured()) return;
     const supabase = getSupabaseBrowserClient();
     if (!supabase) return;
-    supabase.auth.getUser().then(({ data }) => {
-      if (!data.user) return setIsAdmin(false);
-      supabase
+
+    let mounted = true;
+
+    const resolve = async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!mounted) return;
+      if (!user) {
+        setSignedIn(false);
+        setIsAdmin(false);
+        return;
+      }
+      setSignedIn(true);
+      const { data: profile } = await supabase
         .from("profiles")
         .select("role")
-        .eq("id", data.user.id)
-        .maybeSingle<{ role: string }>()
-        .then(({ data: profile }) =>
-          setIsAdmin(profile?.role === "admin" || profile?.role === "staff"),
-        );
+        .eq("id", user.id)
+        .maybeSingle<{ role: string }>();
+      if (!mounted) return;
+      setIsAdmin(profile?.role === "admin" || profile?.role === "staff");
+    };
+
+    void resolve();
+    const { data: sub } = supabase.auth.onAuthStateChange(() => {
+      void resolve();
     });
-  }, [signedIn]);
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
 
   const label = signedIn ? dict.header.myOrders : dict.header.signIn;
 
