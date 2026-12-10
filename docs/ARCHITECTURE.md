@@ -266,6 +266,18 @@ adapter:
   `paid_on_hold`, records the payment as `authorized`, and compares
   `session.amount_total` with `orders.total_cents` — a mismatch is logged and
   written into `order_events`, never silently accepted.
+- Completion is not settlement. Stripe sends `checkout.session.completed` with
+  `payment_status = 'unpaid'` for the delayed-notification methods (SEPA, bank
+  transfer, vouchers) and confirms the money later with
+  `checkout.session.async_payment_succeeded`. The handler checks
+  `session.payment_status` and, when it is not `paid`, records an
+  `order_events` line and leaves the order in `awaiting_payment`: no
+  authorization is invented, no "payment authorized" email goes out, and no
+  proof flow starts on money that has not arrived.
+  `checkout.session.async_payment_failed` marks the order `payment_failed` the
+  same way a declined card does. Today `capture_method: "manual"` keeps those
+  methods — which cannot authorize-then-capture — out of the session, so the
+  guard is the thing that keeps that true when the setting changes.
 - Without Stripe keys the order is accepted with no checkout URL and the UI
   explains that payment is not configured.
 
