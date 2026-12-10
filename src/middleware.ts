@@ -82,11 +82,23 @@ export async function middleware(request: NextRequest) {
     return finish(NextResponse.next({ request: { headers: request.headers } }));
   }
 
-  const { supabase, response } = getSupabaseRouteClient(request);
-
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // A Supabase auth outage used to throw here, and this middleware runs on every
+  // page: an unreachable auth server took the shop down with it, including pages
+  // that need no session at all. Read it as "signed out" instead -- the worst
+  // case is a visitor asked to sign in again, and /account still fails closed.
+  let user: { id: string } | null = null;
+  let response: NextResponse | null = null;
+  try {
+    const client = getSupabaseRouteClient(request);
+    response = client.response;
+    const {
+      data: { user: signedIn },
+    } = await client.supabase.auth.getUser();
+    user = signedIn ?? null;
+  } catch (error) {
+    console.error("middleware auth lookup failed", error);
+    return finish(NextResponse.next({ request: { headers: request.headers } }));
+  }
 
   if (request.nextUrl.pathname.startsWith("/account") && !user) {
     const url = request.nextUrl.clone();
@@ -101,7 +113,7 @@ export async function middleware(request: NextRequest) {
     return finish(redirect);
   }
 
-  return finish(response);
+  return finish(response ?? NextResponse.next({ request: { headers: request.headers } }));
 }
 
 export const config = {

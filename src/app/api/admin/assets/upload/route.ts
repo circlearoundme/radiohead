@@ -13,7 +13,12 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   }
 
-  const form = await req.formData();
+  // A truncated or malformed multipart body throws here; answering 400 keeps it
+  // a bad request instead of a 500 that reads like an outage in the logs.
+  const form = await req.formData().catch(() => null);
+  if (!form) {
+    return NextResponse.json({ error: "Invalid upload body." }, { status: 400 });
+  }
   const file = form.get("file");
   if (!(file instanceof File)) {
     return NextResponse.json({ error: "No file provided." }, { status: 400 });

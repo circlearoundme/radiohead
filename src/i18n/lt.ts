@@ -24,6 +24,13 @@ export const lt: Dict = {
     text: "Nuoroda sena, surinkta su klaida arba puslapis perkeltas. Geriausia pradėti nuo produktų katalogo.",
     cta: "Grįžti į katalogą",
   },
+  errors: {
+    kicker: "Klaida",
+    title: "Šis puslapis nesuspausdino",
+    text: "Rodydami jį susidūrėme su klaida. Užsakymas ir failai nepakitę. Bandykite dar kartą arba pradėkite nuo katalogo.",
+    retry: "Bandyti dar kartą",
+    home: "Grįžti į katalogą",
+  },
   header: {
     products: "Produktai",
     trackAnOrder: "Sekti užsakymą",

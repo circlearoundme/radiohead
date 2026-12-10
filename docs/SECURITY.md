@@ -185,9 +185,35 @@ deploy — fine for one region, weak under scale-out. Configure Upstash before
 launch.
 
 Current limits: `/api/price` 30/min, `/api/orders/files` 30/min per IP and per
-user, `/api/files/signed-url` 40/min, `placeOrder` 10/min per connection. The
+user, `/api/files/signed-url` 40/min, `placeOrder` 10/min per connection,
+`/api/locale` 20/min. The
 client key comes from `x-vercel-forwarded-for`, then `x-real-ip`, then the last
 `x-forwarded-for` hop — never the client-supplied first entry.
+
+## Injection sinks
+
+Every `dangerouslySetInnerHTML` on the site is either a fixed string (the theme
+script) or JSON-LD built by `jsonLd()` from `src/lib/json-ld.ts`. The helper
+escapes `<`, `>`, `&`, U+2028 and U+2029, because `JSON.stringify` does not:
+a product description containing `</script>` would otherwise close the
+structured-data tag and the rest of it would be parsed as markup. The values
+come from the database (product names, taglines, descriptions), so the sink is
+admin-reachable rather than public — still a sink, and the only way rows get into
+that table is not guaranteed to be the admin panel.
+
+`/api/locale` is the one state-changing endpoint with no session: the language
+cookie. It refuses an `Origin` that does not match the request host, so another
+site cannot flip a visitor's language, and it is rate limited like the rest.
+
+## When something breaks
+
+`src/app/error.tsx` is the route error boundary and `src/app/global-error.tsx`
+the last-resort one. The first renders inside the normal shell with translated
+copy and a retry; the second replaces the layout, so it is inline, static and
+English by design. Server code that talks to an external service treats a failed
+call as "not available" rather than an exception: the auth lookup in
+`src/middleware.ts` and the buyer check on `/orders/[id]` both catch, log, and
+continue, because an auth outage should cost a sign-in prompt, not the site.
 
 ## Audit trail
 

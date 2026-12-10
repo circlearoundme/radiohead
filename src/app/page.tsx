@@ -13,6 +13,7 @@ import { quoteProduct } from "@/modules/pricing/quote";
 import { maxFileSizeMb } from "@/modules/files/tus-upload";
 import { familyColor } from "@/modules/catalog/family";
 import { cn } from "@/lib/utils";
+import { jsonLd } from "@/lib/json-ld";
 import { formatPrice, interpolate } from "@/i18n/format";
 import { productName } from "@/i18n/catalog";
 import { getServerDict } from "@/i18n/server";
@@ -424,7 +425,7 @@ export default async function Home() {
                   <script
                     type="application/ld+json"
                     nonce={nonce}
-                    dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
+                    dangerouslySetInnerHTML={{ __html: jsonLd(faqSchema) }}
                   />
                   <Faq faq={faq} />
                 </div>
