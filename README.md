@@ -22,12 +22,16 @@ cp .env.example .env.local
 npm run dev
 ```
 
-Apply the database schema with `supabase/migrations/0001_initial_schema.sql`
-(`supabase db push` or paste it into the Supabase SQL editor).
+Apply `supabase/migrations/` in numeric order (0001 → 0028), either with
+`supabase db push` or by pasting each file into the Supabase SQL editor. The
+later ones carry the RLS policies, the storage buckets, the catalog and their
+security hardening -- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) lists what each
+one does and what the app expects from the project.
 
 ## Scripts
 
 - `npm run dev` — dev server
 - `npm run build` — production build
 - `npm run lint` — ESLint
-- `npx vitest` — run tests
+- `npm test` — run the unit tests (vitest)
+- `npm run typecheck` — `tsc --noEmit`

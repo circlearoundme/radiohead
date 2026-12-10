@@ -38,7 +38,31 @@ orders/     order state machine + audit trail
 files/      presigning, PDF.js validation results
 payments/   Stripe adapter
 auth/       Supabase client factories, org helpers
+admin/      admin server actions, their shared prologue, and the audit trail
 ```
+
+### Admin actions
+
+`modules/admin/actions.ts` is a `"use server"` file and holds nothing but the 27
+actions. Everything they have in common lives in `action-support.ts`:
+
+- `withAdmin(handler)` asks "is the caller an admin" and "is the database
+  reachable" once, in that order, and hands the body the service client and the
+  actor's id. Each action used to open with both questions written out by hand
+  (19 and 23 copies), and four of them asked the second before the first. The
+  action's own validation stays inside its handler, so an unauthorized caller
+  still learns nothing about the rules.
+- `productIdBySlug()` — eight actions take a product slug and only need its id.
+- `revalidateCatalog` / `revalidateOrder` / `revalidateUsers` / `revalidateAssets`
+  / `revalidateSettings` — each marks a **superset** of the paths any single
+  action used to name. That is deliberate: `revalidatePath` only marks a page for
+  regeneration, so a superset costs a little regeneration and buys the guarantee
+  that no page keeps a stale copy because an action forgot to name it.
+
+The status vocabulary lives in `modules/orders/status.ts`: `ORDER_STATUSES` is
+the list, `OrderStatus` derives from it, and `STAFF_SETTABLE_STATUSES` is the
+subset the transition route accepts (the two payment-failure states are written
+by the webhook, never picked from the desk).
 
 ## Data model
 
@@ -272,8 +296,11 @@ Supabase Auth with httpOnly session cookies (`@supabase/ssr`):
 - `/signup` and `/login`: email/password plus an optional magic link; a
   database trigger (`0004_profiles_trigger.sql`) creates the `profiles` row
   on signup.
-- `src/middleware.ts` refreshes the session cookie and redirects signed-out
-  visitors away from `/account`.
+- `src/middleware.ts` answers one question -- does a session exist -- with
+  `getSession()`, which verifies the JWT locally, and redirects signed-out
+  visitors away from `/account`. It does not call the auth server: every page and
+  route handler still verifies with `getUser()` and can refresh the token, so the
+  middleware stays off the network on every page load.
 - `/account` lists the signed-in user's orders (Row Level Security scopes
   reads to the buyer); `POST /api/orders` attaches `buyer_id` from the
   session when one exists. Guest checkout still works.
