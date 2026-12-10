@@ -3,7 +3,8 @@ import { notFound } from "next/navigation";
 import { adminServiceClient } from "@/modules/admin/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
+import { formatDate } from "@/i18n/format";
 
 export const metadata = { title: "Customer (admin)" };
 
@@ -93,7 +94,7 @@ export default async function AdminCustomerPage({
     byProduct.set(name, { count: prev.count + 1, cents: prev.cents + o.total_cents });
   }
 
-  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
+  const fmtDate = (iso: string) => formatDate(iso, "en");
 
   return (
     <main className="py-8">
@@ -210,7 +211,7 @@ export default async function AdminCustomerPage({
                       </Link>
                     </td>
                     <td className="p-4 font-label text-xs">
-                      {new Date(o.created_at).toLocaleDateString()}
+                      {formatDate(o.created_at, "en")}
                     </td>
                     <td className="p-4">
                       {ORDER_STATUS_LABELS[o.status] ?? o.status}

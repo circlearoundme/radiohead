@@ -1,11 +1,14 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { LOCALES, type Locale } from "@/i18n/index";
+import { LOCALES, getDict, type Locale } from "@/i18n/index";
 import { cn } from "@/lib/utils";
 
 export function LanguageSwitcher({ locale }: { locale: Locale }) {
   const pathname = usePathname();
+  // The switcher renders its own label, so it reads the dictionary for the
+  // locale it switches to rather than taking a `dict` prop through four parents.
+  const dict = getDict(locale);
 
   async function switchTo(next: Locale) {
     if (next === locale) return;
@@ -30,7 +33,7 @@ export function LanguageSwitcher({ locale }: { locale: Locale }) {
     <div
       className="flex items-center border border-border font-label text-[11px] uppercase tracking-[0.06em]"
       role="group"
-      aria-label="Language"
+      aria-label={dict.a11y.language}
     >
       {LOCALES.map((l) => (
         <button

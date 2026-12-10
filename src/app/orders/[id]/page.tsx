@@ -8,7 +8,9 @@ import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { secretMatches } from "@/lib/secret-compare";
 import type { Dict } from "@/i18n/en";
-import { formatPrice } from "@/lib/utils";
+import type { Locale } from "@/i18n";
+import { formatPrice } from "@/i18n/format";
+import { formatNumber } from "@/i18n/format";
 
 export const metadata = {
   // Private pages carry no SEO value and must stay out of indexes.
@@ -79,10 +81,12 @@ async function canViewOrder(order: OrderData, token: string | undefined) {
 async function OrderContent({
   params,
   searchParams,
+  locale,
   dict,
 }: {
   params: Promise<{ id: string }>;
   searchParams: Promise<{ paid?: string; t?: string }>;
+  locale: Locale;
   dict: Dict;
 }) {
   const { id } = await params;
@@ -112,8 +116,8 @@ async function OrderContent({
             <span className="text-accent-ink">.</span>
           </h1>
           <p className="mt-2 text-muted-foreground">
-            {order.quantity.toLocaleString()} × {order.productSlug} ·{" "}
-            {formatPrice(order.totalCents)}
+            {formatNumber(order.quantity, locale)} × {order.productSlug} ·{" "}
+            {formatPrice(order.totalCents, locale)}
           </p>
           <div className="mt-12 rounded-card border border-border bg-surface p-8">
             <OrderTimeline status={order.status} />
@@ -160,7 +164,12 @@ export default async function OrderStatusPage({
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
       <SiteHeader locale={locale} />
       <Suspense fallback={<main className="py-16" />}>
-        <OrderContent params={params} searchParams={searchParams} dict={dict} />
+        <OrderContent
+          params={params}
+          searchParams={searchParams}
+          locale={locale}
+          dict={dict}
+        />
       </Suspense>
     </div>
   );

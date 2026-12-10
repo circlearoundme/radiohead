@@ -3,7 +3,7 @@ import { getServerDict } from "@/i18n/server";
 import { AssetCards } from "@/components/asset-cards";
 import { listAssets, type Asset } from "@/modules/assets/repo";
 
-export const metadata = { title: "Templates — PrintHub" };
+export const metadata = { title: "Templates" };
 
 // Fallbacks shown before any template is added in the admin panel (and in
 // unconfigured local mode); each opens the download popup with the

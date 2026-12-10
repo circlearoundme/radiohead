@@ -9,8 +9,9 @@ import {
   TrackingForm,
 } from "@/components/admin-forms";
 import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
+import { formatDate, formatDateTime } from "@/i18n/format";
 
 // Mirrors DELETABLE_ORDER_STATUSES in modules/admin/actions.ts.
 const DELETABLE_STATUSES = new Set([
@@ -121,7 +122,7 @@ async function Detail({
       <p className="mt-2 text-muted-foreground">
         {ORDER_STATUS_LABELS[order.status as OrderStatus]} ·{" "}
         {formatPrice(order.total_cents)} · placed{" "}
-        {new Date(order.created_at).toLocaleDateString()}
+        {formatDate(order.created_at, "en")}
       </p>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
@@ -168,7 +169,7 @@ async function Detail({
                   {formatBytes(f.size_bytes)}
                 </span>
                 <span className="font-label text-xs text-muted-foreground">
-                  {new Date(f.created_at).toLocaleString()}
+                  {formatDateTime(f.created_at, "en")}
                 </span>
                 {artworkLinks[i]?.url ? (
                   <a
@@ -244,7 +245,7 @@ async function Detail({
             }[]).map((e) => (
               <li key={e.created_at} className="flex flex-wrap items-baseline gap-x-3 text-sm">
                 <span className="font-label text-xs text-muted-foreground">
-                  {new Date(e.created_at).toLocaleString()}
+                  {formatDateTime(e.created_at, "en")}
                 </span>
                 <StatusChip status={e.status} />
                 {e.note && <span className="text-muted-foreground">{e.note}</span>}

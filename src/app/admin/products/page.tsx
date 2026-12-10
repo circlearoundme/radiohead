@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
 
 export const metadata = { title: "Products (admin)" };

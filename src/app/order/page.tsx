@@ -6,18 +6,21 @@ import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
 import { ProductArt } from "@/components/product-art";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
+import { productName } from "@/i18n/catalog";
 
-export const metadata = {
-  title: "Order printing online",
-  alternates: {
-    canonical: "/order",
-    languages: { en: "/order", lt: "/lt/order" },
-  },
-  description:
-    "Pick a product, configure sizes, stocks and finishes, and get an instant price for your print run.",
-};
+export async function generateMetadata() {
+  const { dict } = await getServerDict();
+  return {
+    title: dict.meta.orderTitle,
+    description: dict.meta.orderDescription,
+    alternates: {
+      canonical: "/order",
+      languages: { en: "/order", lt: "/lt/order" },
+    },
+  };
+}
 
 
 
@@ -72,13 +75,13 @@ export default async function OrderIndexPage() {
                     /{String(i + 1).padStart(2, "0")}
                   </span>
                   <h2 className="mt-1 font-display text-3xl font-bold tracking-tight">
-                    {(dict.products as Record<string, string | undefined>)[p.slug] ?? p.name}
+                    {productName(dict, p.slug, p.name)}
                   </h2>
                   <p className="mt-2 text-muted-foreground">{p.tagline}</p>
                   <p className="mt-auto pt-6 text-sm text-muted-foreground">
                     {dict.catalog.from}{" "}
                     <span className="font-semibold text-foreground">
-                      {formatPrice(fromPrice(p))}
+                      {formatPrice(fromPrice(p), locale)}
                     </span>{" "}
                     {dict.landing.perPiece}
                   </p>

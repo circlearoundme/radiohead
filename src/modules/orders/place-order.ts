@@ -132,7 +132,7 @@ export async function placeOrder(
     // Internal heads-up: let the shop know an order landed. Never blocks
     // placement (sendTransactionalEmail swallows its own failures).
     const { sendShopNotification } = await import("@/modules/emails/send");
-    const { formatPrice } = await import("@/lib/utils");
+    const { formatPrice } = await import("@/i18n/format");
     const {
       data: { user: buyer },
     } = userClient ? await userClient.auth.getUser() : { data: { user: null } };

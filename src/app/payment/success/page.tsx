@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { getServerDict } from "@/i18n/server";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { OrderTimeline } from "@/components/order-timeline";
 import { secretMatches } from "@/lib/secret-compare";
 import type { OrderStatus } from "@/modules/orders/status";
@@ -80,7 +80,7 @@ export default async function PaymentSuccessPage({
               {dict.paymentSuccess.orderLabel} {order.id.slice(0, 8)}
             </p>
             <p className="mt-1 text-muted-foreground">
-              {formatPrice(order.total_cents)} · {dict.paymentSuccess.heldNote}
+              {formatPrice(order.total_cents, locale)} · {dict.paymentSuccess.heldNote}
             </p>
             <div className="mt-6">
               <OrderTimeline status={order.status} />

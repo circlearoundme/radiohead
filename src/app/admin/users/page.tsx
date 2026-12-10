@@ -2,6 +2,7 @@ import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { RemoveAccountForm, RoleForm } from "@/components/admin-forms";
 import { requireAdmin } from "@/modules/auth/require-admin";
+import { formatDate } from "@/i18n/format";
 
 export const metadata = { title: "Users (admin)" };
 
@@ -92,7 +93,7 @@ export default async function AdminUsersPage() {
                 </td>
                 <td className="p-4">{u.orders}</td>
                 <td className="p-4 font-label text-xs">
-                  {new Date(u.createdAt).toLocaleDateString()}
+                  {formatDate(u.createdAt, "en")}
                 </td>
                 <td className="p-4">
                   <RoleForm profileId={u.id} role={u.role} />
