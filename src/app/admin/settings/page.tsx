@@ -11,7 +11,7 @@ export default async function AdminSettingsPage() {
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
           {dict.admin.nav.settings}<span className="text-accent-ink">.</span>
         </h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
@@ -29,14 +29,14 @@ export default async function AdminSettingsPage() {
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {dict.admin.nav.settings}<span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
         {dict.admin.settings.intro}
       </p>
 
-      <section className="mt-8 rounded-card border border-border bg-surface p-6">
+      <section className="mt-8 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">{dict.admin.settings.minOrder}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {dict.admin.settings.minOrderNote}

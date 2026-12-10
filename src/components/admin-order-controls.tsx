@@ -141,7 +141,7 @@ export function AdminOrderControls({
           />
         </label>
         {proofFile && (
-          <span className="max-w-56 truncate font-label text-xs text-accent-ink">
+          <span className="max-w-full truncate font-label text-xs text-accent-ink sm:max-w-56">
             {proofFile.name}
           </span>
         )}
@@ -151,7 +151,7 @@ export function AdminOrderControls({
           placeholder={dict.admin.orderControls.requotePlaceholder}
           value={requotedCents}
           onChange={(e) => setRequotedCents(e.target.value)}
-          className="w-44 border border-border bg-background px-2 py-1 text-xs"
+          className="w-full border border-border bg-background px-2 py-1 text-xs sm:w-44"
         />
         <button
           type="button"

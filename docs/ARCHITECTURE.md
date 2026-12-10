@@ -117,6 +117,28 @@ block, and the corner system: buttons, chips and inputs are square, cards use
 16px radius. Motion stays calm: staggered fade-up entrances and framer-motion
 transitions, no looping animations.
 
+### The admin panel on a phone
+
+The shop is run from a phone as often as from a desk, and the panel is the densest
+part of the site: tables, cards, and rows that put a label next to a control until
+there is no room left. Two rules keep it inside a 320px viewport:
+
+- **An element whose width is set by its content must be able to shrink.** A
+  `flex` row of a label plus buttons, with `shrink-0` on the buttons, cannot get
+  narrower than the buttons and pushes the card, then the page, past the screen.
+  Action clusters use `flex-wrap` instead. Long single words (an email address in
+  an `<h1>`, a storage key, a spec value) carry `break-words`, because a word with
+  no spaces decides the minimum width of its container.
+- **Padding goes inside the box.** The panel wrapper is
+  `mx-auto w-full max-w-[1120px] px-5`, not `w-[min(1120px,100%-2.5rem)]`: the
+  second form subtracts from a percentage of the parent, so a page that has
+  already been widened by one escaping child stretches the whole panel with it.
+
+Tables stay inside `overflow-x-auto` containers and scroll sideways; that is
+intentional, and it is the one place content is allowed to be wider than the
+screen. Cells use `p-3 sm:p-4` and the same for card padding, so a phone shows the
+data and not the margins.
+
 ### Product imagery decision
 
 `products.image_url` exists and the catalog renders it when present, but the

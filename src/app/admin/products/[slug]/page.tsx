@@ -36,7 +36,7 @@ export default async function AdminProductDetailPage({
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">Product</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">Product</h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
           The database is not configured, so products cannot be managed here.
         </p>
@@ -91,7 +91,7 @@ export default async function AdminProductDetailPage({
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {product.name}
         <span className="text-accent-ink">.</span>
       </h1>
@@ -99,7 +99,7 @@ export default async function AdminProductDetailPage({
         {product.slug}
       </p>
 
-      <section className="mt-10 rounded-card border border-border bg-surface p-6">
+      <section className="mt-10 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">Basics</h2>
         <div className="mt-4">
           <ProductCoreForm
@@ -121,7 +121,7 @@ export default async function AdminProductDetailPage({
         </div>
       </section>
 
-      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+      <section className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">
           Size surcharges{" "}
           <HelpMark text="Per-piece cents added on top of the tier unit price when the customer picks that preset size. Example: tier 0.10 €/pc + A4 surcharge 0.10 € = 0.20 €/pc. Only applies to preset sizes — custom sizes use the area multiplier below." />
@@ -151,7 +151,7 @@ export default async function AdminProductDetailPage({
         />
       </section>
 
-      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+      <section className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">
           Custom size pricing{" "}
           <HelpMark text="When a customer picks the Custom size and types width × height, the area (width × height, mm²) falls into one of these brackets. The tier unit price is multiplied by the bracket's multiplier. Preset sizes are not affected — they use the surcharges above." />
@@ -201,7 +201,7 @@ export default async function AdminProductDetailPage({
       {groupNames.map((name) => {
         const groupOptions = groups.filter((o) => o.name === name);
         return (
-          <section key={name} className="mt-6 rounded-card border border-border bg-surface p-6">
+          <section key={name} className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
             <h2 className="font-display text-xl font-bold">
               {groupOptions[0].group_label ?? name}
             </h2>
@@ -233,7 +233,7 @@ export default async function AdminProductDetailPage({
         );
       })}
 
-      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+      <section className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">
           Suppliers{" "}
           <HelpMark text="A product can be produced by more than one supplier. The admin order view lists all suppliers registered here, so staff can pick who produces a given job." />
@@ -257,7 +257,7 @@ export default async function AdminProductDetailPage({
         <AddSupplierForm slug={product.slug} />
       </section>
 
-      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+      <section className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">New option group</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           Groups are rows keyed by a lowercase key (e.g. <code>fixing</code>)
@@ -268,7 +268,7 @@ export default async function AdminProductDetailPage({
         <AddOptionForm slug={product.slug} name="" groupLabel="" />
       </section>
 
-      <section className="mt-6 rounded-card border border-border bg-surface p-6">
+      <section className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">
           Tier prices{" "}
           <HelpMark text="Unit price per piece for quantities in the tier's range. The live configurator picks the tier whose range contains the entered quantity. Option and size surcharges are added on top; custom sizes multiply this price." />

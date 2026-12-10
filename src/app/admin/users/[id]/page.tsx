@@ -107,11 +107,11 @@ export default async function AdminCustomerPage({
         {dict.admin.customer.back}
       </Link>
 
-      <h1 className="mt-4 font-display text-4xl font-bold tracking-tight">
+      <h1 className="mt-4 break-words font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {email ?? profile.id.slice(0, 8)}
         <span className="text-accent-ink">.</span>
       </h1>
-      <p className="mt-2 text-muted-foreground">
+      <p className="mt-2 break-words text-muted-foreground">
         {profile.full_name && `${profile.full_name} · `}
         <span className="font-label text-xs uppercase tracking-[0.06em]">
           {profile.role}
@@ -119,7 +119,7 @@ export default async function AdminCustomerPage({
         · {interpolate(dict.admin.customer.joined, { date: fmtDate(profile.created_at) })}
       </p>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: dict.admin.common.orders, value: String(orderCount) },
           { label: dict.admin.common.orderValue, value: formatPrice(totalCents, locale) },
@@ -128,17 +128,17 @@ export default async function AdminCustomerPage({
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-card border border-border bg-surface p-5"
+            className="min-w-0 rounded-card border border-border bg-surface p-4 sm:p-5"
           >
             <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
               {card.label}
             </p>
-            <p className="mt-2 font-display text-2xl font-bold">{card.value}</p>
+            <p className="mt-2 break-words font-display text-xl font-bold sm:text-2xl">{card.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
           { label: dict.admin.common.firstOrder, value: first ? fmtDate(first.created_at) : "—" },
           { label: dict.admin.common.latestOrder, value: last ? fmtDate(last.created_at) : "—" },
@@ -156,12 +156,12 @@ export default async function AdminCustomerPage({
         ].map((card) => (
           <div
             key={card.label}
-            className="rounded-card border border-border bg-surface p-5"
+            className="min-w-0 rounded-card border border-border bg-surface p-4 sm:p-5"
           >
             <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
               {card.label}
             </p>
-            <p className="mt-2 text-sm">{card.value}</p>
+            <p className="mt-2 break-words text-sm">{card.value}</p>
           </div>
         ))}
       </div>
@@ -197,18 +197,18 @@ export default async function AdminCustomerPage({
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
-                  <th className="p-4 text-left">{dict.admin.orders.order}</th>
-                  <th className="p-4 text-left">{dict.admin.orders.placed}</th>
-                  <th className="p-4 text-left">{dict.admin.orders.status}</th>
-                  <th className="p-4 text-left">{dict.admin.orders.payment}</th>
-                  <th className="p-4 text-left">{dict.admin.orders.product}</th>
-                  <th className="p-4 text-right">{dict.admin.orders.total}</th>
+                  <th className="p-3 text-left sm:p-4">{dict.admin.orders.order}</th>
+                  <th className="p-3 text-left sm:p-4">{dict.admin.orders.placed}</th>
+                  <th className="p-3 text-left sm:p-4">{dict.admin.orders.status}</th>
+                  <th className="p-3 text-left sm:p-4">{dict.admin.orders.payment}</th>
+                  <th className="p-3 text-left sm:p-4">{dict.admin.orders.product}</th>
+                  <th className="p-3 text-right sm:p-4">{dict.admin.orders.total}</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map((o) => (
                   <tr key={o.id} className="border-b border-border last:border-b-0">
-                    <td className="p-4">
+                    <td className="p-3 sm:p-4">
                       <Link
                         href={`/admin/orders/${o.id}`}
                         className="font-label text-xs text-accent-ink underline"
@@ -216,17 +216,17 @@ export default async function AdminCustomerPage({
                         {o.id.slice(0, 8)}
                       </Link>
                     </td>
-                    <td className="p-4 font-label text-xs">
+                    <td className="p-3 font-label text-xs sm:p-4">
                       {formatDate(o.created_at, locale)}
                     </td>
-                    <td className="p-4">
+                    <td className="p-3 sm:p-4">
                       {dict.orders.status[o.status] ?? o.status}
                     </td>
-                    <td className="p-4 capitalize text-muted-foreground">
+                    <td className="p-3 capitalize text-muted-foreground sm:p-4">
                       {o.payment_status.replace("_", " ")}
                     </td>
-                    <td className="p-4">{o.product ?? "—"}</td>
-                    <td className="p-4 text-right">{formatPrice(o.total_cents, locale)}</td>
+                    <td className="p-3 sm:p-4">{o.product ?? "—"}</td>
+                    <td className="p-3 text-right sm:p-4">{formatPrice(o.total_cents, locale)}</td>
                   </tr>
                 ))}
               </tbody>

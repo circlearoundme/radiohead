@@ -14,7 +14,7 @@ export default async function AdminUsersPage() {
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.users}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{dict.admin.nav.users}</h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
           {dict.admin.users.dbMissing}
         </p>
@@ -61,7 +61,7 @@ export default async function AdminUsersPage() {
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.users}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{dict.admin.nav.users}</h1>
 
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
         {interpolate(dict.admin.users.summary, {
@@ -74,17 +74,17 @@ export default async function AdminUsersPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
-              <th className="p-4 text-left">{dict.admin.users.account}</th>
-              <th className="p-4 text-left">{dict.admin.common.orders}</th>
-              <th className="p-4 text-left">{dict.admin.users.joined}</th>
-              <th className="p-4 text-left">{dict.admin.users.role}</th>
-              <th className="p-4 text-left">{dict.admin.users.remove}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.users.account}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.common.orders}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.users.joined}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.users.role}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.users.remove}</th>
             </tr>
           </thead>
           <tbody>
             {rows.map((u) => (
               <tr key={u.id} className="border-b border-border last:border-b-0">
-                <td className="p-4">
+                <td className="p-3 sm:p-4">
                   {u.email ? (
                     <Link href={`/admin/users/${u.id}`} className="hover:text-accent-ink">
                       {u.email}
@@ -96,14 +96,14 @@ export default async function AdminUsersPage() {
                     <span className="text-xs text-muted-foreground">{u.fullName}</span>
                   )}
                 </td>
-                <td className="p-4">{u.orders}</td>
-                <td className="p-4 font-label text-xs">
+                <td className="p-3 sm:p-4">{u.orders}</td>
+                <td className="p-3 font-label text-xs sm:p-4">
                   {formatDate(u.createdAt, locale)}
                 </td>
-                <td className="p-4">
+                <td className="p-3 sm:p-4">
                   <RoleForm profileId={u.id} role={u.role} />
                 </td>
-                <td className="p-4">
+                <td className="p-3 sm:p-4">
                   <RemoveAccountForm profileId={u.id} email={u.email ?? ""} orders={u.orders} />
                 </td>
               </tr>

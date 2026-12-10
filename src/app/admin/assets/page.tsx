@@ -27,7 +27,7 @@ export default async function AdminAssetsPage() {
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
           {dict.admin.nav.assets}<span className="text-accent-ink">.</span>
         </h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
@@ -68,7 +68,7 @@ export default async function AdminAssetsPage() {
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {dict.admin.nav.assets}<span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
@@ -82,7 +82,7 @@ export default async function AdminAssetsPage() {
       )}
 
       {all.length > 0 && (
-        <section className="mt-8 rounded-card border border-border bg-surface p-6">
+        <section className="mt-8 rounded-card border border-border bg-surface p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold">
             {dict.admin.assets.allEntries}
             <span className="ml-2 font-label text-sm text-muted-foreground">
@@ -98,7 +98,7 @@ export default async function AdminAssetsPage() {
       {(["sample", "template"] as const).map((kind) => (
         <section
           key={kind}
-          className="mt-6 rounded-card border border-border bg-surface p-6"
+          className="mt-6 rounded-card border border-border bg-surface p-4 sm:p-6"
         >
           <h2 className="font-display text-xl font-bold">
             {kind === "sample"

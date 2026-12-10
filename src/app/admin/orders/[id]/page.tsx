@@ -147,7 +147,7 @@ async function Detail({
 
   return (
     <main className="py-8">
-      <h1 className="font-display text-4xl font-bold tracking-tight">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {interpolate(dict.admin.order.title, { id: order.id.slice(0, 8) })}
         <span className="text-accent-ink">.</span>
       </h1>
@@ -160,24 +160,26 @@ async function Detail({
       </p>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-card border border-border bg-surface p-6">
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold">{dict.admin.order.customer}</h2>
-          <p className="mt-2 text-sm">{buyerEmail ?? dict.admin.order.guestOrder}</p>
+          <p className="mt-2 break-words text-sm">{buyerEmail ?? dict.admin.order.guestOrder}</p>
 
           <h2 className="mt-6 font-display text-xl font-bold">{dict.admin.order.configuration}</h2>
           <dl className="mt-2 space-y-1 text-sm">
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">{dict.admin.order.product}</dt>
-              <dd>{(item?.products as unknown as { name: string } | null)?.name ?? "—"}</dd>
+            <div className="flex justify-between gap-4">
+              <dt className="shrink-0 text-muted-foreground">{dict.admin.order.product}</dt>
+              <dd className="min-w-0 break-words text-right">
+                {(item?.products as unknown as { name: string } | null)?.name ?? "—"}
+              </dd>
             </div>
-            <div className="flex justify-between">
-              <dt className="text-muted-foreground">{dict.admin.order.quantity}</dt>
+            <div className="flex justify-between gap-4">
+              <dt className="shrink-0 text-muted-foreground">{dict.admin.order.quantity}</dt>
               <dd>{item?.quantity ?? "—"}</dd>
             </div>
             {Object.entries(specs).map(([k, v]) => (
               <div key={k} className="flex justify-between gap-4">
-                <dt className="text-muted-foreground capitalize">{k}</dt>
-                <dd className="text-right">{String(v)}</dd>
+                <dt className="min-w-0 break-words capitalize text-muted-foreground">{k}</dt>
+                <dd className="min-w-0 break-words text-right">{String(v)}</dd>
               </div>
             ))}
           </dl>
@@ -206,7 +208,7 @@ async function Detail({
           )}
         </section>
 
-        <section className="rounded-card border border-border bg-surface p-6">
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold">{dict.admin.order.files}</h2>
           <ul className="mt-2 space-y-2 text-sm">
             {artworkLinks.length === 0 && (

@@ -169,12 +169,12 @@ export function OptionRow({
 
   return (
     <div className="border-b border-border py-2 last:border-b-0">
-    <div className="flex items-center justify-between gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <span className="min-w-0 truncate text-sm">
         {optionLabel}
         <span className="ml-2 font-label text-xs text-muted-foreground">{name}/{value}</span>
       </span>
-      <span className="flex shrink-0 items-center gap-2">
+      <span className="flex flex-wrap items-center gap-2">
         <input
           type="number"
           aria-label={`${optionLabel} modifier in cents`}
@@ -334,11 +334,11 @@ export function TierRow({
   const [pending, start] = useTransition();
 
   return (
-    <div className="flex items-center justify-between gap-4 border-b border-border py-2 last:border-b-0">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b border-border py-2 last:border-b-0">
       <span className="min-w-0 font-label text-sm">
         {minQuantity}–{maxQuantity}
       </span>
-      <span className="flex shrink-0 items-center gap-2">
+      <span className="flex flex-wrap items-center gap-2">
         <input
           type="number"
           aria-label={`unit price for tier ${minQuantity} in cents`}
@@ -962,7 +962,7 @@ export function AddSupplierForm({ slug }: { slug: string }) {
         type="text"
         aria-label="Supplier name"
         placeholder="Supplier name"
-        className="w-full max-w-56 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full border border-border bg-background px-2 py-1 text-sm sm:max-w-56"
         value={name}
         onChange={(e) => setName(e.target.value)}
       />
@@ -970,7 +970,7 @@ export function AddSupplierForm({ slug }: { slug: string }) {
         type="email"
         aria-label="Supplier email"
         placeholder="email (optional)"
-        className="w-full max-w-56 border border-border bg-background px-2 py-1 text-sm"
+        className="w-full border border-border bg-background px-2 py-1 text-sm sm:max-w-56"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
       />
@@ -1020,7 +1020,7 @@ export function SupplierRow({
   const [pending, start] = useTransition();
 
   return (
-    <span className="flex items-center gap-2 border-b border-border py-1.5 last:border-b-0">
+    <span className="flex flex-wrap items-center gap-2 border-b border-border py-1.5 last:border-b-0">
       <span className="min-w-0 flex-1">
         <span className="block">{supplier.name}</span>
         {(supplier.email || supplier.phone) && (

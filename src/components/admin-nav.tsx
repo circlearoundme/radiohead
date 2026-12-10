@@ -23,7 +23,7 @@ export function AdminNav() {
   const { dict } = useDict();
 
   return (
-    <nav className="mt-8 flex flex-wrap gap-x-6 gap-y-2 border-b border-border font-label text-xs uppercase tracking-[0.07em]">
+    <nav className="mt-6 flex flex-wrap gap-x-4 gap-y-1 border-b border-border font-label text-[11px] uppercase tracking-[0.07em] sm:mt-8 sm:gap-x-6 sm:gap-y-2 sm:text-xs">
       {TABS.map(({ href, label }) => {
         const active =
           href === "/admin" ? pathname === "/admin" : pathname.startsWith(href);
