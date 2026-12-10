@@ -6,6 +6,7 @@ import { getProductBySlug } from "@/modules/catalog/repo";
 import { createCheckoutSession } from "@/modules/payments/gateway";
 import { siteUrl } from "@/lib/site-url";
 import { secretMatches } from "@/lib/secret-compare";
+import { setOrderTokenCookie } from "./order-token";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
 export async function startCheckout(
@@ -38,6 +39,13 @@ export async function startCheckout(
     (token && secretMatches(token, order.access_token)) ||
     (user && order.buyer_id && user.id === order.buyer_id);
   if (!authorized) return { error: "Order not found." };
+
+  // A guest who arrived from an email link holds the token in the URL. Stamping
+  // it into the cookie here is what lets the Stripe return URL and the success
+  // page work without a token in the address bar.
+  if (token && secretMatches(token, order.access_token)) {
+    await setOrderTokenCookie(orderId, token);
+  }
 
   // An invoice already exists for this order: card checkout would double-bill.
   const { data: payment } = await supabaseService
@@ -73,15 +81,14 @@ export async function startCheckout(
       price: item.price_breakdown as PriceBreakdown,
       currency: "EUR",
       specs: (item.specs as Record<string, unknown>) ?? {},
-      // H4: guests have no account; send them to the public order page.
-      // Both buyers and guests land on the payment-success page: it confirms
-      // the email that follows and offers tracking, account creation or sign-in.
-      successUrl: order.buyer_id
-        ? `${siteUrl()}/payment/success?order=${orderId}`
-        : `${siteUrl()}/payment/success?order=${orderId}&t=${order.access_token}`,
+      // Neither return URL carries `?t=` any more. The browser that started
+      // checkout holds the httpOnly order cookie, so the page can authorise
+      // itself without putting the capability in a URL where analytics and logs
+      // can read it.
+      successUrl: `${siteUrl()}/payment/success?order=${orderId}`,
       cancelUrl: order.buyer_id
         ? `${siteUrl()}/account/orders/${orderId}?checkout=canceled`
-        : `${siteUrl()}/orders/${orderId}?checkout=canceled&t=${order.access_token}`,
+        : `${siteUrl()}/orders/${orderId}?checkout=canceled`,
     });
   } catch (e) {
     console.error("createCheckoutSession failed", e);

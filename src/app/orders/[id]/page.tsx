@@ -6,6 +6,8 @@ import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { readOrderTokenCookie } from "@/modules/orders/order-token";
+import { StripTokenParam } from "@/components/strip-token-param";
 import { secretMatches } from "@/lib/secret-compare";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { Dict } from "@/i18n/en";
@@ -91,10 +93,13 @@ async function OrderContent({
 }) {
   const { id } = await params;
   const { paid, t } = await searchParams;
+  // Prefer the URL token (an email link, possibly on another device) and fall
+  // back to the httpOnly cookie the browser that placed the order carries.
+  const token = t || (await readOrderTokenCookie(id));
   const loaded = await loadOrder(id);
   // Unauthorized visitors get the same "not found" as a missing order --
   // no signal that the id exists.
-  const order = loaded && (await canViewOrder(loaded, t)) ? loaded : null;
+  const order = loaded && (await canViewOrder(loaded, token)) ? loaded : null;
 
   return (
     <main className="py-16">
@@ -128,7 +133,7 @@ async function OrderContent({
               <span className="font-label">{order.trackingNumber}</span>
             </p>
           )}
-          <OrderActions orderId={order.id} status={order.status} token={t} />
+          <OrderActions orderId={order.id} status={order.status} token={token} />
         </>
       ) : (
         <>
@@ -157,12 +162,14 @@ export default async function OrderStatusPage({
   searchParams,
 }: {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ paid?: string }>;
+  searchParams: Promise<{ paid?: string; t?: string }>;
 }) {
   const { locale, dict } = await getServerDict();
+  const { t } = await searchParams;
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
       <SiteHeader locale={locale} />
+      {t ? <StripTokenParam /> : null}
       <Suspense fallback={<main className="py-16" />}>
         <OrderContent
           params={params}

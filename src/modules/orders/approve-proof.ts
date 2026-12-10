@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import { secretMatches } from "@/lib/secret-compare";
+import { setOrderTokenCookie } from "./order-token";
 import { approveAndCapture } from "./approve";
 
 // Proof approval authorizes the payment capture, so the caller must be the
@@ -40,6 +41,12 @@ export async function approveProof(
     (token && secretMatches(token, order.access_token)) ||
     (user && order.buyer_id && user.id === order.buyer_id);
   if (!authorized) return { error: "Order not found." };
+
+  // Same as startCheckout: an email-link token becomes the cookie, so the rest
+  // of the visit never needs it in a URL.
+  if (token && secretMatches(token, order.access_token)) {
+    await setOrderTokenCookie(orderId, token);
+  }
 
   const result = await approveAndCapture(orderId);
   if (result.error) return result;

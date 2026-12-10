@@ -4,6 +4,8 @@ import { getServerDict } from "@/i18n/server";
 import { formatPrice } from "@/i18n/format";
 import { OrderTimeline } from "@/components/order-timeline";
 import { secretMatches } from "@/lib/secret-compare";
+import { readOrderTokenCookie } from "@/modules/orders/order-token";
+import { StripTokenParam } from "@/components/strip-token-param";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { OrderStatus } from "@/modules/orders/status";
 
@@ -12,9 +14,12 @@ export const metadata = {
   title: "Payment received",
 };
 
-async function loadOrder(orderId: string, token: string | undefined) {
+async function loadOrder(orderId: string, urlToken: string | undefined) {
   const supabase = await supabaseServiceClient();
   if (!supabase) return null;
+  // Stripe's return URL no longer carries `?t=`: this browser started the
+  // checkout, so the httpOnly order cookie is already here.
+  const token = urlToken || (await readOrderTokenCookie(orderId));
 
   const { data: order } = await supabase
     .from("orders")
@@ -49,15 +54,18 @@ export default async function PaymentSuccessPage({
     | { id: string; status: OrderStatus; total_cents: number; access_token: string }
     | undefined;
   const signedInBuyer = loaded?.signedInBuyer ?? false;
+  // No token in the link: the cookie carries the capability, and a token in an
+  // href is a token in the page source.
   const trackHref = order
     ? signedInBuyer
       ? `/account/orders/${order.id}`
-      : `/orders/${order.id}?t=${order.access_token}`
+      : `/orders/${order.id}`
     : null;
 
   return (
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
       <SiteHeader locale={locale} />
+      {t ? <StripTokenParam /> : null}
       <main className="py-16">
         <p className="flex items-center gap-2.5 font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
           <span className="inline-block size-[9px] bg-accent" />
