@@ -119,6 +119,25 @@ export async function POST(req: NextRequest) {
       },
     });
     if (error) {
+      // 0028 made storage_key unique. Registering the same object twice used to
+      // succeed and leave two rows, which made the admin job sheet ambiguous and
+      // gave place_order's claim check two answers. A repeat from the same
+      // uploader is now the same registration, not an error; a repeat from
+      // somebody else is a conflict.
+      if (error.code === "23505") {
+        const { data: existing } = await supabase
+          .from("order_files")
+          .select("id, created_by, order_id")
+          .eq("storage_key", storageKey)
+          .maybeSingle();
+        if (existing && existing.order_id === null && existing.created_by === callerId) {
+          return NextResponse.json({ id: existing.id, persisted: true });
+        }
+        return NextResponse.json(
+          { error: "That upload is already registered." },
+          { status: 409 },
+        );
+      }
       return NextResponse.json(
         { error: "Could not register the file." },
         { status: 500 },
