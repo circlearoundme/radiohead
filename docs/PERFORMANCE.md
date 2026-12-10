@@ -60,6 +60,7 @@ clean-up that followed finished the job and closed three more:
 | Cron credential check | Written twice, once per cron route, with the two secrets compared in the opposite order | `src/lib/machine-auth.ts`, one function, used by both |
 | Catalog read for a quote | `/api/price` is hit on every keystroke pause in the configurator, and `getProductBySlug` loaded *every* product, option and pricing rule in the shop to price one of them | Three filtered reads for the one product. The fallback stayed a single rule: a read error or a missing slug falls through to `getProducts()`, which owns the bundled-catalog fallback, and a failed option/rule read fails closed rather than quoting a static price for a database product |
 | Rate limiter call | An unresponsive Upstash added its own socket timeout to every limited route | `AbortSignal.timeout(2000)`, so a slow limiter falls back to the in-memory bucket instead of holding the request |
+| In-memory bucket map | Past its 10k cap, every call walked the whole map looking for expired entries, and an attacker filling live keys grew the map with nothing to evict | The sweep runs at most every 30s, and over the cap one oldest key is evicted per call, so both the memory and the scan stay bounded |
 
 ### One pricing path
 

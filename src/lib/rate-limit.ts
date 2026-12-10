@@ -10,16 +10,31 @@ const buckets = new Map<string, Bucket>();
 // once the map passes this size.
 const MAX_BUCKETS = 10_000;
 
+// The sweep walks the whole map, so it cannot run on every call once the map is
+// over its cap: an attacker filling distinct keys would turn each request into a
+// ten-thousand-entry scan as well as an insert.
+const SWEEP_INTERVAL_MS = 30_000;
+let lastSweepAt = 0;
+
 function memoryBucket(
   key: string,
   limit: number,
   now: number,
   windowMs: number,
 ): { allowed: boolean; remaining: number } {
-  if (buckets.size > MAX_BUCKETS) {
+  if (buckets.size > MAX_BUCKETS && now - lastSweepAt > SWEEP_INTERVAL_MS) {
+    lastSweepAt = now;
     for (const [existing, bucket] of buckets) {
       if (bucket.resetAt < now) buckets.delete(existing);
     }
+  }
+  // Sweeping only clears *expired* buckets, and every key an attacker creates
+  // inside one window is live, so the sweep can free nothing at all. Evicting the
+  // oldest insertion is what actually holds the cap; Map iterates in insertion
+  // order, so that is the first key.
+  if (buckets.size > MAX_BUCKETS) {
+    const oldest = buckets.keys().next();
+    if (!oldest.done) buckets.delete(oldest.value);
   }
 
   const bucket = buckets.get(key);
@@ -81,14 +96,23 @@ export async function rateLimit(
 }
 
 // The left-most x-forwarded-for entry is whatever the client chose to send, so
-// keying on it hands every attacker a fresh bucket per request. Vercel sets
-// x-vercel-forwarded-for and x-real-ip itself; failing those, the last hop is
-// the one our own proxy appended.
+// keying on it hands every attacker a fresh bucket per request.
+//
+// `x-vercel-forwarded-for` and `x-real-ip` are safe only where the platform
+// overwrites them, and nothing in a request says where that is: the same code
+// runs on a host that passes them through untouched, where one forged header per
+// request is a fresh bucket for every limit. So they are read only when we know
+// for certain that the platform is the one setting them, which is what
+// `VERCEL=1` means. Anywhere else the right-most x-forwarded-for hop is used --
+// the one our own proxy appended -- because everything left of it is the
+// client's.
 export function clientKeyFromRequest(req: Request): string {
-  const vercel = req.headers.get("x-vercel-forwarded-for");
-  if (vercel) return vercel.split(",")[0].trim();
-  const real = req.headers.get("x-real-ip");
-  if (real) return real.trim();
+  if (process.env.VERCEL === "1") {
+    const vercel = req.headers.get("x-vercel-forwarded-for");
+    if (vercel) return vercel.split(",")[0].trim();
+    const real = req.headers.get("x-real-ip");
+    if (real) return real.trim();
+  }
   const forwarded = req.headers.get("x-forwarded-for");
   if (forwarded) {
     const hops = forwarded.split(",").map((hop) => hop.trim()).filter(Boolean);
