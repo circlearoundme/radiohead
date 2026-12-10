@@ -2,12 +2,14 @@
 
 import { useState, useTransition } from "react";
 import { updateSettings } from "@/modules/admin/actions";
+import { useDict } from "@/i18n/context";
 
 export function SettingsForm({
   initialMinOrderCents,
 }: {
   initialMinOrderCents: number;
 }) {
+  const { dict } = useDict();
   // EUR input for usability; stored as cents.
   const [value, setValue] = useState((initialMinOrderCents / 100).toFixed(2));
   const [saved, setSaved] = useState(false);
@@ -18,7 +20,7 @@ export function SettingsForm({
     <div>
       <label className="block">
         <span className="font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground">
-          Minimum order value (EUR)
+          {dict.admin.settingsForm.minOrderLabel}
         </span>
         <input
           type="number"
@@ -46,10 +48,10 @@ export function SettingsForm({
           }
           className="border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-50"
         >
-          {pending ? "Saving…" : "Save"}
+          {pending ? dict.admin.common.saving : dict.admin.common.save}
         </button>
         {saved && (
-          <span className="text-sm text-success">Saved — live on all product pages.</span>
+          <span className="text-sm text-success">{dict.admin.settingsForm.savedNote}</span>
         )}
         {error && <span className="text-sm text-danger">{error}</span>}
       </div>

@@ -8,13 +8,17 @@ import {
 } from "@/modules/admin/actions";
 import type { Asset } from "@/modules/assets/repo";
 import { formatAssetBytes } from "@/modules/assets/repo";
+import { useDict } from "@/i18n/context";
+import { interpolate } from "@/i18n/format";
 
 const input =
   "w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
+
 const label =
   "font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground";
 
 export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
+  const { dict } = useDict();
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
@@ -28,7 +32,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
   async function submit() {
     setError(null);
     if (!title.trim()) {
-      setError("A title is required.");
+      setError(dict.admin.assetsForm.titleRequired);
       return;
     }
     setBusy(true);
@@ -47,7 +51,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
         });
         const data = await res.json();
         if (!res.ok) {
-          setError(data.error ?? "Upload failed.");
+          setError(data.error ?? dict.admin.common.uploadFailed);
           return;
         }
         uploaded = data;
@@ -81,38 +85,45 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
   return (
     <div className="mt-4 grid gap-3 border-t border-border pt-4 sm:grid-cols-2">
       <div className="sm:col-span-2">
-        <p className={label}>Title</p>
+        <p className={label}>{dict.admin.field.title}</p>
         <input
           className={input}
-          aria-label="Title"
+          aria-label={dict.admin.field.title}
           value={title}
           onChange={(e) => setTitle(e.target.value)}
-          placeholder={kind === "sample" ? "e.g. Flyer sample pack" : "e.g. A5 flyer template"}
+          placeholder={
+            kind === "sample"
+              ? dict.admin.assetsForm.titleSamplePlaceholder
+              : dict.admin.assetsForm.titleTemplatePlaceholder
+          }
         />
       </div>
+
       <div className="sm:col-span-2">
-        <p className={label}>Description</p>
+        <p className={label}>{dict.admin.field.description}</p>
         <textarea
           rows={2}
           className={input}
-          aria-label="Description"
+          aria-label={dict.admin.field.description}
           value={description}
           onChange={(e) => setDescription(e.target.value)}
-          placeholder="Shown in the download popup on the site"
+          placeholder={dict.admin.assetsForm.descriptionPlaceholder}
         />
       </div>
+
       <div>
-        <p className={label}>Category (optional)</p>
+        <p className={label}>{dict.admin.field.categoryOptional}</p>
         <input
           className={input}
-          aria-label="Category"
+          aria-label={dict.admin.field.category}
           value={category}
           onChange={(e) => setCategory(e.target.value)}
-          placeholder="e.g. Flyers"
+          placeholder={dict.admin.assetsForm.categoryPlaceholder}
         />
       </div>
+
       <div>
-        <p className={label}>Sort order (lower first)</p>
+        <p className={label}>{dict.admin.field.sortOrderHint}</p>
         <input
           type="number"
           className={input}
@@ -120,10 +131,11 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
           onChange={(e) => setSortOrder(e.target.value)}
         />
       </div>
+
       <div className="sm:col-span-2">
-        <p className={label}>PDF (optional — a placeholder download is used without one)</p>
+        <p className={label}>{dict.admin.assetsForm.pdf}</p>
         <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 border border-foreground px-4 py-2 text-sm transition-colors duration-300 hover:border-accent hover:text-accent-ink">
-          {file ? "Change file…" : "Choose PDF…"}
+          {file ? dict.admin.assetsForm.changeFile : dict.admin.assetsForm.choosePdf}
           <input
             ref={fileInput}
             type="file"
@@ -138,6 +150,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
           </span>
         )}
       </div>
+
       <div className="sm:col-span-2">
         <button
           type="button"
@@ -145,7 +158,11 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
           onClick={submit}
           className="mt-2 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-50"
         >
-          {busy || pending ? "Saving…" : `Add ${kind}`}
+          {busy || pending
+            ? dict.admin.common.saving
+            : kind === "sample"
+              ? dict.admin.assetsForm.addSample
+              : dict.admin.assetsForm.addTemplate}
         </button>
         {error && <p className="mt-2 text-sm text-danger">{error}</p>}
       </div>
@@ -154,6 +171,7 @@ export function AddAssetForm({ kind }: { kind: "sample" | "template" }) {
 }
 
 export function AssetRow({ asset }: { asset: Asset }) {
+  const { dict } = useDict();
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState(asset.title);
   const [description, setDescription] = useState(asset.description ?? "");
@@ -177,7 +195,9 @@ export function AssetRow({ asset }: { asset: Asset }) {
             </span>
           )}
           {!asset.active && (
-            <span className="ml-2 font-label text-xs text-danger">inactive</span>
+            <span className="ml-2 font-label text-xs text-danger">
+              {dict.admin.assetsForm.inactive}
+            </span>
           )}
           {asset.fileName && (
             <span className="ml-2 font-label text-xs text-muted-foreground">
@@ -191,32 +211,33 @@ export function AssetRow({ asset }: { asset: Asset }) {
             className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
             onClick={() => setOpen((v) => !v)}
           >
-            {open ? "Close" : "Edit"}
+            {open ? dict.admin.common.close : dict.admin.common.edit}
           </button>
           <button
             type="button"
             className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
             disabled={pending}
             onClick={() => {
-              if (!window.confirm(`Delete "${asset.title}"?`)) return;
+              if (!window.confirm(interpolate(dict.admin.assetsForm.deleteConfirm, { title: asset.title }))) return;
               start(async () => {
                 const res = await deleteAsset({ id: asset.id });
                 setError(res.error ?? null);
               });
             }}
           >
-            Delete
+            {dict.admin.common.delete}
           </button>
         </span>
       </div>
+
       {open && (
         <div className="mt-3 grid gap-3 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <p className={label}>Title</p>
+            <p className={label}>{dict.admin.field.title}</p>
             <input className={input} value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="sm:col-span-2">
-            <p className={label}>Description</p>
+            <p className={label}>{dict.admin.field.description}</p>
             <textarea
               rows={2}
               className={input}
@@ -225,11 +246,11 @@ export function AssetRow({ asset }: { asset: Asset }) {
             />
           </div>
           <div>
-            <p className={label}>Category</p>
+            <p className={label}>{dict.admin.field.category}</p>
             <input className={input} value={category} onChange={(e) => setCategory(e.target.value)} />
           </div>
           <div>
-            <p className={label}>Sort order</p>
+            <p className={label}>{dict.admin.field.sortOrder}</p>
             <input
               type="number"
               className={input}
@@ -244,7 +265,7 @@ export function AssetRow({ asset }: { asset: Asset }) {
               checked={active}
               onChange={(e) => setActive(e.target.checked)}
             />
-            Visible on the site
+            {dict.admin.assetsForm.visible}
           </label>
           <div className="sm:col-span-2">
             <button
@@ -266,7 +287,7 @@ export function AssetRow({ asset }: { asset: Asset }) {
               }
               className="border border-foreground px-4 py-2 text-sm transition-colors hover:border-accent hover:text-accent-ink disabled:opacity-40"
             >
-              Save
+              {dict.admin.common.save}
             </button>
             {error && <span className="ml-3 text-xs text-danger">{error}</span>}
           </div>
@@ -277,9 +298,9 @@ export function AssetRow({ asset }: { asset: Asset }) {
 }
 
 export function AssetsSearchList({ assets }: { assets: Asset[] }) {
+  const { dict } = useDict();
   const [query, setQuery] = useState("");
   const q = query.trim().toLowerCase();
-
   const filtered = q
     ? assets.filter((a) =>
         [a.title, a.description ?? "", a.category ?? "", a.kind]
@@ -293,22 +314,27 @@ export function AssetsSearchList({ assets }: { assets: Asset[] }) {
     <div>
       <input
         type="search"
-        aria-label="Search samples and templates"
-        placeholder="Search by title, category, description…"
+        aria-label={dict.admin.assetsForm.searchAria}
+        placeholder={dict.admin.assetsForm.searchPlaceholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
         className="w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
       />
       <p className="mt-2 font-label text-xs text-muted-foreground">
-        {filtered.length} of {assets.length}
-        {q ? ` matching “${query.trim()}”` : ""}
+        {interpolate(dict.admin.assetsForm.showing, {
+          shown: filtered.length,
+          total: assets.length,
+        })}
+        {q
+          ? ` ${interpolate(dict.admin.assetsForm.matching, { query: query.trim() })}`
+          : ""}
       </p>
       <div className="mt-2">
         {filtered.length === 0 && (
           <p className="py-4 text-sm text-muted-foreground">
             {assets.length === 0
-              ? "Nothing here yet — add your first sample or template below."
-              : "No results for this search."}
+              ? dict.admin.assetsForm.emptyAll
+              : dict.admin.assetsForm.emptySearch}
           </p>
         )}
         {filtered.map((a) => (

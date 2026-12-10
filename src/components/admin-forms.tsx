@@ -25,6 +25,8 @@ import {
   setUserRole,
 } from "@/modules/admin/actions";
 import { canTransition, type OrderStatus } from "@/modules/orders/status";
+import { useDict } from "@/i18n/context";
+import { interpolate } from "@/i18n/format";
 
 const input =
   "w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
@@ -567,6 +569,7 @@ export function RoleForm({
   profileId: string;
   role: string;
 }) {
+  const { dict } = useDict();
   const [value, setValue] = useState(role);
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -574,14 +577,14 @@ export function RoleForm({
   return (
     <span className="flex items-center gap-2">
       <select
-        aria-label="Role"
+        aria-label={dict.admin.users.role}
         className="border border-border bg-background px-2 py-1 text-sm"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       >
-        <option value="buyer">buyer</option>
-        <option value="staff">staff</option>
-        <option value="admin">admin</option>
+        <option value="buyer">{dict.admin.roles.buyer}</option>
+        <option value="staff">{dict.admin.roles.staff}</option>
+        <option value="admin">{dict.admin.roles.admin}</option>
       </select>
       <button
         type="button"
@@ -597,7 +600,7 @@ export function RoleForm({
           })
         }
       >
-        Save
+        {dict.admin.common.save}
       </button>
       {error && <span className="text-xs text-danger">{error}</span>}
     </span>
@@ -676,6 +679,7 @@ export function TrackingForm({
   orderId: string;
   trackingNumber: string | null;
 }) {
+  const { dict } = useDict();
   const [value, setValue] = useState(trackingNumber ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -684,8 +688,8 @@ export function TrackingForm({
     <span className="flex items-center gap-2">
       <input
         type="text"
-        aria-label="Tracking number"
-        placeholder="e.g. LT-2024-0001"
+        aria-label={dict.admin.orderForms.trackingAria}
+        placeholder={dict.admin.orderForms.trackingPlaceholder}
         className="border border-border bg-background px-2 py-1 font-label text-sm"
         value={value}
         onChange={(e) => setValue(e.target.value)}
@@ -704,7 +708,7 @@ export function TrackingForm({
           })
         }
       >
-        Save
+        {dict.admin.common.save}
       </button>
       {error && <span className="text-xs text-danger">{error}</span>}
     </span>
@@ -732,6 +736,7 @@ export function ManualStatusForm({
   orderId: string;
   status: string;
 }) {
+  const { dict } = useDict();
   const [value, setValue] = useState(status);
   const [note, setNote] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -747,21 +752,21 @@ export function ManualStatusForm({
     <div className="space-y-2">
       <div className="flex items-center gap-2">
         <select
-          aria-label="Set status"
+          aria-label={dict.admin.orderForms.setStatusAria}
           className="border border-border bg-background px-2 py-1 text-sm"
           value={value}
           onChange={(e) => setValue(e.target.value)}
         >
           {options.map((s) => (
             <option key={s} value={s}>
-              {s.replaceAll("_", " ")}
+              {dict.orders.status[s]}
             </option>
           ))}
         </select>
         <input
           type="text"
-          aria-label="Status note (optional)"
-          placeholder="note (optional)"
+          aria-label={dict.admin.orderForms.statusNoteAria}
+          placeholder={dict.admin.orderForms.statusNotePlaceholder}
           className="min-w-0 flex-1 border border-border bg-background px-2 py-1 text-sm"
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -781,7 +786,7 @@ export function ManualStatusForm({
             })
           }
         >
-          Set
+          {dict.admin.orderForms.setStatusButton}
         </button>
       </div>
       {error && <span className="text-xs text-danger">{error}</span>}
@@ -790,6 +795,7 @@ export function ManualStatusForm({
 }
 
 export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: string | null }) {
+  const { dict } = useDict();
   const [value, setValue] = useState(dueDate ?? "");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -798,7 +804,7 @@ export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: st
     <span className="flex items-center gap-2">
       <input
         type="date"
-        aria-label="Due date"
+        aria-label={dict.admin.orderForms.dueDateAria}
         className="border border-border bg-background px-2 py-1 text-sm"
         value={value}
         onChange={(e) => setValue(e.target.value)}
@@ -814,7 +820,7 @@ export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: st
           })
         }
       >
-        Save
+        {dict.admin.common.save}
       </button>
       {error && <span className="text-xs text-danger">{error}</span>}
     </span>
@@ -824,6 +830,7 @@ export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: st
 // Cancelled or never-paid orders can be fully removed; paid orders must stay
 // for accounting. Shown only for deletable statuses.
 export function DeleteOrderForm({ orderId }: { orderId: string }) {
+  const { dict } = useDict();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -835,9 +842,7 @@ export function DeleteOrderForm({ orderId }: { orderId: string }) {
         className="min-h-11 border border-danger px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] text-danger transition-colors hover:bg-danger-soft disabled:opacity-40"
         disabled={pending}
         onClick={() => {
-          const ok = window.confirm(
-            "Delete this order and its files for good? Only do this for canceled or unpaid orders — paid orders must be kept for accounting.",
-          );
+          const ok = window.confirm(dict.admin.orderForms.deleteConfirm);
           if (!ok) return;
           start(async () => {
             const res = await deleteOrder({ orderId });
@@ -849,7 +854,7 @@ export function DeleteOrderForm({ orderId }: { orderId: string }) {
           });
         }}
       >
-        {pending ? "Deleting…" : "Delete order"}
+        {pending ? dict.admin.orderForms.deleting : dict.admin.orderForms.deleteOrder}
       </button>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
     </div>
@@ -859,6 +864,7 @@ export function DeleteOrderForm({ orderId }: { orderId: string }) {
 // B2B: email a Stripe invoice for an awaiting-payment order. The customer
 // pays on Stripe's hosted invoice page (card, SEPA); reminders are automatic.
 export function InvoiceForm({ orderId }: { orderId: string }) {
+  const { dict } = useDict();
   const [error, setError] = useState<string | null>(null);
   const [url, setUrl] = useState<string | null>(null);
   const [pending, start] = useTransition();
@@ -870,9 +876,7 @@ export function InvoiceForm({ orderId }: { orderId: string }) {
         className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
         disabled={pending}
         onClick={() => {
-          const ok = window.confirm(
-            "Email this customer a Stripe invoice with 14-day payment terms? Card checkout will be disabled for the order.",
-          );
+          const ok = window.confirm(dict.admin.orderForms.invoiceConfirm);
           if (!ok) return;
           start(async () => {
             const res = await sendOrderInvoice({ orderId });
@@ -881,13 +885,13 @@ export function InvoiceForm({ orderId }: { orderId: string }) {
           });
         }}
       >
-        {pending ? "Invoicing…" : "Send Stripe invoice"}
+        {pending ? dict.admin.orderForms.invoicing : dict.admin.orderForms.invoiceSend}
       </button>
       {error && <p className="mt-2 text-xs text-danger">{error}</p>}
       {url && (
         <p className="mt-2 break-all text-xs">
           <a className="text-accent-ink underline" href={url} target="_blank" rel="noreferrer">
-            Open the hosted invoice
+            {dict.admin.orderForms.invoiceOpen}
           </a>
         </p>
       )}
@@ -907,14 +911,14 @@ export function RemoveAccountForm({
   email: string;
   orders: number;
 }) {
+  const { dict } = useDict();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   if (orders > 0) {
     return (
       <p className="max-w-[26ch] text-xs text-muted-foreground">
-        Has {orders} order{orders === 1 ? "" : "s"} — kept for accounting, so
-        the account stays.
+        {interpolate(dict.admin.orderForms.accountHasOrders, { orders })}
       </p>
     );
   }
@@ -927,7 +931,7 @@ export function RemoveAccountForm({
         disabled={pending}
         onClick={() => {
           const ok = window.confirm(
-            `Permanently delete the account for ${email}? This cannot be undone. Accounts with orders are refused -- those records must be kept for accounting.`,
+            interpolate(dict.admin.orderForms.removeAccountConfirm, { email }),
           );
           if (!ok) return;
           start(async () => {
@@ -936,7 +940,7 @@ export function RemoveAccountForm({
           });
         }}
       >
-        {pending ? "Deleting…" : "Remove account"}
+        {pending ? dict.admin.orderForms.deleting : dict.admin.orderForms.removeAccount}
       </button>
       {error && <p className="mt-2 max-w-[36ch] text-xs text-danger">{error}</p>}
     </div>

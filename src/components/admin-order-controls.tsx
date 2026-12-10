@@ -2,12 +2,9 @@
 
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  ORDER_STATUS_LABELS,
-  canTransition,
-  type OrderStatus,
-} from "@/modules/orders/status";
+import { canTransition, type OrderStatus } from "@/modules/orders/status";
 import { useDict } from "@/i18n/context";
+import { interpolate } from "@/i18n/format";
 
 const ALL_STATUSES: OrderStatus[] = [
   "paid_on_hold",
@@ -57,6 +54,7 @@ export function AdminOrderControls({
   status: string;
 }) {
   const router = useRouter();
+  const { dict } = useDict();
   const fileInput = useRef<HTMLInputElement | null>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
@@ -84,15 +82,15 @@ export function AdminOrderControls({
       });
       const data = await res.json();
       if (res.ok) {
-        setMessage("Done — updated.");
+        setMessage(dict.admin.common.done);
         setMessageTone("ok");
         router.refresh();
       } else {
-        setMessage(data.error ?? "Failed.");
+        setMessage(data.error ?? dict.admin.common.failedAction);
         setMessageTone("error");
       }
     } catch {
-      setMessage("Network error — try again.");
+      setMessage(dict.admin.common.networkError);
       setMessageTone("error");
     } finally {
       setBusy(false);
@@ -107,7 +105,7 @@ export function AdminOrderControls({
       const { uploadOrderFile } = await import("@/modules/files/upload");
       const key = await uploadOrderFile(proofFile);
       if (!key) {
-        setMessage("Storage is not configured.");
+        setMessage(dict.admin.common.storageMissing);
         setMessageTone("error");
         return;
       }
@@ -122,7 +120,7 @@ export function AdminOrderControls({
       setRequotedCents("");
       if (fileInput.current) fileInput.current.value = "";
     } catch (err) {
-      setMessage(err instanceof Error ? err.message : "Upload failed.");
+      setMessage(err instanceof Error ? err.message : dict.admin.common.uploadFailed);
       setMessageTone("error");
     } finally {
       setBusy(false);
@@ -133,7 +131,7 @@ export function AdminOrderControls({
     <div className="mt-3 space-y-4 text-sm">
       <div className="flex flex-wrap items-center gap-2">
         <label className="inline-flex cursor-pointer items-center gap-2 border border-foreground px-4 py-2 text-sm transition-colors duration-300 hover:border-accent hover:text-accent-ink">
-          {proofFile ? "Change file" : "Choose file…"}
+          {proofFile ? dict.admin.orderControls.changeFile : dict.admin.orderControls.chooseFile}
           <input
             ref={fileInput}
             type="file"
@@ -149,8 +147,8 @@ export function AdminOrderControls({
         )}
         <input
           type="number"
-          aria-label="Re-quoted total in cents (optional)"
-          placeholder="Re-quote (cents, optional)"
+          aria-label={dict.admin.orderControls.requoteAria}
+          placeholder={dict.admin.orderControls.requotePlaceholder}
           value={requotedCents}
           onChange={(e) => setRequotedCents(e.target.value)}
           className="w-44 border border-border bg-background px-2 py-1 text-xs"
@@ -161,19 +159,18 @@ export function AdminOrderControls({
           onClick={uploadProof}
           className="border border-transparent bg-foreground px-4 py-2 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e] disabled:opacity-40"
         >
-          {busy ? "Sending…" : "Send proof"}
+          {busy ? dict.admin.orderControls.sending : dict.admin.orderControls.sendProof}
         </button>
       </div>
       <p className="text-xs text-muted-foreground">
-        Re-quote in cents — downward only: Stripe cannot capture more than
-        the authorized amount, so an upward re-quote is rejected.
+        {dict.admin.orderControls.requoteNote}
       </p>
 
       {status !== "paid_on_hold" && (
         <p className="text-xs text-muted-foreground">
-          A proof can be sent while the order is paid, on hold. Current status:
-          {" "}
-          {ORDER_STATUS_LABELS[status as OrderStatus] ?? status}.
+          {interpolate(dict.admin.orderControls.onlyOnHold, {
+            status: dict.orders.status[status as OrderStatus] ?? status,
+          })}
         </p>
       )}
 
@@ -185,7 +182,7 @@ export function AdminOrderControls({
             onClick={() => post(`/api/admin/orders/${orderId}/capture`)}
             className="border border-transparent bg-success px-4 py-2 font-semibold text-white transition-colors hover:bg-foreground hover:text-background disabled:opacity-55"
           >
-            Approve + capture payment
+            {dict.admin.orderControls.approveCapture}
           </button>
           <button
             type="button"
@@ -193,7 +190,7 @@ export function AdminOrderControls({
             onClick={() => setCancelOpen(true)}
             className="border border-danger px-4 py-2 text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-55"
           >
-            Decline
+            {dict.admin.orderControls.decline}
           </button>
         </div>
       )}
@@ -208,7 +205,7 @@ export function AdminOrderControls({
               onClick={() => post(`/api/admin/orders/${orderId}/transition`, { to })}
               className="border border-border px-3 py-1.5 transition-colors hover:border-foreground disabled:opacity-40"
             >
-              → {ORDER_STATUS_LABELS[to]}
+              → {dict.orders.status[to]}
             </button>
           ))}
         </div>
@@ -219,7 +216,7 @@ export function AdminOrderControls({
           {cancelOpen ? (
             <div className="space-y-2">
               <label className="block text-xs text-muted-foreground">
-                Why is this order canceled?
+                {dict.admin.orderControls.cancelReason}
                 <input
                   type="text"
                   value={reason}
@@ -239,14 +236,14 @@ export function AdminOrderControls({
                   }
                   className="border border-danger px-3 py-1.5 text-danger transition-colors hover:bg-danger hover:text-white disabled:opacity-40"
                 >
-                  Confirm cancel
+                  {dict.admin.orderControls.confirmCancel}
                 </button>
                 <button
                   type="button"
                   onClick={() => setCancelOpen(false)}
                   className="border border-border px-3 py-1.5 transition-colors hover:border-foreground"
                 >
-                  Keep order
+                  {dict.admin.orderControls.keepOrder}
                 </button>
               </div>
             </div>
@@ -256,7 +253,7 @@ export function AdminOrderControls({
               onClick={() => setCancelOpen(true)}
               className="border border-border px-3 py-1.5 text-muted-foreground transition-colors hover:border-danger hover:text-danger"
             >
-              Cancel order…
+              {dict.admin.orderControls.cancelOrder}
             </button>
           )}
         </div>
