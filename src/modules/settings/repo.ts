@@ -1,4 +1,5 @@
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { supabaseAnonClient } from "@/lib/supabase/anon";
 
 export type AppSettings = {
   minOrderCents: number;
@@ -10,10 +11,8 @@ const DEFAULTS: AppSettings = { minOrderCents: 0 };
 export async function getSettings(): Promise<AppSettings> {
   if (!isSupabaseConfigured()) return DEFAULTS;
   try {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-    const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(url, anon);
+    const supabase = await supabaseAnonClient();
+    if (!supabase) return DEFAULTS;
     const { data, error } = await supabase
       .from("app_settings")
       .select("min_order_cents")

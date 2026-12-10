@@ -1,7 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { supabaseServiceClient } from "@/lib/supabase/service";
-import { secretMatches } from "@/lib/secret-compare";
+import { authorizedMachineRequest } from "@/lib/machine-auth";
 
 function retentionDays(): number {
   const raw = Number(process.env.ARTWORK_RETENTION_DAYS);
@@ -11,15 +11,6 @@ function retentionDays(): number {
 function orphanDays(): number {
   const raw = Number(process.env.ORPHAN_UPLOAD_DAYS);
   return Number.isFinite(raw) && raw > 0 ? raw : 7;
-}
-
-function authorized(req: NextRequest): boolean {
-  const token = process.env.ADMIN_API_TOKEN;
-  if (token && secretMatches(req.headers.get("x-admin-token"), token)) return true;
-  // Vercel Cron: GET with Authorization: Bearer ${CRON_SECRET}
-  const secret = process.env.CRON_SECRET;
-  if (secret && secretMatches(req.headers.get("authorization"), `Bearer ${secret}`)) return true;
-  return false;
 }
 
 // Vercel Cron sends GET requests.
@@ -36,7 +27,7 @@ const BATCH = 200;
 type FileRow = { id: string; storage_key: string | null; role: string };
 
 export async function POST(req: NextRequest) {
-  if (!authorized(req)) {
+  if (!authorizedMachineRequest(req)) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
   }
   if (!isSupabaseConfigured()) {

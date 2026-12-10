@@ -4,6 +4,7 @@ import { getServerDict } from "@/i18n/server";
 import { formatPrice } from "@/i18n/format";
 import { OrderTimeline } from "@/components/order-timeline";
 import { secretMatches } from "@/lib/secret-compare";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { OrderStatus } from "@/modules/orders/status";
 
 export const metadata = {
@@ -12,12 +13,8 @@ export const metadata = {
 };
 
 async function loadOrder(orderId: string, token: string | undefined) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
+  const supabase = await supabaseServiceClient();
+  if (!supabase) return null;
 
   const { data: order } = await supabase
     .from("orders")

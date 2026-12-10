@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { adminServiceClient } from "./service";
-import { currentAdminId } from "./actor";
 import { recordAdminAudit } from "./audit";
 import { canTransition, type OrderStatus } from "@/modules/orders/status";
 import { approveAndCapture } from "@/modules/orders/approve";
@@ -368,11 +367,10 @@ export async function setUserRole(input: {
   profileId: string;
   role: "buyer" | "staff" | "admin";
 }): Promise<ActionResult> {
-  const supabase = await adminServiceClient();
-  if (!supabase) return { error: "Database is not configured." };
-
   const actor = await isSignedInAdmin(true);
   if (!actor) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
 
   const { data: actorProfile } = await supabase
     .from("profiles")
@@ -512,7 +510,8 @@ export async function setOrderStatus(input: {
   status: string;
   note: string;
 }): Promise<ActionResult> {
-  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
   if (!VALID_STATUSES.has(input.status))
     return { error: "Unknown status." };
   const supabase = await adminServiceClient();
@@ -531,7 +530,7 @@ export async function setOrderStatus(input: {
   // not a way around the capture.
   if (input.status === "proof_approved") {
     const result = await approveAndCapture(input.orderId, {
-      actor: await currentAdminId(),
+      actor: actor.id,
       manualByStaff: true,
     });
     if (!result.ok) {
@@ -559,18 +558,17 @@ export async function setOrderStatus(input: {
     .eq("id", input.orderId);
   if (error) return { error: error.message };
 
-  const actor = await currentAdminId();
   await supabase.from("order_events").insert({
     order_id: input.orderId,
     status: input.status,
-    actor,
+    actor: actor.id,
     note:
       input.note.trim() ||
       `Status manually set from ${from} to ${input.status} by staff.`,
   });
 
   await recordAdminAudit({
-    actor,
+    actor: actor.id,
     action: "order.status",
     target: input.orderId,
     detail: { from, to: input.status },
@@ -587,7 +585,8 @@ export async function setOrderTracking(input: {
   orderId: string;
   trackingNumber: string;
 }): Promise<ActionResult> {
-  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
   const supabase = await adminServiceClient();
   if (!supabase) return { error: "Database is not configured." };
 
@@ -605,11 +604,10 @@ export async function setOrderTracking(input: {
     .eq("id", input.orderId);
   if (error) return { error: error.message };
 
-  const actor = await currentAdminId();
   await supabase.from("order_events").insert({
     order_id: input.orderId,
     status: order.status as string,
-    actor,
+    actor: actor.id,
     note: value
       ? `Tracking number set to ${value} by staff.`
       : "Tracking number cleared by staff.",
@@ -632,7 +630,8 @@ const DELETABLE_ORDER_STATUSES = new Set([
 export async function deleteOrder(input: {
   orderId: string;
 }): Promise<ActionResult> {
-  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
   const supabase = await adminServiceClient();
   if (!supabase) return { error: "Database is not configured." };
 
@@ -670,7 +669,7 @@ export async function deleteOrder(input: {
   if (error) return { error: error.message };
 
   await recordAdminAudit({
-    actor: await currentAdminId(),
+    actor: actor.id,
     action: "order.delete",
     target: input.orderId,
     detail: { status: order.status },
@@ -768,7 +767,8 @@ export async function deleteAsset(input: { id: string }): Promise<ActionResult> 
 export async function updateSettings(input: {
   minOrderCents: number;
 }): Promise<ActionResult> {
-  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
   if (!Number.isInteger(input.minOrderCents) || input.minOrderCents < 0)
     return { error: "Minimum must be a whole number of cents (0 or more)." };
 
@@ -785,7 +785,7 @@ export async function updateSettings(input: {
   if (error) return { error: error.message };
 
   await recordAdminAudit({
-    actor: await currentAdminId(),
+    actor: actor.id,
     action: "settings.update",
     target: "app_settings:1",
     detail: { minOrderCents: input.minOrderCents },
@@ -801,7 +801,8 @@ export async function updateSettings(input: {
 export async function sendOrderInvoice(input: {
   orderId: string;
 }): Promise<{ error?: string; hostedUrl?: string }> {
-  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  const actor = await isSignedInAdmin(true);
+  if (!actor) return { error: "Not authorized." };
   const supabase = await adminServiceClient();
   if (!supabase) return { error: "Database is not configured." };
 
@@ -857,7 +858,6 @@ export async function sendOrderInvoice(input: {
   });
   if (!result.ok) return { error: result.error };
 
-  const actor = await currentAdminId();
   await supabase.from("payments").insert({
     order_id: input.orderId,
     provider: "stripe_invoice",
@@ -868,7 +868,7 @@ export async function sendOrderInvoice(input: {
   await supabase.from("order_events").insert({
     order_id: input.orderId,
     status: order.status,
-    actor,
+    actor: actor.id,
     note: `Stripe invoice ${result.invoiceId} emailed to ${email} (14-day terms).`,
   });
   await supabase
@@ -877,7 +877,7 @@ export async function sendOrderInvoice(input: {
     .eq("id", input.orderId);
 
   await recordAdminAudit({
-    actor,
+    actor: actor.id,
     action: "order.invoice",
     target: input.orderId,
     detail: { invoiceId: result.invoiceId, email },
@@ -895,11 +895,10 @@ export async function sendOrderInvoice(input: {
 export async function deleteUserAccount(input: {
   profileId: string;
 }): Promise<ActionResult> {
-  const supabase = await adminServiceClient();
-  if (!supabase) return { error: "Database is not configured." };
-
   const actor = await isSignedInAdmin(true);
   if (!actor) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
   if (actor.id === input.profileId)
     return { error: "You cannot delete your own account here." };
 
@@ -970,11 +969,10 @@ export async function addProductSupplier(input: {
   email?: string;
   phone?: string;
 }): Promise<ActionResult> {
-  const supabase = await adminServiceClient();
-  if (!supabase) return { error: "Database is not configured." };
-
   const actor = await isSignedInAdmin(true);
   if (!actor) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
 
   const name = input.name.trim();
   if (!name) return { error: "Supplier name is required." };
@@ -1026,11 +1024,10 @@ export async function removeProductSupplier(input: {
   slug: string;
   supplierId: string;
 }): Promise<ActionResult> {
-  const supabase = await adminServiceClient();
-  if (!supabase) return { error: "Database is not configured." };
-
   const actor = await isSignedInAdmin(true);
   if (!actor) return { error: "Not authorized." };
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
 
   const { data: product } = await supabase
     .from("products")

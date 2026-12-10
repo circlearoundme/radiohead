@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { isSignedInAdmin } from "@/modules/auth/admin";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 
 // Admin-guarded PDF upload into the public `assets` bucket (service role).
 export async function POST(req: NextRequest) {
@@ -7,9 +8,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) {
+  const supabase = await supabaseServiceClient();
+  if (!supabase) {
     return NextResponse.json({ error: "Database is not configured." }, { status: 503 });
   }
 
@@ -42,9 +42,6 @@ export async function POST(req: NextRequest) {
       { status: 400 },
     );
   }
-
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
 
   // Percent-encoded names break Supabase storage keys; sanitize instead.
   const safeName = (file.name || "file.pdf").replace(/[^a-zA-Z0-9._-]+/g, "_").slice(0, 120) || "file.pdf";

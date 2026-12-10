@@ -9,6 +9,7 @@ import {
   safeFileName,
 } from "@/modules/files/limits";
 import { clientKeyFromRequest, rateLimit } from "@/lib/rate-limit";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 
 // The row is deliberately never attached to an order here: an order id coming
 // from the browser cannot be authorized against a buyer or an access token, so
@@ -71,8 +72,7 @@ export async function POST(req: NextRequest) {
   }
 
   const id = randomUUID();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const service = await supabaseServiceClient();
 
   let callerId: string | null = null;
   if (isSupabaseConfigured()) {
@@ -101,10 +101,8 @@ export async function POST(req: NextRequest) {
     }
   }
 
-  if (url && key) {
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(url, key);
-    const { error } = await supabase.from("order_files").insert({
+  if (service) {
+    const { error } = await service.from("order_files").insert({
       id,
       storage_key: storageKey,
       original_filename: filename,
@@ -125,7 +123,7 @@ export async function POST(req: NextRequest) {
       // uploader is now the same registration, not an error; a repeat from
       // somebody else is a conflict.
       if (error.code === "23505") {
-        const { data: existing } = await supabase
+        const { data: existing } = await service
           .from("order_files")
           .select("id, created_by, order_id")
           .eq("storage_key", storageKey)
@@ -147,6 +145,6 @@ export async function POST(req: NextRequest) {
 
   return NextResponse.json({
     id,
-    persisted: Boolean(url && key),
+    persisted: Boolean(service),
   });
 }

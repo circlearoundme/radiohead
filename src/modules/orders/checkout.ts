@@ -1,6 +1,7 @@
 "use server";
 
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { createCheckoutSession } from "@/modules/payments/gateway";
 import { siteUrl } from "@/lib/site-url";
@@ -12,14 +13,10 @@ export async function startCheckout(
   token?: string,
 ): Promise<{ error?: string; redirectTo?: string }> {
   const supabase = await getSupabaseServerClient();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  if (!supabase || !url || !key) {
+  const supabaseService = await supabaseServiceClient();
+  if (!supabase || !supabaseService) {
     return { error: "Payments are not configured in this environment." };
   }
-
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabaseService = createClient(url, key);
 
   const { data: order } = await supabaseService
     .from("orders")
