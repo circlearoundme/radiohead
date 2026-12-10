@@ -15,6 +15,9 @@ export async function updateProduct(input: {
   name: string;
   tagline: string;
   description: string;
+  // 0026: Lithuanian copy, edited next to the English in the same form.
+  taglineLt: string;
+  descriptionLt: string;
   basePriceCents: number;
   defaultQuantity: number;
   maxQuantity: number;
@@ -38,6 +41,8 @@ export async function updateProduct(input: {
       name: input.name.trim(),
       tagline: input.tagline.trim() || null,
       description: input.description.trim() || null,
+      tagline_lt: input.taglineLt.trim() || null,
+      description_lt: input.descriptionLt.trim() || null,
       base_price_cents: input.basePriceCents,
       default_quantity: input.defaultQuantity,
       max_quantity: input.maxQuantity,
@@ -92,6 +97,84 @@ export async function updateOptionModifier(input: {
   return {};
 }
 
+// 0026: the Lithuanian label of one option, and of the group it belongs to. Two
+// actions rather than one because they write different rows: an option label is a
+// single row, a group label is denormalised across every option in the group and
+// has to move together or the storefront picks whichever row came first.
+export async function updateOptionLabels(input: {
+  slug: string;
+  name: string;
+  value: string;
+  optionLabel: string;
+  optionLabelLt: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  if (input.optionLabel.trim().length > 80 || input.optionLabelLt.trim().length > 80)
+    return { error: "A label can be at most 80 characters." };
+
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Unknown product." };
+
+  const { error } = await supabase
+    .from("product_options")
+    .update({
+      option_label: input.optionLabel.trim() || input.value,
+      option_label_lt: input.optionLabelLt.trim() || null,
+    })
+    .eq("product_id", product.id)
+    .eq("name", input.name)
+    .eq("value", input.value);
+  if (error) return { error: error.message };
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  revalidatePath(`/products/${input.slug}/order`);
+  revalidatePath("/");
+  return {};
+}
+
+export async function updateGroupLabels(input: {
+  slug: string;
+  name: string;
+  groupLabel: string;
+  groupLabelLt: string;
+}): Promise<ActionResult> {
+  if (!(await isSignedInAdmin())) return { error: "Not authorized." };
+  if (input.groupLabel.trim().length > 80 || input.groupLabelLt.trim().length > 80)
+    return { error: "A label can be at most 80 characters." };
+
+  const supabase = await adminServiceClient();
+  if (!supabase) return { error: "Database is not configured." };
+
+  const { data: product } = await supabase
+    .from("products")
+    .select("id")
+    .eq("slug", input.slug)
+    .maybeSingle();
+  if (!product) return { error: "Unknown product." };
+
+  const { error } = await supabase
+    .from("product_options")
+    .update({
+      group_label: input.groupLabel.trim() || input.name,
+      group_label_lt: input.groupLabelLt.trim() || null,
+    })
+    .eq("product_id", product.id)
+    .eq("name", input.name);
+  if (error) return { error: error.message };
+
+  revalidatePath(`/admin/products/${input.slug}`);
+  revalidatePath(`/products/${input.slug}/order`);
+  revalidatePath("/");
+  return {};
+}
+
 const NAME_RE = /^[a-z0-9-]{1,40}$/;
 const VALUE_RE = /^[\w .%&+×÷-]{1,80}$/;
 
@@ -102,6 +185,8 @@ export async function addProductOption(input: {
   priceModifierCents: number;
   groupLabel: string;
   optionLabel: string;
+  groupLabelLt: string;
+  optionLabelLt: string;
 }): Promise<ActionResult> {
   if (!(await isSignedInAdmin())) return { error: "Not authorized." };
   if (!NAME_RE.test(input.name))
@@ -130,6 +215,8 @@ export async function addProductOption(input: {
     price_modifier_cents: input.priceModifierCents,
     group_label: input.groupLabel.trim() || input.name,
     option_label: input.optionLabel.trim() || input.value,
+    group_label_lt: input.groupLabelLt.trim() || null,
+    option_label_lt: input.optionLabelLt.trim() || null,
   });
   if (error)
     return {

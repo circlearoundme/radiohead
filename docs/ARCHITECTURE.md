@@ -129,18 +129,33 @@ file each:
   it. `Dict = typeof en` means a missing or extra key is a type error.
 - Locale is chosen from the `locale` cookie, falling back to
   `Accept-Language`, defaulting to English (`src/i18n/server.ts`).
-- The header switcher POSTs to `/api/locale` (sets a year-long cookie) and
-  refreshes, so server components re-render in the new language.
+- The header switcher POSTs to `/api/locale` (sets a year-long cookie) and then
+  performs a full document navigation to `/lt/<path>` (or the bare path). A
+  `router.push` cannot be used: the middleware rewrites `/lt` to the same route, so
+  the client would reuse the cached English payload and the URL would change while
+  the text did not.
 - The root layout reads the locale, sets `<html lang>` and provides the dict
   to client components via `DictProvider`/`useDict` (`src/i18n/context.tsx`).
 - Cookie access makes routes dynamic; `cacheComponents` is disabled for this
   reason (see next.config.ts).
-- Catalog product names translate via `dict.products[slug]`; option labels
-  (paper stock, finish) come from the database and are English — localized
-  catalog columns are a follow-up. Admin panel and transactional emails stay
-  English (staff-facing).
+- Catalog product names translate via `dict.products[slug]`; taglines,
+  descriptions and option labels are Lithuanian columns in the database
+  (`0026`), picked per request by `getProducts(locale)` with the English as the
+  per-field fallback (see [I18N.md](I18N.md#catalog-copy)). The admin panel
+  (`dict.admin`) follows the same cookie as the storefront, so a Lithuanian
+  operator reads Lithuanian tables; transactional emails still render English
+  until an order carries its locale (see
+  [I18N.md](I18N.md#known-gaps-and-how-to-close-them)).
 - Interpolated strings (upload errors) use `{name}`-style patterns instead
-  of functions, because functions cannot cross the server/client boundary.
+  of functions, because functions cannot cross the server/client boundary. They are
+  substituted with `interpolate()` from `src/i18n/format.ts`, never by hand, and the
+  dictionary test asserts both languages declare the same placeholders.
+- Prices, numbers and dates go through `src/i18n/format.ts` with the current
+  locale. Nothing calls `toLocale*String()` or constructs an `Intl` formatter
+  inline: the machine's locale is not the visitor's.
+- Page metadata comes from `dict.meta` via `generateMetadata`.
+- Rules, the audit that produced them, and what is deliberately untranslated:
+  [I18N.md](I18N.md).
 
 ## File storage
 

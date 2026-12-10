@@ -8,8 +8,9 @@ import {
   type LocalOrder,
 } from "@/modules/orders/local";
 import { useDict } from "@/i18n/context";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { OrderTimeline } from "@/components/order-timeline";
+import { formatDateTime, formatNumber } from "@/i18n/format";
 
 const EMPTY: LocalOrder[] = [];
 const KEY = "printhub-local-orders";
@@ -50,7 +51,7 @@ function useMounted() {
 }
 
 export function LocalOrdersList() {
-  const { dict } = useDict();
+  const { locale, dict } = useDict();
   const mounted = useMounted();
   const orders = useSyncExternalStore(
     subscribe,
@@ -80,12 +81,12 @@ export function LocalOrdersList() {
                     {o.id.slice(0, 8)} · {o.productName}
                   </span>
                   <span className="text-xs text-muted-foreground">
-                    {o.quantity.toLocaleString()} × {o.sizeLabel} ·{" "}
-                    {new Date(o.createdAt).toLocaleString()}
+                    {formatNumber(o.quantity, locale)} × {o.sizeLabel} ·{" "}
+                    {formatDateTime(o.createdAt, locale)}
                   </span>
                 </span>
                 <span className="text-right font-medium">
-                  {formatPrice(o.totalCents)}
+                  {formatPrice(o.totalCents, locale)}
                 </span>
               </Link>
             ))}
@@ -99,7 +100,7 @@ export function LocalOrdersList() {
 }
 
 export function LocalOrderDetail({ id }: { id: string }) {
-  const { dict } = useDict();
+  const { locale, dict } = useDict();
   const mounted = useMounted();
   const orders = useSyncExternalStore(
     subscribe,
@@ -121,8 +122,8 @@ export function LocalOrderDetail({ id }: { id: string }) {
   return (
     <div>
       <p className="mt-2 text-muted-foreground">
-        {order.quantity.toLocaleString()} × {order.productName} ·{" "}
-        {order.sizeLabel} · {formatPrice(order.totalCents)}
+        {formatNumber(order.quantity, locale)} × {order.productName} ·{" "}
+        {order.sizeLabel} · {formatPrice(order.totalCents, locale)}
       </p>
       <div className="mt-12 rounded-card border border-border bg-surface p-6">
         <OrderTimeline status={order.status} />

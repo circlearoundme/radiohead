@@ -2,15 +2,17 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrdersList } from "@/components/local-orders";
 import { LogoutButton } from "@/components/logout-button";
 import type { Dict } from "@/i18n/en";
+import type { Locale } from "@/i18n";
+import { formatDate } from "@/i18n/format";
 
 
-async function OrdersList({ dict }: { dict: Dict }) {
+async function OrdersList({ locale, dict }: { locale: Locale; dict: Dict }) {
   const supabase = await getSupabaseServerClient();
   if (!supabase) {
     return (
@@ -62,13 +64,13 @@ async function OrdersList({ dict }: { dict: Dict }) {
               >
                 <span className="font-label text-sm">{o.id.slice(0, 8)}</span>
                 <span className="hidden text-sm text-muted-foreground sm:block">
-                  {new Date(o.created_at).toLocaleDateString()}
+                  {formatDate(o.created_at, locale)}
                 </span>
                 <span className="hidden text-sm sm:block">
                   {dict.orders.status[o.status as OrderStatus]}
                 </span>
                 <span className="text-right font-medium">
-                  {formatPrice(o.total_cents)}
+                  {formatPrice(o.total_cents, locale)}
                 </span>
               </Link>
             ))}
@@ -97,7 +99,7 @@ export default async function AccountOrdersPage() {
     <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
       <SiteHeader locale={locale} />
       <Suspense fallback={<main className="py-16" />}>
-        <OrdersList dict={dict} />
+        <OrdersList locale={locale} dict={dict} />
       </Suspense>
     </div>
   );

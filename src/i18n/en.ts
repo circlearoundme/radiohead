@@ -1,5 +1,33 @@
 export const en = {
   locale: "en",
+  // Page titles and descriptions come from here so /lt/... is not an English
+  // page with a Lithuanian body: <title>, og:title and the meta description are
+  // what a search result and a shared link actually show.
+  meta: {
+    title: "PrintHub — printing, simply handled",
+    description:
+      "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
+    orderTitle: "Order printing online",
+    orderDescription:
+      "Pick a product, configure sizes, stocks and finishes, and get an instant price for your print run.",
+    productOrderTitle: "Order {product}",
+    productOrderDescription:
+      "Configure {product} — sizes, stocks and finishes, instant price, PDF upload.",
+  },
+  // Labels that only assistive technology reads. They are user-facing copy all
+  // the same: a screen reader in Lithuanian announcing "Close menu" in English is
+  // the same bug as a visible button doing it.
+  a11y: {
+    language: "Language",
+    closeMenu: "Close menu",
+    cookieNotice: "Cookie notice",
+  },
+  notFound: {
+    kicker: "404",
+    title: "This page went to press without us",
+    text: "The link is old, mistyped, or the page moved. The product catalogue is a better place to start.",
+    cta: "Back to the catalogue",
+  },
   header: {
     products: "Products",
     trackAnOrder: "Track an order",
@@ -227,6 +255,153 @@ export const en = {
     folder: "Folders",
     letterheads: "Letterheads",
     postcards: "Postcards",
+  },
+  // The admin panel speaks the same language as the storefront. It used to be
+  // deliberately English, which meant whoever runs the shop read a Lithuanian
+  // order through an English table. `nav` doubles as the page titles, so a tab
+  // is never named twice, and the repeated statistic labels live in `common`
+  // because the customer card and the statistics page show the same four cards.
+  admin: {
+    meta: { title: "Admin" },
+    nav: {
+      orders: "Orders",
+      capacity: "Capacity",
+      stats: "Statistics",
+      products: "Products",
+      users: "Users",
+      assets: "Samples & templates",
+      settings: "Settings",
+    },
+    common: {
+      orders: "Orders",
+      orderValue: "Order value",
+      paid: "Paid / authorized",
+      averageOrder: "Average order",
+      inProgress: "In progress",
+      products: "Products",
+      noOrders: "No orders yet.",
+      statuses: "Statuses",
+      firstOrder: "First order",
+      latestOrder: "Latest order",
+    },
+    orders: {
+      dbMissing:
+        "The database is not configured, so there are no orders to show. Set the Supabase environment variables to use the admin panel.",
+      empty: "No orders match.",
+      guest: "guest",
+      order: "Order",
+      product: "Product",
+      customer: "Customer",
+      status: "Status",
+      payment: "Payment",
+      placed: "Placed",
+      total: "Total",
+      date: "Date",
+      filter: "Filter",
+      all: "All",
+    },
+    order: {
+      title: "Order {id}",
+      meta: "{status} · {total} · placed {date}",
+      dbMissing: "The database is not configured; order details are unavailable.",
+      customer: "Customer",
+      guestOrder: "Guest order",
+      configuration: "Configuration",
+      product: "Product",
+      quantity: "Quantity",
+      files: "Files",
+      noFiles: "No files linked yet.",
+      download: "download (5 min)",
+      unavailable: "unavailable",
+      dueDate: "Due date",
+      tracking: "Tracking",
+      invoice: "Invoice instead",
+      invoiceNote:
+        "For B2B customers: email a Stripe invoice with 14-day terms. They pay on Stripe's page (card or SEPA); reminders are automatic. Card checkout is disabled for the order afterwards.",
+      setStatus: "Set status",
+      setStatusNote:
+        "Manual override — any status, any direction. The change and the actor are logged in the history below.",
+      proof: "Proof",
+      dangerZone: "Danger zone",
+      dangerNote:
+        "Canceled or never-paid order: it can be deleted together with its uploaded files. Paid orders are kept for accounting.",
+      history: "History",
+      actor: "actor {id}",
+    },
+    products: {
+      dbMissing: "The database is not configured, so there are no products to manage.",
+      newProduct: "New product",
+      note: "Prices are stored in cents per unit. Edits appear on the storefront immediately.",
+      product: "Product",
+      basePrice: "Base price",
+      qtyRange: "Qty range",
+      active: "Active",
+      yes: "Yes",
+      hidden: "Hidden",
+    },
+    newProduct: {
+      note: "Created with one size option and a single pricing tier so it is orderable immediately. Add further options, sizes and tiers from the product's edit page.",
+    },
+    users: {
+      dbMissing: "The database is not configured, so there are no users to manage.",
+      // Counts are written as labels on purpose: English pluralises "1 account,
+      // 2 accounts" and Lithuanian declines three ways, so a sentence with the
+      // number inside it would need a plural engine the dictionary does not have.
+      summary:
+        "Accounts: {accounts} · orders: {orders}. Only admins can change roles, and no one can change their own.",
+      account: "Account",
+      joined: "Joined",
+      role: "Role",
+      remove: "Remove",
+      noEmail: "(no email)",
+    },
+    customer: {
+      back: "← Users",
+      joined: "joined {date}",
+      noOrders: "No orders from this account yet.",
+      latest100: "Orders (latest 100)",
+    },
+    stats: {
+      dbMissing: "The database is not configured, so there is nothing to count.",
+      intro: "Orders counted: {orders}. Guest orders: {guests}.",
+      capped: "Showing the most recent 1,000.",
+      thisMonth: "This month",
+      lastMonth: "Last month",
+      accounts: "Accounts",
+      accountsValue: "{accounts} · {ordered} ordered",
+      last14: "Last 14 days",
+      peak: "From {from} to {to} · peak {peak}/day",
+      byStatus: "By status",
+    },
+    capacity: {
+      dbMissing: "The database is not configured, so there is nothing to schedule.",
+      intro:
+        "Active jobs in production order. Set and edit due dates on each order page; overdue jobs land on top.",
+      overdue: "Overdue",
+      dueToday: "Due today",
+      upcoming: "Upcoming",
+      empty: "Empty.",
+      due: "due {date}",
+      noDueDate: "no due date",
+    },
+    assets: {
+      dbMissing: "The database is not configured, so assets cannot be managed here.",
+      intro:
+        "Everything added here appears on the public Samples and Templates pages with a download popup. Without an uploaded PDF, the download uses a placeholder file.",
+      notice:
+        "Nothing added yet — the public pages currently show built-in placeholder cards with a placeholder PDF. Add your first entry below and it takes over the page immediately.",
+      allEntries: "All entries",
+      addSample: "Add a sample",
+      addTemplate: "Add a template",
+      existing: "Existing: {count}",
+    },
+    settings: {
+      dbMissing: "The database is not configured, so settings cannot be managed here.",
+      intro: "Shop-wide rules. Changes apply to every product page immediately.",
+      minOrder: "Minimum order value",
+      minOrderNote:
+        "Orders whose total is below this value are priced up to it — the configurator shows the floored total live, and the server enforces the same value when the order is placed. Set 0 to disable.",
+    },
   },
   content: {
     samples: {

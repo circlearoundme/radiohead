@@ -7,6 +7,7 @@ import {
   Preview,
   Text,
 } from "@react-email/components";
+import { formatNumber } from "@/i18n/format";
 
 export function AdminOrderPlacedEmail({
   orderId,
@@ -38,7 +39,7 @@ export function AdminOrderPlacedEmail({
             New order placed
           </Heading>
           <Text style={{ color: "#6e6a60", fontSize: 15, margin: "0 0 8px" }}>
-            {productName} × {quantity.toLocaleString()} · {totalFormatted}
+            {productName} × {formatNumber(quantity, "en")} · {totalFormatted}
           </Text>
           <Text style={{ color: "#6e6a60", fontSize: 15, margin: "0 0 8px" }}>
             Order {orderId.slice(0, 8)} · customer:{" "}

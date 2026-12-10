@@ -4,7 +4,8 @@ import { SiteHeader } from "@/components/site-header";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { products as staticProducts, fromPrice } from "@/modules/catalog/products";
 import { OrderPage } from "@/components/order-page";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice, interpolate } from "@/i18n/format";
+import { productName } from "@/i18n/catalog";
 import { getServerDict } from "@/i18n/server";
 import { getSettings } from "@/modules/settings/repo";
 import { cspNonce } from "@/lib/nonce";
@@ -17,9 +18,13 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const product = await getProductBySlug(slug);
+  const { locale, dict } = await getServerDict();
+  const product = await getProductBySlug(slug, locale);
+  const name = productName(dict, slug, product?.name ?? slug);
   return {
-    title: product ? `Order ${product.name}` : "Order",
+    title: name
+      ? interpolate(dict.meta.productOrderTitle, { product: name })
+      : dict.meta.orderTitle,
     alternates: {
       canonical: `/products/${slug}/order`,
       languages: {
@@ -27,9 +32,9 @@ export async function generateMetadata({
         lt: `/lt/products/${slug}/order`,
       },
     },
-    description: product
-      ? `Configure ${product.name.toLowerCase()} — sizes, stocks and finishes, instant price, PDF upload.`
-      : "Configure a print product and get an instant price.",
+    description: name
+      ? interpolate(dict.meta.productOrderDescription, { product: name })
+      : dict.meta.orderDescription,
   };
 }
 
@@ -45,7 +50,7 @@ export default async function ProductOrderPage({
   const { slug } = await params;
   const nonce = await cspNonce();
   const { locale, dict } = await getServerDict();
-  const product = await getProductBySlug(slug);
+  const product = await getProductBySlug(slug, locale);
   if (!product) notFound();
 
   const productSchema = {
@@ -75,12 +80,12 @@ export default async function ProductOrderPage({
           ← {dict.header.products}
         </Link>
         <h1 className="mt-4 font-display text-5xl font-bold tracking-tight">
-          {(dict.products as Record<string, string | undefined>)[product.slug] ?? product.name}
+          {productName(dict, product.slug, product.name)}
           <span className="text-accent-ink">.</span>
         </h1>
         <p className="mt-2 max-w-xl text-muted-foreground">{product.description}</p>
         <p className="mt-1 text-sm text-muted-foreground">
-          {dict.catalog.from} {formatPrice(fromPrice(product))} {dict.landing.perPiece}
+          {dict.catalog.from} {formatPrice(fromPrice(product), locale)} {dict.landing.perPiece}
         </p>
         <script
           type="application/ld+json"

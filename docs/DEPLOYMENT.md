@@ -14,10 +14,12 @@ code cannot enforce.
 
 1. Create a project at supabase.com (free tier works).
 2. In the SQL editor, run every file in `supabase/migrations/` in numeric
-   order (0001 → 0025). This creates the schema, RLS policies, the `place_order`
-   function, the storage buckets and the product catalog. `0022`, `0023`, `0024`
-   and `0025` are the security-hardening, audit, storage-policy and
-   privilege-minimisation migrations — do not skip them. `supabase/tests/rls_test.sql` verifies the policies
+   order (0001 → 0026). This creates the schema, RLS policies, the `place_order`
+   function, the storage buckets and the product catalog. `0022`, `0023`, `0024`,
+   `0025` and `0026` are the security-hardening, audit, storage-policy,
+   privilege-minimisation and catalog-translation migrations — do not skip them.
+   `0026` also seeds the Lithuanian taglines, descriptions and option labels for
+   the eight products the catalog ships with. `supabase/tests/rls_test.sql` verifies the policies
    afterwards; `docs/SECURITY.md` has the `SUPABASE_DB_URL` it needs.
 3. Copy Project URL and the anon key from Settings → API into Vercel:
    - `NEXT_PUBLIC_SUPABASE_URL`

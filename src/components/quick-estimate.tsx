@@ -6,11 +6,14 @@ import { motion } from "framer-motion";
 import { ArrowRight } from "lucide-react";
 import type { Product } from "@/modules/catalog/products";
 import { familyColor } from "@/modules/catalog/family";
-import { formatPrice, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { useDict } from "@/i18n/context";
+import { formatNumber } from "@/i18n/format";
+import { productName } from "@/i18n/catalog";
 
 export function QuickEstimate({ products }: { products: Product[] }) {
-  const { dict } = useDict();
+  const { locale, dict } = useDict();
   const [slug, setSlug] = useState(products[0]?.slug ?? "");
   const [quantity, setQuantity] = useState(250);
   const [estimate, setEstimate] = useState<number | null>(null);
@@ -75,7 +78,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
               )}
               style={active ? { background: c.fg } : undefined}
             >
-              {(dict.products as Record<string, string | undefined>)[p.slug] ?? p.name}
+              {productName(dict, p.slug, p.name)}
             </button>
           );
         })}
@@ -100,7 +103,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
       </div>
       <div className="mt-6 flex items-baseline justify-between border-t border-border pt-5">
         <span className="text-sm text-muted-foreground">
-          {quantity.toLocaleString()} × {(dict.products as Record<string, string | undefined>)[slug] ?? product?.name}
+          {formatNumber(quantity, locale)} × {productName(dict, slug, product?.name ?? slug)}
         </span>
         <motion.span
           key={estimate ?? "loading"}
@@ -112,7 +115,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
           {loading && estimate === null
             ? "…"
             : estimate !== null
-              ? formatPrice(estimate)
+              ? formatPrice(estimate, locale)
               : "—"}
         </motion.span>
       </div>
@@ -123,7 +126,7 @@ export function QuickEstimate({ products }: { products: Product[] }) {
         href={`/products/${slug}/order`}
         className="group mt-6 inline-flex items-center gap-2 border border-foreground bg-foreground px-6 py-3 font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-[#14120e]"
       >
-        {dict.landing.configure} {(dict.products as Record<string, string | undefined>)[slug] ?? product?.name}
+        {dict.landing.configure} {productName(dict, slug, product?.name ?? slug)}
         <ArrowRight className="size-4 transition-transform duration-300 group-hover:translate-x-1" />
       </Link>
     </div>

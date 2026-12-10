@@ -1,10 +1,11 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import type { OrderStatus } from "@/modules/orders/status";
-import { ORDER_STATUS_LABELS } from "@/modules/orders/status";
 import { StatusChip } from "@/components/admin-order-controls";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
+import { formatDate } from "@/i18n/format";
+import { getServerDict } from "@/i18n/server";
 
 type OrderRow = {
   id: string;
@@ -36,20 +37,13 @@ async function serviceClient() {
   return createClient(url, key);
 }
 
-async function OrdersTable({
-  status,
-  date,
-}: {
-  status: string;
-  date: string;
-}) {
+async function OrdersTable({ status, date }: { status: string; date: string }) {
+  const { locale, dict } = await getServerDict();
   const supabase = await serviceClient();
-
   if (!supabase) {
     return (
       <p className="mt-8 max-w-[52ch] text-muted-foreground">
-        The database is not configured, so there are no orders to show. Set
-        the Supabase environment variables to use the admin panel.
+        {dict.admin.orders.dbMissing}
       </p>
     );
   }
@@ -95,13 +89,13 @@ async function OrdersTable({
     buyer_email: o.buyer_id
       ? (emailByBuyer.get(o.buyer_id) ?? null)
       : o.guest_email
-        ? `${o.guest_email} (guest)`
+        ? `${o.guest_email} (${dict.admin.orders.guest})`
         : null,
     product: embedName(o.order_items?.[0]?.products),
   }));
 
   if (withDetails.length === 0) {
-    return <p className="mt-8 text-muted-foreground">No orders match.</p>;
+    return <p className="mt-8 text-muted-foreground">{dict.admin.orders.empty}</p>;
   }
 
   return (
@@ -109,12 +103,12 @@ async function OrdersTable({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
-            <th className="p-4 text-left">Order</th>
-            <th className="p-4 text-left">Product</th>
-            <th className="p-4 text-left">Customer</th>
-            <th className="p-4 text-left">Status</th>
-            <th className="p-4 text-left">Placed</th>
-            <th className="p-4 text-right">Total</th>
+            <th className="p-4 text-left">{dict.admin.orders.order}</th>
+            <th className="p-4 text-left">{dict.admin.orders.product}</th>
+            <th className="p-4 text-left">{dict.admin.orders.customer}</th>
+            <th className="p-4 text-left">{dict.admin.orders.status}</th>
+            <th className="p-4 text-left">{dict.admin.orders.placed}</th>
+            <th className="p-4 text-right">{dict.admin.orders.total}</th>
           </tr>
         </thead>
         <tbody>
@@ -129,14 +123,14 @@ async function OrdersTable({
                 </Link>
               </td>
               <td className="p-4">{o.product ?? "—"}</td>
-              <td className="p-4">{o.buyer_email ?? "guest"}</td>
+              <td className="p-4">{o.buyer_email ?? dict.admin.orders.guest}</td>
               <td className="p-4">
                 <StatusChip status={o.status} />
               </td>
               <td className="p-4">
-                {new Date(o.created_at).toLocaleDateString()}
+                {formatDate(o.created_at, locale)}
               </td>
-              <td className="p-4 text-right">{formatPrice(o.total_cents)}</td>
+              <td className="p-4 text-right">{formatPrice(o.total_cents, locale)}</td>
             </tr>
           ))}
         </tbody>
@@ -151,33 +145,35 @@ async function AdminContent({
   searchParams: Promise<{ status?: string; date?: string }>;
 }) {
   const { status = "", date = "" } = await searchParams;
+  const { dict } = await getServerDict();
 
   return (
     <main className="py-8">
       <h1 className="font-display text-4xl font-bold tracking-tight">
-        Orders<span className="text-accent-ink">.</span>
+        {dict.admin.nav.orders}<span className="text-accent-ink">.</span>
       </h1>
+
       <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
         <label className="block">
           <span className="block font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
-            Status
+            {dict.admin.orders.status}
           </span>
           <select
             name="status"
             defaultValue={status}
             className="mt-1 border border-border bg-surface px-3 py-2 text-sm"
           >
-            <option value="">All</option>
-            {Object.entries(ORDER_STATUS_LABELS).map(([value, label]) => (
+            <option value="">{dict.admin.orders.all}</option>
+            {(Object.keys(dict.orders.status) as OrderStatus[]).map((value) => (
               <option key={value} value={value}>
-                {label}
+                {dict.orders.status[value]}
               </option>
             ))}
           </select>
         </label>
         <label className="block">
           <span className="block font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
-            Date
+            {dict.admin.orders.date}
           </span>
           <input
             type="date"
@@ -190,12 +186,18 @@ async function AdminContent({
           type="submit"
           className="border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-[#14120e]"
         >
-          Filter
+          {dict.admin.orders.filter}
         </button>
       </form>
+
       <OrdersTable status={status} date={date} />
     </main>
   );
+}
+
+export async function generateMetadata() {
+  const { dict } = await getServerDict();
+  return { title: dict.admin.nav.orders };
 }
 
 export default async function AdminPage({

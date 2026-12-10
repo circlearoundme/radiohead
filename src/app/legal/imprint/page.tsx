@@ -2,7 +2,7 @@ import { ContentPage } from "@/components/content-page";
 import { getServerDict } from "@/i18n/server";
 
 
-export const metadata = { title: "Imprint — PrintHub" };
+export const metadata = { title: "Imprint" };
 
 export default async function ImprintPage() {
   const { dict } = await getServerDict();

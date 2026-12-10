@@ -1,8 +1,13 @@
 import Link from "next/link";
 import { adminServiceClient } from "@/modules/admin/service";
 import { StatusChip } from "@/components/admin-order-controls";
-import { formatPrice } from "@/lib/utils";
+import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
+import { formatDate } from "@/i18n/format";
+import { getServerDict } from "@/i18n/server";
+import { interpolate } from "@/i18n/format";
+import type { Dict } from "@/i18n/en";
+import type { Locale } from "@/i18n";
 
 // PostgREST embeds can come back as an object (many-to-one) or wrapped in an
 // array depending on the client version -- accept both.
@@ -17,8 +22,22 @@ function embedName(v: unknown): string | null {
 }
 
 // Hoisted out of the page component: creating components during render
-// breaks react-hooks/static-components and remounts on every render.
-function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string }) {
+// breaks react-hooks/static-components and remounts on every render. The
+// dictionary and locale come in as props for the same reason -- the queue is
+// pure presentation, so the page resolves the language once.
+function Queue({
+  title,
+  rows,
+  tone,
+  dict,
+  locale,
+}: {
+  title: string;
+  rows: Row[];
+  tone: string;
+  dict: Dict;
+  locale: Locale;
+}) {
   return (
     <section className="rounded-card border border-border bg-surface p-6">
       <h2 className="flex items-baseline gap-3 font-display text-xl font-bold">
@@ -26,7 +45,7 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
         <span className={`font-label text-sm ${tone}`}>{rows.length}</span>
       </h2>
       {rows.length === 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">Empty.</p>
+        <p className="mt-3 text-sm text-muted-foreground">{dict.admin.capacity.empty}</p>
       ) : (
         <ul className="mt-3 divide-y divide-border">
           {rows.map((o) => (
@@ -38,9 +57,11 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
               <span className="font-medium">
                 {o.order_items?.[0]?.quantity ?? "?"} × {embedName(o.order_items?.[0]?.products) ?? "?"}
               </span>
-              <span className="text-muted-foreground">{formatPrice(o.total_cents)}</span>
+              <span className="text-muted-foreground">{formatPrice(o.total_cents, locale)}</span>
               <span className="ml-auto font-label text-xs text-muted-foreground">
-                {o.due_date ? `due ${new Date(o.due_date).toLocaleDateString()}` : "no due date"}
+                {o.due_date
+                  ? interpolate(dict.admin.capacity.due, { date: formatDate(o.due_date, locale) })
+                  : dict.admin.capacity.noDueDate}
               </span>
             </li>
           ))}
@@ -49,8 +70,6 @@ function Queue({ title, rows, tone }: { title: string; rows: Row[]; tone: string
     </section>
   );
 }
-
-export const metadata = { title: "Capacity (admin)" };
 
 const ACTIVE_STATUSES = [
   "paid_on_hold",
@@ -73,14 +92,15 @@ type Row = {
 
 export default async function AdminCapacityPage() {
   await requireAdmin();
+  const { locale, dict } = await getServerDict();
   const supabase = await adminServiceClient();
 
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">Capacity</h1>
+        <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.capacity}</h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
-          The database is not configured, so there is nothing to schedule.
+          {dict.admin.capacity.dbMissing}
         </p>
       </main>
     );
@@ -92,8 +112,8 @@ export default async function AdminCapacityPage() {
     .in("status", [...ACTIVE_STATUSES])
     .order("due_date", { ascending: true, nullsFirst: false })
     .limit(200);
-  const rows = (orders ?? []) as unknown as Row[];
 
+  const rows = (orders ?? []) as unknown as Row[];
   const overdue = rows.filter((o) => o.due_date && o.due_date < new Date().toISOString().slice(0, 10));
   const today = rows.filter(
     (o) => o.due_date === new Date().toISOString().slice(0, 10),
@@ -104,16 +124,39 @@ export default async function AdminCapacityPage() {
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">Capacity</h1>
+      <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.capacity}</h1>
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
-        Active jobs in production order. Set and edit due dates on each order page; overdue jobs
-        land on top.
+        {dict.admin.capacity.intro}
       </p>
+
       <div className="mt-8 grid gap-4 lg:grid-cols-3">
-        <Queue title="Overdue" rows={overdue} tone="text-danger" />
-        <Queue title="Due today" rows={today} tone="text-warning" />
-        <Queue title="Upcoming" rows={upcoming} tone="text-success" />
+        <Queue
+          title={dict.admin.capacity.overdue}
+          rows={overdue}
+          tone="text-danger"
+          dict={dict}
+          locale={locale}
+        />
+        <Queue
+          title={dict.admin.capacity.dueToday}
+          rows={today}
+          tone="text-warning"
+          dict={dict}
+          locale={locale}
+        />
+        <Queue
+          title={dict.admin.capacity.upcoming}
+          rows={upcoming}
+          tone="text-success"
+          dict={dict}
+          locale={locale}
+        />
       </div>
     </main>
   );
+}
+
+export async function generateMetadata() {
+  const { dict } = await getServerDict();
+  return { title: dict.admin.nav.capacity };
 }

@@ -2,10 +2,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adminServiceClient } from "@/modules/admin/service";
 import { requireAdmin } from "@/modules/auth/require-admin";
-import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
-import { formatPrice } from "@/lib/utils";
-
-export const metadata = { title: "Customer (admin)" };
+import type { OrderStatus } from "@/modules/orders/status";
+import { formatPrice } from "@/i18n/format";
+import { formatDate } from "@/i18n/format";
+import { getServerDict } from "@/i18n/server";
+import { interpolate } from "@/i18n/format";
 
 type OrderRow = {
   id: string;
@@ -23,6 +24,7 @@ export default async function AdminCustomerPage({
 }) {
   await requireAdmin();
   const { id } = await params;
+  const { locale, dict } = await getServerDict();
   const supabase = await adminServiceClient();
   if (!supabase) notFound();
 
@@ -44,6 +46,7 @@ export default async function AdminCustomerPage({
     .eq("buyer_id", id)
     .order("created_at", { ascending: false })
     .limit(100);
+
   const rows = (orders ?? []).map((o) => ({
     id: o.id,
     status: o.status as OrderStatus,
@@ -93,7 +96,7 @@ export default async function AdminCustomerPage({
     byProduct.set(name, { count: prev.count + 1, cents: prev.cents + o.total_cents });
   }
 
-  const fmtDate = (iso: string) => new Date(iso).toLocaleDateString();
+  const fmtDate = (iso: string) => formatDate(iso, locale);
 
   return (
     <main className="py-8">
@@ -101,8 +104,9 @@ export default async function AdminCustomerPage({
         href="/admin/users"
         className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground transition-colors hover:text-foreground"
       >
-        ← Users
+        {dict.admin.customer.back}
       </Link>
+
       <h1 className="mt-4 font-display text-4xl font-bold tracking-tight">
         {email ?? profile.id.slice(0, 8)}
         <span className="text-accent-ink">.</span>
@@ -112,15 +116,15 @@ export default async function AdminCustomerPage({
         <span className="font-label text-xs uppercase tracking-[0.06em]">
           {profile.role}
         </span>{" "}
-        · joined {fmtDate(profile.created_at)}
+        · {interpolate(dict.admin.customer.joined, { date: fmtDate(profile.created_at) })}
       </p>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "Orders", value: String(orderCount) },
-          { label: "Order value", value: formatPrice(totalCents) },
-          { label: "Average order", value: formatPrice(avgCents) },
-          { label: "Paid / authorized", value: formatPrice(paidCents) },
+          { label: dict.admin.common.orders, value: String(orderCount) },
+          { label: dict.admin.common.orderValue, value: formatPrice(totalCents, locale) },
+          { label: dict.admin.common.averageOrder, value: formatPrice(avgCents, locale) },
+          { label: dict.admin.common.paid, value: formatPrice(paidCents, locale) },
         ].map((card) => (
           <div
             key={card.label}
@@ -136,14 +140,17 @@ export default async function AdminCustomerPage({
 
       <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {[
-          { label: "First order", value: first ? fmtDate(first.created_at) : "—" },
-          { label: "Latest order", value: last ? fmtDate(last.created_at) : "—" },
-          { label: "In progress", value: String(open) },
+          { label: dict.admin.common.firstOrder, value: first ? fmtDate(first.created_at) : "—" },
+          { label: dict.admin.common.latestOrder, value: last ? fmtDate(last.created_at) : "—" },
+          { label: dict.admin.common.inProgress, value: String(open) },
           {
-            label: "Statuses",
+            label: dict.admin.common.statuses,
             value:
               [...byStatus.entries()]
-                .map(([s, n]) => `${ORDER_STATUS_LABELS[s as OrderStatus] ?? s} ×${n}`)
+                .map(
+                  ([s, n]) =>
+                    `${dict.orders.status[s as OrderStatus] ?? s} ×${n}`,
+                )
                 .join(", ") || "—",
           },
         ].map((card) => (
@@ -161,7 +168,7 @@ export default async function AdminCustomerPage({
 
       {byProduct.size > 0 && (
         <section className="mt-10">
-          <h2 className="font-display text-xl font-bold">Products</h2>
+          <h2 className="font-display text-xl font-bold">{dict.admin.common.products}</h2>
           <ul className="mt-3 divide-y divide-border rounded-card border border-border bg-surface">
             {[...byProduct.entries()]
               .sort((a, b) => b[1].cents - a[1].cents)
@@ -169,7 +176,7 @@ export default async function AdminCustomerPage({
                 <li key={name} className="flex justify-between gap-4 p-4 text-sm">
                   <span>{name}</span>
                   <span className="text-muted-foreground">
-                    ×{s.count} · {formatPrice(s.cents)}
+                    ×{s.count} · {formatPrice(s.cents, locale)}
                   </span>
                 </li>
               ))}
@@ -179,23 +186,23 @@ export default async function AdminCustomerPage({
 
       <section className="mt-10">
         <h2 className="font-display text-xl font-bold">
-          Orders{rows.length > 100 ? " (latest 100)" : ""}
+          {rows.length > 100 ? dict.admin.customer.latest100 : dict.admin.common.orders}
         </h2>
         {rows.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">
-            No orders from this account yet.
+            {dict.admin.customer.noOrders}
           </p>
         ) : (
           <div className="mt-3 overflow-x-auto rounded-card border border-border bg-surface">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
-                  <th className="p-4 text-left">Order</th>
-                  <th className="p-4 text-left">Placed</th>
-                  <th className="p-4 text-left">Status</th>
-                  <th className="p-4 text-left">Payment</th>
-                  <th className="p-4 text-left">Product</th>
-                  <th className="p-4 text-right">Total</th>
+                  <th className="p-4 text-left">{dict.admin.orders.order}</th>
+                  <th className="p-4 text-left">{dict.admin.orders.placed}</th>
+                  <th className="p-4 text-left">{dict.admin.orders.status}</th>
+                  <th className="p-4 text-left">{dict.admin.orders.payment}</th>
+                  <th className="p-4 text-left">{dict.admin.orders.product}</th>
+                  <th className="p-4 text-right">{dict.admin.orders.total}</th>
                 </tr>
               </thead>
               <tbody>
@@ -210,16 +217,16 @@ export default async function AdminCustomerPage({
                       </Link>
                     </td>
                     <td className="p-4 font-label text-xs">
-                      {new Date(o.created_at).toLocaleDateString()}
+                      {formatDate(o.created_at, locale)}
                     </td>
                     <td className="p-4">
-                      {ORDER_STATUS_LABELS[o.status] ?? o.status}
+                      {dict.orders.status[o.status] ?? o.status}
                     </td>
                     <td className="p-4 capitalize text-muted-foreground">
                       {o.payment_status.replace("_", " ")}
                     </td>
                     <td className="p-4">{o.product ?? "—"}</td>
-                    <td className="p-4 text-right">{formatPrice(o.total_cents)}</td>
+                    <td className="p-4 text-right">{formatPrice(o.total_cents, locale)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -229,4 +236,10 @@ export default async function AdminCustomerPage({
       </section>
     </main>
   );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { dict } = await getServerDict();
+  return { title: `${dict.admin.users.account} ${id.slice(0, 8)}` };
 }

@@ -2,6 +2,28 @@ import type { Dict } from "./en";
 
 export const lt: Dict = {
   locale: "lt",
+  meta: {
+    title: "PrintHub — spauda, sutvarkyta paprastai",
+    description:
+      "Konfigūruokite spaudos produktus, gaukite momentinę kainą, įkelkite PDF ir sekite užsakymą nuo priėmimo iki paruošimo.",
+    orderTitle: "Spaudos užsakymas internetu",
+    orderDescription:
+      "Pasirinkite produktą, sukonfigūruokite dydžius, popierių ir apdailą — momentinė jūsų tiražo kaina.",
+    productOrderTitle: "Užsakymas: {product}",
+    productOrderDescription:
+      "{product}: sukonfigūruokite dydžius, popierių ir apdailą, gaukite momentinę kainą, įkelkite PDF.",
+  },
+  a11y: {
+    language: "Kalba",
+    closeMenu: "Uždaryti meniu",
+    cookieNotice: "Slapukų pranešimas",
+  },
+  notFound: {
+    kicker: "404",
+    title: "Šis puslapis išėjo į spaudą be mūsų",
+    text: "Nuoroda sena, surinkta su klaida arba puslapis perkeltas. Geriausia pradėti nuo produktų katalogo.",
+    cta: "Grįžti į katalogą",
+  },
   header: {
     products: "Produktai",
     trackAnOrder: "Sekti užsakymą",
@@ -86,7 +108,7 @@ export const lt: Dict = {
     quantity: "Kiekis",
     turnaround: "Terminas",
     standard: "Įprastas",
-    express: "Express (+35%)",
+    express: "Ekspresas (+35%)",
     delivery: "Pristatymas",
     pickup: "Atsiėmimas",
     courier: "Kurjerio pristatymas",
@@ -229,6 +251,145 @@ magicSent: "Patikrinkite pašto dėžutę — atsiuntėme prisijungimo nuorodą.
     folder: "Aplankai",
     letterheads: "Blankai",
     postcards: "Atvirukai",
+  },
+  admin: {
+    meta: { title: "Administravimas" },
+    nav: {
+      orders: "Užsakymai",
+      capacity: "Apkrova",
+      stats: "Statistika",
+      products: "Produktai",
+      users: "Naudotojai",
+      assets: "Pavyzdžiai ir šablonai",
+      settings: "Nustatymai",
+    },
+    common: {
+      orders: "Užsakymai",
+      orderValue: "Užsakymų vertė",
+      paid: "Apmokėta / rezervuota",
+      averageOrder: "Vidutinis užsakymas",
+      inProgress: "Vykdomi",
+      products: "Produktai",
+      noOrders: "Užsakymų dar nėra.",
+      statuses: "Būsenos",
+      firstOrder: "Pirmas užsakymas",
+      latestOrder: "Paskutinis užsakymas",
+    },
+    orders: {
+      dbMissing:
+        "Duomenų bazė nesukonfigūruota, todėl užsakymų nėra. Nustatykite „Supabase“ aplinkos kintamuosius, kad administravimo skydas veiktų.",
+      empty: "Nėra atitinkančių užsakymų.",
+      guest: "svečias",
+      order: "Užsakymas",
+      product: "Produktas",
+      customer: "Klientas",
+      status: "Būsena",
+      payment: "Mokėjimas",
+      placed: "Pateiktas",
+      total: "Suma",
+      date: "Data",
+      filter: "Filtruoti",
+      all: "Visos",
+    },
+    order: {
+      title: "Užsakymas {id}",
+      meta: "{status} · {total} · pateiktas {date}",
+      dbMissing: "Duomenų bazė nesukonfigūruota; užsakymo informacija neprieinama.",
+      customer: "Klientas",
+      guestOrder: "Svečio užsakymas",
+      configuration: "Konfigūracija",
+      product: "Produktas",
+      quantity: "Kiekis",
+      files: "Failai",
+      noFiles: "Failų dar nėra.",
+      download: "atsisiųsti (5 min.)",
+      unavailable: "neprieinama",
+      dueDate: "Terminas",
+      tracking: "Sekimas",
+      invoice: "Sąskaita vietoj kortelės",
+      invoiceNote:
+        "B2B klientams: išsiųskite „Stripe“ sąskaitą su 14 dienų apmokėjimo terminu. Jie apmoka „Stripe“ puslapyje (kortele arba SEPA), priminimai siunčiami automatiškai. Po to kortelės apmokėjimas šiam užsakymui išjungiamas.",
+      setStatus: "Nustatyti būseną",
+      setStatusNote:
+        "Rankinis keitimas: bet kokia būsena, bet kokia kryptis. Pakeitimas ir atlikėjas įrašomi į istoriją žemiau.",
+      proof: "Maketas",
+      dangerZone: "Pavojinga zona",
+      dangerNote:
+        "Atšauktas arba neapmokėtas užsakymas: jį galima ištrinti kartu su įkeltais failais. Apmokėti užsakymai saugomi apskaitai.",
+      history: "Istorija",
+      actor: "atlikėjas {id}",
+    },
+    products: {
+      dbMissing: "Duomenų bazė nesukonfigūruota, todėl produktų valdyti negalima.",
+      newProduct: "Naujas produktas",
+      note: "Kainos saugomos centais už vienetą. Pakeitimai iškart matomi parduotuvėje.",
+      product: "Produktas",
+      basePrice: "Bazinė kaina",
+      qtyRange: "Kiekio intervalas",
+      active: "Aktyvus",
+      yes: "Taip",
+      hidden: "Paslėptas",
+    },
+    newProduct: {
+      note: "Sukuriamas su vienu dydžio variantu ir viena kainų pakopa, kad būtų galima užsisakyti iškart. Kitus variantus, dydžius ir kainų pakopas pridėkite produkto redagavimo puslapyje.",
+    },
+    users: {
+      dbMissing: "Duomenų bazė nesukonfigūruota, todėl naudotojų valdyti negalima.",
+      summary:
+        "Paskyros: {accounts} · užsakymai: {orders}. Vaidmenis keisti gali tik administratoriai, o savo paties vaidmens negali keisti niekas.",
+      account: "Paskyra",
+      joined: "Prisijungė",
+      role: "Vaidmuo",
+      remove: "Pašalinti",
+      noEmail: "(nėra el. pašto)",
+    },
+    customer: {
+      back: "← Naudotojai",
+      joined: "prisijungė {date}",
+      noOrders: "Ši paskyra dar neturi užsakymų.",
+      latest100: "Užsakymai (naujausi 100)",
+    },
+    stats: {
+      dbMissing: "Duomenų bazė nesukonfigūruota, todėl nėra ką skaičiuoti.",
+      intro: "Suskaičiuota užsakymų: {orders}. Svečių užsakymai: {guests}.",
+      capped: "Rodomi naujausi 1 000.",
+      thisMonth: "Šį mėnesį",
+      lastMonth: "Praėjusį mėnesį",
+      accounts: "Paskyros",
+      accountsValue: "{accounts} · {ordered} užsakė",
+      last14: "Paskutinės 14 dienų",
+      peak: "Nuo {from} iki {to} · daugiausia {peak} per dieną",
+      byStatus: "Pagal būseną",
+    },
+    capacity: {
+      dbMissing: "Duomenų bazė nesukonfigūruota, todėl nėra ko planuoti.",
+      intro:
+        "Vykdomi darbai gamybos tvarka. Terminus nustatykite ir keiskite kiekvieno užsakymo puslapyje; vėluojantys darbai kyla į viršų.",
+      overdue: "Vėluojantys",
+      dueToday: "Terminas šiandien",
+      upcoming: "Būsimi",
+      empty: "Tuščia.",
+      due: "terminas {date}",
+      noDueDate: "be termino",
+    },
+    assets: {
+      dbMissing: "Duomenų bazė nesukonfigūruota, todėl failų čia valdyti negalima.",
+      intro:
+        "Viskas, kas pridėta čia, atsiranda viešuose „Pavyzdžiai“ ir „Šablonai“ puslapiuose su atsisiuntimo langu. Jei PDF neįkeltas, atsisiuntimui naudojamas vietos rezervavimo failas.",
+      notice:
+        "Dar nieko nepridėta. Viešuose puslapiuose rodomos įmontuotos kortelės su vietos rezervavimo PDF. Pridėkite pirmą įrašą ir jis iškart perims puslapį.",
+      allEntries: "Visi įrašai",
+      addSample: "Pridėti pavyzdį",
+      addTemplate: "Pridėti šabloną",
+      existing: "Esami: {count}",
+    },
+    settings: {
+      dbMissing: "Duomenų bazė nesukonfigūruota, todėl nustatymų čia valdyti negalima.",
+      intro: "Visos parduotuvės taisyklės. Pakeitimai iškart taikomi kiekvienam produkto puslapiui.",
+      minOrder: "Minimali užsakymo suma",
+      minOrderNote:
+        "Užsakymai, kurių suma mažesnė, apmokestinami šia suma. Konfigūratorius rodo pakeltą sumą iškart, o serveris tą pačią vertę taiko pateikiant užsakymą. Nustatykite 0, kad išjungtumėte.",
+    },
   },
   content: {
     samples: {

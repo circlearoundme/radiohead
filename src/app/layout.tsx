@@ -24,31 +24,36 @@ const jost = Jost({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  metadataBase: new URL(
-    (process.env.NEXT_PUBLIC_SITE_URL ??
-      (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")).replace(/\/$/, ""),
-  ),
-  title: {
-    default: "PrintHub — printing, simply handled",
-    template: "%s — PrintHub",
-  },
-  description:
-    "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
-  openGraph: {
-    type: "website",
-    siteName: "PrintHub",
-    title: "PrintHub — printing, simply handled",
-    description:
-      "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
-  },
-  twitter: {
-    card: "summary_large_image",
-    title: "PrintHub — printing, simply handled",
-    description:
-      "Configure print products, get an instant quote, upload your PDF, and track the order from received to ready.",
-  },
-};
+// Locale-aware: the title, the description and the social cards are the parts of
+// a Lithuanian page a visitor sees before the page exists, so they come from the
+// dictionary too. `/lt/...` is crawlable (the middleware rewrites it), which makes
+// this the difference between an indexable Lithuanian page and an English one
+// with a Lithuanian body.
+export async function generateMetadata(): Promise<Metadata> {
+  const { dict } = await getServerDict();
+  return {
+    metadataBase: new URL(
+      (process.env.NEXT_PUBLIC_SITE_URL ??
+        (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000")).replace(/\/$/, ""),
+    ),
+    title: {
+      default: dict.meta.title,
+      template: "%s — PrintHub",
+    },
+    description: dict.meta.description,
+    openGraph: {
+      type: "website",
+      siteName: "PrintHub",
+      title: dict.meta.title,
+      description: dict.meta.description,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: dict.meta.title,
+      description: dict.meta.description,
+    },
+  };
+}
 
 export default async function RootLayout({
   children,

@@ -50,7 +50,7 @@ export function CookieConsent() {
           transition={{ duration: 0.35, ease: "easeOut" }}
           className="fixed inset-x-4 bottom-4 z-50 rounded-card border border-border bg-surface p-4 shadow-lg sm:left-auto sm:right-6 sm:max-w-md"
           role="dialog"
-          aria-label="Cookie notice"
+          aria-label={dict.a11y.cookieNotice}
         >
           <p className="text-sm leading-relaxed text-muted-foreground">
             {dict.content.consent.text}{" "}

@@ -12,9 +12,12 @@ import { fromPrice, products as staticProducts } from "@/modules/catalog/product
 import { quoteProduct } from "@/modules/pricing/quote";
 import { maxFileSizeMb } from "@/modules/files/tus-upload";
 import { familyColor } from "@/modules/catalog/family";
-import { formatPrice, cn } from "@/lib/utils";
+import { cn } from "@/lib/utils";
+import { formatPrice, interpolate } from "@/i18n/format";
+import { productName } from "@/i18n/catalog";
 import { getServerDict } from "@/i18n/server";
 import type { Dict } from "@/i18n/en";
+import type { Locale } from "@/i18n";
 import { cspNonce } from "@/lib/nonce";
 
 export const metadata: Metadata = {
@@ -27,10 +30,6 @@ export const metadata: Metadata = {
 
 function getStaticProduct(slug: string) {
   return staticProducts.find((p) => p.slug === slug) ?? null;
-}
-
-function productName(dict: Dict, slug: string, fallback: string): string {
-  return (dict.products as Record<string, string | undefined>)[slug] ?? fallback;
 }
 
 function Kicker({
@@ -99,6 +98,7 @@ function ProductCard({
   featured,
   index,
   imageUrl,
+  locale,
   dict,
 }: {
   slug: string;
@@ -108,6 +108,7 @@ function ProductCard({
   featured?: boolean;
   index: number;
   imageUrl?: string | null;
+  locale: Locale;
   dict: Dict;
 }) {
   const family = familyColor(slug);
@@ -157,7 +158,7 @@ function ProductCard({
       <p className="mt-auto pt-6 text-sm text-muted-foreground">
         {dict.landing.from}{" "}
         <span className="font-semibold text-foreground">
-          {formatPrice(price)}
+          {formatPrice(price, locale)}
         </span>{" "}
         {dict.landing.perPiece}
       </p>
@@ -172,7 +173,7 @@ function ProductCard({
   );
 }
 
-function PaperStack({ dict }: { dict: Dict }) {
+function PaperStack({ locale, dict }: { locale: Locale; dict: Dict }) {
   const product = getStaticProduct("flyers");
   const quote = product
     ? quoteProduct(product, {
@@ -215,7 +216,7 @@ function PaperStack({ dict }: { dict: Dict }) {
             {dict.landing.paperCardTotal}
           </span>
           <span className="font-display text-xl font-bold text-accent-ink">
-            {quote ? formatPrice(quote.totalCents) : "€25.00"}
+            {quote ? formatPrice(quote.totalCents, locale) : formatPrice(2500, locale)}
           </span>
         </div>
       </div>
@@ -226,16 +227,20 @@ function PaperStack({ dict }: { dict: Dict }) {
 export default async function Home() {
   const nonce = await cspNonce();
   const { locale, dict } = await getServerDict();
+  const faq = dict.landing.faq.map((f) => ({
+    q: f.q,
+    a: interpolate(f.a, { max: maxFileSizeMb() }),
+  }));
   const faqSchema = {
     "@context": "https://schema.org",
     "@type": "FAQPage",
-    mainEntity: dict.landing.faq.map((f) => ({
+    mainEntity: faq.map((f) => ({
       "@type": "Question",
       name: f.q,
       acceptedAnswer: { "@type": "Answer", text: f.a },
     })),
   };
-  const products = await getProducts();
+  const products = await getProducts(locale);
   const [featured, ...rest] = products;
 
   return (
@@ -295,7 +300,7 @@ export default async function Home() {
               >
                 {dict.landing.heroCardNote}
               </p>
-              <PaperStack dict={dict} />
+              <PaperStack locale={locale} dict={dict} />
             </div>
           </div>
         </section>
@@ -339,6 +344,7 @@ export default async function Home() {
                     featured
                     index={0}
                     imageUrl={featured.imageUrl}
+                    locale={locale}
                     dict={dict}
                   />
                 </Reveal>
@@ -351,6 +357,7 @@ export default async function Home() {
                       price={fromPrice(p)}
                       index={i + 1}
                       imageUrl={p.imageUrl}
+                      locale={locale}
                       dict={dict}
                     />
                   </Reveal>
@@ -419,12 +426,7 @@ export default async function Home() {
                     nonce={nonce}
                     dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
                   />
-                  <Faq
-                    faq={dict.landing.faq.map((f) => ({
-                      ...f,
-                      a: f.a.replace("{max}", String(maxFileSizeMb())),
-                    }))}
-                  />
+                  <Faq faq={faq} />
                 </div>
               </Reveal>
             </div>
