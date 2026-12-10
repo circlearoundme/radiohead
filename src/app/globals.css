@@ -165,22 +165,6 @@ button:disabled {
   opacity: 0.55;
 }
 
-.ticker-track {
-  display: flex;
-  width: max-content;
-  animation: marquee 28s linear infinite;
-}
-
-.ticker:hover .ticker-track {
-  animation-play-state: paused;
-}
-
-@keyframes marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
 @keyframes fade-up {
   from {
     opacity: 0;
@@ -197,8 +181,7 @@ button:disabled {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-up,
-  .ticker-track {
+  .animate-fade-up {
     animation: none;
   }
 }

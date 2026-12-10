@@ -2,7 +2,10 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { AccountLink } from "@/components/account-link";
 import { NavDrawer } from "@/components/nav-drawer";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { LanguageSwitcher } from "@/components/language-switcher";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { getServerDict } from "@/i18n/server";
 import type { Locale } from "@/i18n/index";
 
 // Server-rendered session state: the account/admin links are correct on the
@@ -43,6 +46,7 @@ export async function SiteHeader({
   className?: string;
 }) {
   const { signedIn, isAdmin } = await sessionState();
+  const { dict } = await getServerDict();
 
   return (
     <header
@@ -58,17 +62,41 @@ export async function SiteHeader({
         >
           Print<span className="text-accent-ink">Hub</span>
         </Link>
-        <nav className="flex items-center gap-5 lg:gap-7">
-          {/* All navigation lives in the drawer (every breakpoint); the
-              account link also stays in the bar on desktop. Both use the
-              server-known session state. */}
+        {/* Navigation belongs in the bar. It used to live in the drawer at every
+            breakpoint, so on a wide screen the header was a logo, an account link
+            and a three-bar icon, and the theme toggle and language switcher were
+            two settings behind a hamburger. The drawer keeps the small screens,
+            where it is the right pattern. */}
+        <nav aria-label={dict.header.menu} className="flex items-center gap-3 lg:gap-6">
+          <div className="hidden items-center gap-5 lg:flex">
+            <Link
+              href="/order"
+              className="inline-flex min-h-11 items-center text-sm font-medium hover:text-accent-ink"
+            >
+              {dict.header.products}
+            </Link>
+            <Link
+              href="/orders/demo"
+              className="inline-flex min-h-11 items-center text-sm font-medium hover:text-accent-ink"
+            >
+              {dict.header.trackAnOrder}
+            </Link>
+          </div>
+          {/* Both are settings, and settings do not belong behind a menu on a
+              screen with room for them. On a phone they stay in the drawer. */}
+          <div className="hidden items-center gap-2 lg:flex">
+            <LanguageSwitcher locale={locale} />
+            <ThemeToggle />
+          </div>
           <span className="hidden items-center gap-5 sm:flex">
             <AccountLink initialSignedIn={signedIn} initialIsAdmin={isAdmin} />
           </span>
-          <NavDrawer
-            locale={locale}
-            accountProps={{ initialSignedIn: signedIn, initialIsAdmin: isAdmin }}
-          />
+          <span className="lg:hidden">
+            <NavDrawer
+              locale={locale}
+              accountProps={{ initialSignedIn: signedIn, initialIsAdmin: isAdmin }}
+            />
+          </span>
         </nav>
       </div>
     </header>

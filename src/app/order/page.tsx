@@ -4,11 +4,11 @@ import Link from "next/link";
 import Image from "next/image";
 import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice } from "@/modules/catalog/products";
-import { familyColor } from "@/modules/catalog/family";
 import { ProductArt } from "@/components/product-art";
 import { formatPrice } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
 import { productName } from "@/i18n/catalog";
+import { ArrowRight } from "lucide-react";
 
 export async function generateMetadata() {
   const { dict } = await getServerDict();
@@ -38,21 +38,13 @@ export default async function OrderIndexPage() {
         </p>
         <div className="mt-10 grid gap-4 sm:grid-cols-2">
           {products.map((p, i) => {
-            const family = familyColor(p.slug);
             return (
               <Reveal key={p.slug} delay={0.05 * i}>
                 <Link
                   href={`/products/${p.slug}/order`}
-                  className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[translate,transform,border-color,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-18px_rgba(20,18,14,0.18)]"
+                  className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[border-color] duration-200 hover:border-foreground focus-visible:border-foreground"
                 >
-                  <span
-                    className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-                    style={{ background: family.fg }}
-                  />
-                  <span
-                    className="relative flex h-28 items-center justify-center border-b border-border"
-                    style={{ background: family.soft }}
-                  >
+                  <span className="relative flex h-28 items-center justify-center border-b border-border bg-accent-soft">
                     {p.imageUrl ? (
                       <Image
                         src={p.imageUrl}
@@ -63,12 +55,11 @@ export default async function OrderIndexPage() {
                         unoptimized
                       />
                     ) : (
-                      <ProductArt slug={p.slug} className="h-24 w-24 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-1" />
+                      <ProductArt slug={p.slug} className="h-24 w-24" />
                     )}
                   </span>
                   <span
-                    className="mt-5 font-label text-xs uppercase tracking-[0.06em]"
-                    style={{ color: family.fg }}
+                    className="mt-5 font-label text-xs uppercase tracking-[0.06em] text-accent-ink"
                   >
                     /{String(i + 1).padStart(2, "0")}
                   </span>
@@ -83,6 +74,12 @@ export default async function OrderIndexPage() {
                     </span>{" "}
                     {dict.landing.perPiece}
                   </p>
+                  {/* The catalog card had no call to action at all: it was a
+                      link with nothing that said so. */}
+                  <span className="mt-4 flex items-center gap-2 text-sm font-semibold text-accent-ink transition-transform duration-200 group-hover:translate-x-1">
+                    {dict.landing.configure}
+                    <ArrowRight className="size-4" aria-hidden="true" />
+                  </span>
                 </Link>
               </Reveal>
             );

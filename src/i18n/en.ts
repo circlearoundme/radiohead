@@ -48,7 +48,6 @@ export const en = {
     admin: "Admin",
   },
   landing: {
-    kicker: "Hello — nice to meet you.",
     heroNote: "Guest checkout welcome. No account needed.",
     heroCardNote: "your price, live",
     title: "Print that arrives when promised.",

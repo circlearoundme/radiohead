@@ -42,7 +42,6 @@ export const lt: Dict = {
     admin: "Administravimas",
   },
   landing: {
-    kicker: "Sveiki — malonu susipažinti.",
     heroNote: "Svečio apsipirkimas veikia. Paskyra nebūtina.",
     heroCardNote: "jūsų kaina, gyvai",
     title: "Spauda, kuri atkeliaja laiku.",

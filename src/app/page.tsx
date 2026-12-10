@@ -11,7 +11,6 @@ import { getProducts } from "@/modules/catalog/repo";
 import { fromPrice, products as staticProducts } from "@/modules/catalog/products";
 import { quoteProduct } from "@/modules/pricing/quote";
 import { maxFileSizeMb } from "@/modules/files/tus-upload";
-import { familyColor } from "@/modules/catalog/family";
 import { cn } from "@/lib/utils";
 import { jsonLd } from "@/lib/json-ld";
 import { formatPrice, interpolate } from "@/i18n/format";
@@ -70,26 +69,6 @@ function AccentHeading({
   );
 }
 
-function Ticker({ items }: { items: string[] }) {
-  const group = [...items, ...items];
-  return (
-    <div className="ticker overflow-hidden border-b border-border py-4">
-      <div className="ticker-track">
-        {group.map((item, i) => (
-          <span
-            key={`${item}-${i}`}
-            aria-hidden={i >= items.length}
-            className="flex items-center gap-8 whitespace-nowrap pr-8 font-display text-xl font-bold uppercase tracking-[0.02em]"
-          >
-            {item}
-            <span className="text-sm text-accent-ink">✳</span>
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
 function ProductCard({
   slug,
   name,
@@ -111,18 +90,12 @@ function ProductCard({
   locale: Locale;
   dict: Dict;
 }) {
-  const family = familyColor(slug);
   return (
     <Link
       href={`/products/${slug}/order`}
-      className="group relative flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[translate,transform,border-color,box-shadow,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-1.5 hover:shadow-[0_18px_36px_-18px_rgba(20,18,14,0.18)]"
-      style={{ borderColor: undefined }}
+      className="group flex flex-col overflow-hidden rounded-card border border-border bg-surface p-8 transition-[border-color] duration-200 hover:border-foreground focus-visible:border-foreground"
     >
-      <span
-        className="absolute inset-x-0 top-0 h-1 origin-left scale-x-0 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-x-100"
-        style={{ background: family.fg }}
-      />
-      <span className="relative flex h-28 items-center justify-center border-b border-border bg-muted/40" style={{ background: family.soft }}>
+      <span className="relative flex h-28 items-center justify-center border-b border-border bg-accent-soft">
         {imageUrl ? (
           // Admin-entered image URLs can be any host, so the image is
           // served unoptimized (no remotePatterns allowlist needed);
@@ -136,21 +109,17 @@ function ProductCard({
             unoptimized
           />
         ) : (
-          <ProductArt slug={slug} className="h-24 w-24 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-110" />
+          <ProductArt slug={slug} className="h-24 w-24" />
         )}
       </span>
-      <span
-        className="mt-5 font-label text-xs uppercase tracking-[0.06em]"
-        style={{ color: family.fg }}
-      >
+      <span className="mt-5 font-label text-xs uppercase tracking-[0.06em] text-accent-ink">
         /{String(index + 1).padStart(2, "0")}
       </span>
       <h3
         className={cn(
-          "mt-1 font-display font-bold tracking-tight transition-colors duration-300",
+          "mt-1 font-display font-bold tracking-tight",
           featured ? "text-3xl" : "text-2xl",
         )}
-        style={{ transition: "color 0.3s" }}
       >
         {name}
       </h3>
@@ -162,10 +131,11 @@ function ProductCard({
         </span>{" "}
         {dict.landing.perPiece}
       </p>
-      <span
-        className="mt-3 flex items-center gap-2 text-sm font-semibold opacity-0 transition-[translate,opacity] duration-400 ease-out group-hover:translate-x-1 group-hover:opacity-100"
-        style={{ color: family.fg }}
-      >
+      {/* The only call to action on the card, and it used to appear on hover
+          alone: on a phone there is no hover, so the way into the configurator
+          never showed. It is always visible, and the group hover moves it a
+          little on the pointer devices that have one. */}
+      <span className="mt-4 flex items-center gap-2 text-sm font-semibold text-accent-ink transition-transform duration-200 group-hover:translate-x-1">
         {dict.landing.configure}
         <ArrowRight className="size-4" />
       </span>
@@ -188,19 +158,19 @@ function PaperStack({ locale, dict }: { locale: Locale; dict: Dict }) {
     <div className="relative mx-auto hidden h-96 w-72 sm:block">
       <div
         className="animate-fade-up absolute inset-0 border border-border bg-surface"
-        style={{ animationDelay: "0.3s" }}
+        style={{ animationDelay: "0.12s" }}
       />
       <div
         className="animate-fade-up absolute inset-0 translate-x-3 translate-y-3 rotate-3 border border-border bg-surface"
-        style={{ animationDelay: "0.4s" }}
+        style={{ animationDelay: "0.16s" }}
       />
       <div
         className="animate-fade-up absolute inset-0 -translate-x-2 translate-y-6 -rotate-2 bg-accent-soft"
-        style={{ animationDelay: "0.2s" }}
+        style={{ animationDelay: "0.08s" }}
       />
       <div
         className="animate-fade-up absolute inset-0 flex flex-col justify-between border border-border bg-surface p-6"
-        style={{ animationDelay: "0.5s" }}
+        style={{ animationDelay: "0.2s" }}
       >
         <div>
           <p className="font-display text-2xl font-bold">A5 {dict.products.flyers}</p>
@@ -252,24 +222,21 @@ export default async function Home() {
           <div className="hero-grid absolute inset-0" aria-hidden />
           <div className="relative grid items-center gap-12 py-16 sm:grid-cols-[1.2fr_1fr] sm:py-36">
             <div>
-              <div className="animate-fade-up">
-                <Kicker>{dict.landing.kicker}</Kicker>
-              </div>
               <h1
                 className="animate-fade-up mt-6 font-display text-[clamp(2.9rem,7.4vw,6.1rem)] font-bold leading-[0.99] tracking-[-0.045em]"
-                style={{ animationDelay: "0.1s" }}
+                style={{ animationDelay: "0.04s" }}
               >
                 {dict.landing.title.replace(".", "")}<span className="text-accent-ink">.</span>
               </h1>
               <p
                 className="animate-fade-up mt-7 max-w-[56ch] text-lg text-muted-foreground"
-                style={{ animationDelay: "0.2s" }}
+                style={{ animationDelay: "0.08s" }}
               >
                 {dict.landing.sub}
               </p>
               <div
                 className="animate-fade-up mt-10 flex flex-wrap gap-3"
-                style={{ animationDelay: "0.3s" }}
+                style={{ animationDelay: "0.12s" }}
               >
                 <Link
                   href="/order"
@@ -287,7 +254,7 @@ export default async function Home() {
               </div>
               <p
                 className="animate-fade-up mt-5 text-sm text-muted-foreground"
-                style={{ animationDelay: "0.4s" }}
+                style={{ animationDelay: "0.16s" }}
               >
                 {dict.landing.heroNote}
               </p>
@@ -295,7 +262,7 @@ export default async function Home() {
             <div className="relative">
               <p
                 className="animate-fade-up absolute -top-6 right-2 z-10 rotate-2 font-label text-xs text-accent-ink sm:-top-7 sm:right-6"
-                style={{ animationDelay: "0.5s" }}
+                style={{ animationDelay: "0.2s" }}
                 aria-hidden
               >
                 {dict.landing.heroCardNote}
@@ -304,8 +271,6 @@ export default async function Home() {
             </div>
           </div>
         </section>
-
-        <Ticker items={products.map((p) => productName(dict, p.slug, p.name))} />
 
         <section className="border-b border-border py-12 sm:py-20">
           <div className="grid gap-8 sm:grid-cols-[230px_1fr]">
@@ -325,12 +290,15 @@ export default async function Home() {
             <Reveal>
               <div>
                 <span className="font-label text-sm text-accent-ink">/03</span>
-                <Kicker>{dict.landing.productsKicker}</Kicker>
               </div>
             </Reveal>
             <div>
               <Reveal>
-                <AccentHeading className="font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
+                {/* The kicker belongs with the heading it labels. In the rail it
+                    was the only section with a second line there, which read as
+                    a ragged left edge rather than as hierarchy. */}
+                <Kicker>{dict.landing.productsKicker}</Kicker>
+                <AccentHeading className="mt-4 font-display text-[clamp(2rem,4.2vw,3.4rem)] font-bold leading-[1.05] tracking-[-0.035em]">
                   {dict.landing.productsTitle}
                 </AccentHeading>
               </Reveal>
