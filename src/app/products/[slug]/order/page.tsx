@@ -4,6 +4,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getProductBySlug } from "@/modules/catalog/repo";
 import { products as staticProducts, fromPrice } from "@/modules/catalog/products";
 import { OrderPage } from "@/components/order-page";
+import { jsonLd } from "@/lib/json-ld";
 import { formatPrice, interpolate } from "@/i18n/format";
 import { productName } from "@/i18n/catalog";
 import { getServerDict } from "@/i18n/server";
@@ -90,7 +91,7 @@ export default async function ProductOrderPage({
         <script
           type="application/ld+json"
           nonce={nonce}
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(productSchema) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd(productSchema) }}
         />
 
         <OrderPage product={product} minOrderCents={(await getSettings()).minOrderCents} />

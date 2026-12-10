@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Analytics } from "@vercel/analytics/next";
 import { Bricolage_Grotesque, Jost } from "next/font/google";
+import { jsonLd } from "@/lib/json-ld";
 import { getServerDict } from "@/i18n/server";
 import { cspNonce } from "@/lib/nonce";
 import { DictProvider } from "@/i18n/context";
@@ -71,7 +72,7 @@ export default async function RootLayout({
           type="application/ld+json"
           nonce={nonce}
           dangerouslySetInnerHTML={{
-            __html: JSON.stringify({
+            __html: jsonLd({
               "@context": "https://schema.org",
               "@type": "Organization",
               name: "PrintHub",

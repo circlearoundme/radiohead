@@ -28,6 +28,15 @@ export const en = {
     text: "The link is old, mistyped, or the page moved. The product catalogue is a better place to start.",
     cta: "Back to the catalogue",
   },
+  // The route error boundary needs its own copy: the page that failed cannot
+  // supply any, and this is the first thing on screen when something breaks.
+  errors: {
+    kicker: "Error",
+    title: "This page did not print",
+    text: "Something failed while rendering it. Your order and your files are untouched. Try again, or start from the catalogue.",
+    retry: "Try again",
+    home: "Back to the catalogue",
+  },
   header: {
     products: "Products",
     trackAnOrder: "Track an order",

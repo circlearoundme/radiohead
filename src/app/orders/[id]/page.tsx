@@ -71,9 +71,14 @@ async function canViewOrder(order: OrderData, token: string | undefined) {
   if (token && secretMatches(token, order.accessToken)) return true;
   if (order.buyerId) {
     const { getSupabaseServerClient } = await import("@/lib/supabase/server");
-    const userClient = await getSupabaseServerClient();
-    const user = userClient ? await userClient.auth.getUser() : null;
-    if (user?.data.user?.id === order.buyerId) return true;
+    try {
+      const userClient = await getSupabaseServerClient();
+      const user = userClient ? await userClient.auth.getUser() : null;
+      if (user?.data.user?.id === order.buyerId) return true;
+    } catch (error) {
+      // An auth outage is "not signed in", not "this order page crashed".
+      console.error("order access check failed", error);
+    }
   }
   return false;
 }
