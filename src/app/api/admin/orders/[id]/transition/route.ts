@@ -7,6 +7,7 @@ import {
   type OrderStatus,
 } from "@/modules/orders/status";
 import { approveAndCapture } from "@/modules/orders/approve";
+import { releasePaymentOnCancel } from "@/modules/orders/payment-release";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 import { readValidatedBody } from "@/lib/api-body";
 
@@ -85,6 +86,19 @@ export async function POST(
         ? `Canceled by staff${body.data.reason ? `: ${body.data.reason}` : ""}`
         : `Status set to ${body.data.to} by staff.`,
   });
+
+  // Cancelling a paid-on-hold order has to do something about the card hold:
+  // the authorization used to sit there until Stripe expired it, and the order
+  // then looked like nothing had ever been charged.
+  if (body.data.to === "canceled") {
+    const release = await releasePaymentOnCancel(id, admin.id);
+    if (release.reason === "needs-manual-refund") {
+      return NextResponse.json({
+        ok: true,
+        warning: release.detail ?? "The payment needs a manual refund.",
+      });
+    }
+  }
 
   return NextResponse.json({ ok: true });
 }

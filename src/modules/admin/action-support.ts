@@ -25,6 +25,19 @@ export async function withAdmin(
   return handler({ supabase, actor: actor.id });
 }
 
+// Destructive actions are not desk work. `withAdmin` admits `staff` as well as
+// `admin`, so any action that destroys an account or moves money has to ask the
+// narrower question itself -- `deleteUserAccount` did not, which let a staff
+// login erase a customer's account.
+export async function isActingAdmin(ctx: AdminContext): Promise<boolean> {
+  const { data } = await ctx.supabase
+    .from("profiles")
+    .select("role")
+    .eq("id", ctx.actor)
+    .maybeSingle<{ role: string }>();
+  return data?.role === "admin";
+}
+
 // Eight actions take a product slug and only need its id. Same three lines each
 // time, and the failure message had drifted between "Unknown product." and
 // "Product not found." for the same lookup.
