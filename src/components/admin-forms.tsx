@@ -685,12 +685,12 @@ export function TrackingForm({
   const [pending, start] = useTransition();
 
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex flex-wrap items-center gap-2">
       <input
         type="text"
         aria-label={dict.admin.orderForms.trackingAria}
         placeholder={dict.admin.orderForms.trackingPlaceholder}
-        className="border border-border bg-background px-2 py-1 font-label text-sm"
+        className="w-full min-w-0 border border-border bg-background px-2 py-1 font-label text-sm sm:w-56"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
@@ -750,10 +750,10 @@ export function ManualStatusForm({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <select
           aria-label={dict.admin.orderForms.setStatusAria}
-          className="border border-border bg-background px-2 py-1 text-sm"
+          className="w-full min-w-0 border border-border bg-background px-2 py-1 text-sm sm:w-auto"
           value={value}
           onChange={(e) => setValue(e.target.value)}
         >
@@ -767,13 +767,13 @@ export function ManualStatusForm({
           type="text"
           aria-label={dict.admin.orderForms.statusNoteAria}
           placeholder={dict.admin.orderForms.statusNotePlaceholder}
-          className="min-w-0 flex-1 border border-border bg-background px-2 py-1 text-sm"
+          className="min-w-0 flex-1 basis-40 border border-border bg-background px-2 py-1 text-sm"
           value={note}
           onChange={(e) => setNote(e.target.value)}
         />
         <button
           type="button"
-          className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
+          className="shrink-0 min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"
           disabled={pending || value === status}
           onClick={() =>
             start(async () => {
@@ -801,11 +801,11 @@ export function DueDateForm({ orderId, dueDate }: { orderId: string; dueDate: st
   const [pending, start] = useTransition();
 
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex flex-wrap items-center gap-2">
       <input
         type="date"
         aria-label={dict.admin.orderForms.dueDateAria}
-        className="border border-border bg-background px-2 py-1 text-sm"
+        className="w-full min-w-0 border border-border bg-background px-2 py-1 text-sm sm:w-auto"
         value={value}
         onChange={(e) => setValue(e.target.value)}
       />
