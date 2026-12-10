@@ -36,7 +36,7 @@ project or cloning to a new one.
   accident. The RLS suite asserts the invariant (`clients hold no write
   privileges`) and that the catalog is still readable without a session.
 - **Prove it, don't assume it**: `supabase/tests/rls_test.sql` is the authority
-  on the policies (22 assertions), and it fails the run when one is wrong. Run
+  on the policies (25 assertions), and it fails the run when one is wrong. Run
   it by hand or set the `SUPABASE_DB_URL` repository secret so CI runs it —
   pointing at a disposable or branch database, since the script writes and
   deletes fixture rows. Without that secret the job skips and only prints a
@@ -66,7 +66,7 @@ that check is a smoke alarm, not a guarantee.
 
 `supabase/tests/rls_test.sql` is the only thing that proves the row-level
 security policies still do what the audit says they do. It is one file: a
-PL/pgSQL function holding 22 assertions plus a runner that creates two throwaway
+PL/pgSQL function holding 25 assertions plus a runner that creates two throwaway
 users, calls the function, prints the table and **raises if any row is not
 `true`**, so a wrong policy fails the CI job instead of printing a list nobody
 reads. The function is deliberately *not* `security definer`: Postgres refuses
@@ -77,7 +77,7 @@ is safe to re-run.
 
 CI runs it in the `rls` job on every push and pull request; the secret is
 configured, so the skip notice is dead code kept for a fork or a fresh clone. A
-green run means 22 rows and `RLS: all 22 assertions passed`. To run it yourself:
+green run means 25 rows and `RLS: all 25 assertions passed`. To run it yourself:
 
 ```bash
 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/rls_test.sql
@@ -142,7 +142,7 @@ gh secret set SUPABASE_DB_URL --repo circlearoundme/radiohead
 
 (paste the string at the prompt), or **Settings → Secrets and variables →
 Actions → New repository secret**. Then re-run the `rls` job: the skip notice is
-replaced by 22 rows and, at the end of the log, `RLS: all 22 assertions passed`.
+replaced by 25 rows and, at the end of the log, `RLS: all 25 assertions passed`.
 
 A wrong policy shows up as an exception naming the failures, for example
 `RLS: 2 assertion(s) failed: anon cannot read orders; buyer cannot read proof

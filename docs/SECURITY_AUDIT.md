@@ -252,8 +252,10 @@ curl -sI "$SITE/" | grep -i 'content-security-policy'
 curl -sI "$SITE/account" | grep -i 'x-robots-tag'
 ```
 
-`supabase/tests/rls_test.sql` covers the database side: 22 assertions,
-including the new profile/organization/storage-policy checks.
+`supabase/tests/rls_test.sql` covers the database side: 25 assertions,
+including the new profile/organization/storage-policy checks and, after `0027`,
+the two supplier tables (no client privilege, RLS on with no policy, service role
+still able to read them).
 
 ---
 
@@ -553,7 +555,7 @@ Run against the live project on 2026-12-09 (CI run 48312626082, `rls` job):
 
 ```
 psql:supabase/tests/rls_test.sql:245: NOTICE:  RLS: all 19 assertions passed
-   (that run predates F5; the suite is 22 assertions now)
+   (that run predates F5; the suite is 25 assertions now, after 0027)
  anon cannot execute place_order           | t
  ...
  user reads own profile                    | t

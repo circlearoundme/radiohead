@@ -206,6 +206,53 @@ begin
   return query select 'anon can still read the catalog',
     (select count(*) from products) > 0;
 
+  -- 16. (0027) Suppliers are service-role only: the migration revokes every
+  -- privilege from the client roles. Asked through the catalog instead of by
+  -- selecting as anon, because "permission denied" would abort the run rather
+  -- than fail one row.
+  perform set_config('role', 'postgres', true);
+  return query select 'clients hold no suppliers privilege',
+    not exists (
+      select 1
+        from pg_class c
+        join pg_namespace n on n.oid = c.relnamespace
+       where n.nspname = 'public'
+         and c.relname in ('suppliers', 'product_suppliers')
+         and (
+           has_table_privilege('anon', c.oid, 'select')
+           or has_table_privilege('authenticated', c.oid, 'select')
+         )
+    );
+
+  -- 17. (0027) RLS is on for both tables and no policy exists. That pair is what
+  -- makes 16 survive the accident it is there to catch: a future migration that
+  -- grants SELECT back still returns no row, because nothing is permitted by
+  -- policy.
+  return query select 'suppliers tables have RLS enabled and no policy',
+    (select count(*)
+       from pg_class c
+       join pg_namespace n on n.oid = c.relnamespace
+      where n.nspname = 'public'
+        and c.relname in ('suppliers', 'product_suppliers')
+        and c.relrowsecurity) = 2
+    and not exists (
+      select 1
+        from pg_policies
+       where schemaname = 'public'
+         and tablename in ('suppliers', 'product_suppliers')
+    );
+
+  -- 18. Positive control for the two above: row-level security with no policy
+  -- denies everyone, including the admin panel, so the service role must still
+  -- hold read privileges on both tables. Skipped where the role does not exist
+  -- (a plain Postgres database rather than Supabase).
+  return query select 'service role can read suppliers',
+    not exists (select 1 from pg_roles where rolname = 'service_role')
+    or (
+      has_table_privilege('service_role', 'public.suppliers', 'select')
+      and has_table_privilege('service_role', 'public.product_suppliers', 'select')
+    );
+
   -- Cleanup fixtures.
   perform set_config('role', 'postgres', true);
   perform set_config('request.jwt.claims', '', true);
@@ -216,7 +263,7 @@ begin
 end;
 $$;
 
--- A passing run prints 22 rows and every result is true:
+-- A passing run prints 25 rows and every result is true:
 --   anon can still read the catalog
 --   anon cannot execute place_order
 --   anon cannot read any profile
@@ -230,13 +277,16 @@ $$;
 --   buyer can read own order
 --   buyer cannot read proof rows
 --   buyer proof approval via DB is rejected
+--   clients hold no suppliers privilege
 --   clients hold no write privileges
 --   direct order insert is rejected
 --   legacy order-files read policy is dropped
 --   non-admin cannot read any proof row
 --   other users cannot read foreign orders
 --   profile role update is rejected
+--   service role can read suppliers
 --   signup trigger is not callable by clients
+--   suppliers tables have RLS enabled and no policy
 --   user cannot read another profile
 --   user reads own profile
 
