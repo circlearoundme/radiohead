@@ -317,7 +317,25 @@ paid-order confirmation. Re-shoot with the production server running via
 ## Product order page (`/products/[slug]/order`)
 
 A client component with all state in one `useState` object (size, custom
-size dims, options, quantity, turnaround):
+size dims, options, quantity, turnaround). The three pieces that are not
+"state plus markup" live beside it in `src/components/order/`:
+
+| File | What it owns |
+| --- | --- |
+| `use-price-estimate.ts` | the debounced `POST /api/price` and its abort-on-change |
+| `use-artwork-upload.ts` | extension and magic-byte checks, the tus upload, pause/resume, replacement, and the `order_files` registration |
+| `use-artwork-preview.ts` | the signed URL, the PDF.js page, and the image fallback |
+| `artwork-field.tsx` | the artwork fieldset and the three states of the upload |
+| `artwork-preview.tsx` | what the printer will receive, one PDF page at a time |
+| `order-summary.tsx` | the sticky sidebar with the running total |
+
+`order-page.tsx` keeps the order being configured, the derived flags, the
+submit, and the five plain fieldsets. `order-page.test.tsx` renders it on the
+server (`renderToStaticMarkup`, no browser) and asserts the fieldsets, the
+upload gate, the sidebar and that the copy comes from the dictionary -- a
+refactor of this size breaks those quietly, not loudly.
+
+What it does:
 
 - Radio groups render from the product's option groups; size offers presets
   plus a free "custom size" entry (width/height mm). Custom sizes multiply
