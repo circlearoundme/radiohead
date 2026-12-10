@@ -31,7 +31,7 @@ export default async function NotFound() {
           </p>
           <Link
             href="/order"
-            className="mt-8 inline-flex min-h-11 items-center gap-2 bg-accent px-5 py-3 font-label text-xs uppercase tracking-[0.06em] text-accent-foreground transition-[background-color] duration-300 hover:bg-accent-ink"
+            className="mt-8 inline-flex min-h-11 items-center gap-2 bg-accent px-5 py-3 font-label text-xs uppercase tracking-[0.06em] text-accent-on transition-[background-color] duration-300 hover:bg-accent-ink"
           >
             {dict.notFound.cta}
             <ArrowRight className="size-4" />

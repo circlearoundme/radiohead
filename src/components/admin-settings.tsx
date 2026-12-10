@@ -31,7 +31,7 @@ export function SettingsForm({
             setValue(e.target.value);
             setSaved(false);
           }}
-          className="mt-2 w-40 border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+          className="mt-2 w-40 border border-border bg-background px-3 py-2 text-sm focus-visible:border-accent"
         />
       </label>
       <div className="mt-4 flex items-center gap-3">

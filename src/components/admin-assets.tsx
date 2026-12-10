@@ -11,7 +11,7 @@ import { useDict } from "@/i18n/context";
 import { interpolate } from "@/i18n/format";
 
 const input =
-  "w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
+  "w-full max-w-lg border border-border bg-background px-3 py-2 text-sm focus-visible:border-accent";
 
 const label =
   "font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground";
@@ -317,7 +317,7 @@ export function AssetsSearchList({ assets }: { assets: Asset[] }) {
         placeholder={dict.admin.assetsForm.searchPlaceholder}
         value={query}
         onChange={(e) => setQuery(e.target.value)}
-        className="w-full max-w-lg border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent"
+        className="w-full max-w-lg border border-border bg-background px-3 py-2 text-sm focus-visible:border-accent"
       />
       <p className="mt-2 font-label text-xs text-muted-foreground">
         {interpolate(dict.admin.assetsForm.showing, {

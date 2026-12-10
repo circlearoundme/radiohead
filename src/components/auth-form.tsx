@@ -103,7 +103,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             <input
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]"
+              className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-base focus-visible:border-accent"
               placeholder={dict.auth.namePlaceholder}
             />
           </label>
@@ -117,7 +117,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]"
+            className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-base focus-visible:border-accent"
             placeholder={dict.auth.emailPlaceholder}
           />
         </label>
@@ -131,7 +131,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
             minLength={12}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-sm focus-visible:outline-none focus-visible:border-accent focus-visible:shadow-[0_0_0_3px_var(--accent-soft)]"
+            className="mt-1 w-full border border-border bg-surface px-4 py-2.5 text-base focus-visible:border-accent"
             placeholder="••••••••"
           />
         </label>

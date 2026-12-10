@@ -106,16 +106,23 @@ body {
   line-height: 1.6;
 }
 
-body,
-body * {
+/* Transitions belong to the things a person touches. The universal rule this
+   replaces put a 300ms fade on background, border, colour, translate, rotate,
+   scale and transform for every element in the app, so even a paragraph
+   re-rendered as a slow cross-fade and "calm" read as uniformly mushy. Colour
+   surfaces still cross-fade (theme switch, hover fills); geometry does not
+   animate unless a component asks for it. */
+a,
+button,
+input,
+select,
+textarea,
+summary,
+[role="button"] {
   transition:
-    background-color 0.3s ease,
-    border-color 0.3s ease,
-    color 0.3s ease,
-    translate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    rotate 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    scale 0.3s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    background-color 0.2s ease,
+    border-color 0.2s ease,
+    color 0.2s ease;
 }
 
 /* Elements animated by framer-motion (drawer, reveals) set `transform`
@@ -127,15 +134,35 @@ body *.motion-managed * {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  body,
-  body * {
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  [role="button"] {
     transition: none;
   }
 }
 
+/* iOS zooms the viewport when a focused field's text is under 16px, and the
+   zoom lands on a checkout form. Fields are 16px below the sm breakpoint and may
+   opt down to 14 with a utility class above it, where a pointer makes that safe.
+   Written unlayered on purpose: Tailwind's utilities live in a layer, so this
+   rule wins over `text-sm` without `!important`. */
+@media (max-width: 639px) {
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Selected text is the one orange surface that was still inked white, which is
+   2.87:1 on --accent. Everything else orange uses --accent-on (6.45:1). */
 ::selection {
   background: var(--accent);
-  color: #fff;
+  color: var(--accent-on);
 }
 
 :focus-visible {

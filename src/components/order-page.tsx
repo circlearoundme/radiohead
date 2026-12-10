@@ -237,7 +237,7 @@ export function OrderPage({
                   setOrder((o) => ({ ...o, customWidth: e.target.value }))
                 }
                 placeholder={dict.configurator.width}
-                className="w-32 border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
+                className="w-32 border border-border bg-surface px-3 py-2 text-base focus-visible:border-accent"
               />
               <span className="text-muted-foreground">×</span>
               <input
@@ -249,7 +249,7 @@ export function OrderPage({
                   setOrder((o) => ({ ...o, customHeight: e.target.value }))
                 }
                 placeholder={dict.configurator.height}
-                className="w-32 border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
+                className="w-32 border border-border bg-surface px-3 py-2 text-base focus-visible:border-accent"
               />
               <p className="w-full text-sm text-muted-foreground">
                 {dict.configurator.customHint}
@@ -312,7 +312,7 @@ export function OrderPage({
                 setOrder((o) => ({ ...o, quantity: q }));
               }
             }}
-            className="mt-3 w-28 border border-border bg-surface px-4 py-2 text-center text-sm focus-visible:outline-none focus-visible:border-accent"
+            className="mt-3 w-28 border border-border bg-surface px-4 py-2 text-center text-base focus-visible:border-accent"
           />
           <div className="mt-3 flex flex-wrap gap-2">
             {product.tiers.map((t) => {
@@ -484,7 +484,7 @@ export function OrderPage({
                   setOrder((o) => ({ ...o, vatId: e.target.value }))
                 }
                 placeholder={dict.configurator.vatIdPlaceholder}
-                className="mt-2 w-full border border-border bg-surface px-3 py-2 text-sm focus-visible:outline-none focus-visible:border-accent"
+                className="mt-2 w-full border border-border bg-surface px-3 py-2 text-base focus-visible:border-accent"
               />
             </label>
 

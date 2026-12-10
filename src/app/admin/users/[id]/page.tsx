@@ -194,7 +194,7 @@ export default async function AdminCustomerPage({
           <div className="mt-3 overflow-x-auto rounded-card border border-border bg-surface">
             <table className="w-full text-sm">
               <thead>
-                <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
+                <tr className="border-b border-border text-xs font-medium text-muted-foreground">
                   <th className="p-3 text-left sm:p-4">{dict.admin.orders.order}</th>
                   <th className="p-3 text-left sm:p-4">{dict.admin.orders.placed}</th>
                   <th className="p-3 text-left sm:p-4">{dict.admin.orders.status}</th>
