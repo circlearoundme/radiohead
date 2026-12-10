@@ -490,8 +490,10 @@ Optional (all degrade gracefully when unset):
 
 ## Testing
 
-- Unit: `npx vitest run` (36 tests) — pricing engine, catalog mapping, magic
-  bytes, tiers.
+- Unit: `npx vitest run` (93 tests in 14 files) — pricing engine, catalog
+  mapping, magic bytes, tiers, the Stripe webhook's claim/rollback path, the
+  admin action helpers, rate limiting, the API body reader, the dictionary
+  parity rules, and the order page rendered to static markup.
 - E2E: `npm run test:e2e` — Playwright suite in `tests/e2e/` covering
   landing, catalog, configurator (upload gate, estimate, custom size,
   review/terms), auth pages and order status. Runs against the unconfigured
