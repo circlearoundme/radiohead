@@ -103,18 +103,18 @@ async function OrdersTable({ status, date }: { status: string; date: string }) {
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
-            <th className="p-4 text-left">{dict.admin.orders.order}</th>
-            <th className="p-4 text-left">{dict.admin.orders.product}</th>
-            <th className="p-4 text-left">{dict.admin.orders.customer}</th>
-            <th className="p-4 text-left">{dict.admin.orders.status}</th>
-            <th className="p-4 text-left">{dict.admin.orders.placed}</th>
-            <th className="p-4 text-right">{dict.admin.orders.total}</th>
+            <th className="p-3 text-left sm:p-4">{dict.admin.orders.order}</th>
+            <th className="p-3 text-left sm:p-4">{dict.admin.orders.product}</th>
+            <th className="p-3 text-left sm:p-4">{dict.admin.orders.customer}</th>
+            <th className="p-3 text-left sm:p-4">{dict.admin.orders.status}</th>
+            <th className="p-3 text-left sm:p-4">{dict.admin.orders.placed}</th>
+            <th className="p-3 text-right sm:p-4">{dict.admin.orders.total}</th>
           </tr>
         </thead>
         <tbody>
           {withDetails.map((o) => (
             <tr key={o.id} className="border-b border-border last:border-b-0">
-              <td className="p-4">
+              <td className="p-3 sm:p-4">
                 <Link
                   href={`/admin/orders/${o.id}`}
                   className="font-label text-accent-ink"
@@ -122,15 +122,15 @@ async function OrdersTable({ status, date }: { status: string; date: string }) {
                   {o.id.slice(0, 8)}
                 </Link>
               </td>
-              <td className="p-4">{o.product ?? "—"}</td>
-              <td className="p-4">{o.buyer_email ?? dict.admin.orders.guest}</td>
-              <td className="p-4">
+              <td className="p-3 sm:p-4">{o.product ?? "—"}</td>
+              <td className="p-3 sm:p-4">{o.buyer_email ?? dict.admin.orders.guest}</td>
+              <td className="p-3 sm:p-4">
                 <StatusChip status={o.status} />
               </td>
-              <td className="p-4">
+              <td className="p-3 sm:p-4">
                 {formatDate(o.created_at, locale)}
               </td>
-              <td className="p-4 text-right">{formatPrice(o.total_cents, locale)}</td>
+              <td className="p-3 text-right sm:p-4">{formatPrice(o.total_cents, locale)}</td>
             </tr>
           ))}
         </tbody>
@@ -149,19 +149,19 @@ async function AdminContent({
 
   return (
     <main className="py-8">
-      <h1 className="font-display text-4xl font-bold tracking-tight">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {dict.admin.nav.orders}<span className="text-accent-ink">.</span>
       </h1>
 
-      <form className="mt-6 flex flex-wrap items-end gap-3" method="get">
-        <label className="block">
+      <form className="mt-6 grid grid-cols-1 items-end gap-3 sm:flex sm:flex-wrap" method="get">
+        <label className="block min-w-0">
           <span className="block font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
             {dict.admin.orders.status}
           </span>
           <select
             name="status"
             defaultValue={status}
-            className="mt-1 border border-border bg-surface px-3 py-2 text-sm"
+            className="mt-1 w-full border border-border bg-surface px-3 py-2 text-sm sm:w-auto"
           >
             <option value="">{dict.admin.orders.all}</option>
             {(Object.keys(dict.orders.status) as OrderStatus[]).map((value) => (
@@ -179,12 +179,12 @@ async function AdminContent({
             type="date"
             name="date"
             defaultValue={date}
-            className="mt-1 border border-border bg-surface px-3 py-2 text-sm"
+            className="mt-1 w-full border border-border bg-surface px-3 py-2 text-sm sm:w-auto"
           />
         </label>
         <button
           type="submit"
-          className="border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-[#14120e]"
+          className="w-full border border-foreground bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors hover:border-accent hover:bg-accent hover:text-[#14120e] sm:w-auto"
         >
           {dict.admin.orders.filter}
         </button>

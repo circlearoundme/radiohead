@@ -30,7 +30,7 @@ export default async function AdminLayout({
   }
 
   return (
-    <div className="mx-auto w-[min(1120px,100%-2.5rem)]">
+    <div className="mx-auto w-full max-w-[1120px] px-5">
       <SiteHeader locale={locale} />
       <AdminNav />
       {children}

@@ -183,7 +183,7 @@ export function AssetRow({ asset }: { asset: Asset }) {
 
   return (
     <div className="border-b border-border py-3 last:border-b-0">
-      <div className="flex items-center justify-between gap-4">
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <span className="min-w-0 truncate text-sm">
           <span className="mr-2 inline-block bg-muted px-1.5 py-0.5 font-label text-[10px] uppercase tracking-[0.06em] text-muted-foreground">
             {asset.kind}
@@ -205,7 +205,7 @@ export function AssetRow({ asset }: { asset: Asset }) {
             </span>
           )}
         </span>
-        <span className="flex shrink-0 items-center gap-2">
+        <span className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             className="min-h-11 border border-border px-3 py-1 text-xs font-semibold uppercase tracking-[0.06em] transition-colors hover:border-foreground disabled:opacity-40"

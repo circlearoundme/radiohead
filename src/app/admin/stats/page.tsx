@@ -34,7 +34,7 @@ export default async function AdminStatsPage() {
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
           {dict.admin.nav.stats}
         </h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
@@ -152,7 +152,7 @@ export default async function AdminStatsPage() {
 
   return (
     <main className="py-8">
-      <h1 className="font-display text-4xl font-bold tracking-tight">
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
         {dict.admin.nav.stats}
         <span className="text-accent-ink">.</span>
       </h1>
@@ -166,38 +166,38 @@ export default async function AdminStatsPage() {
         {rows.length >= 1000 && dict.admin.stats.capped}
       </p>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards.map((card, i) => (
           <div
             key={card.label}
-            className="animate-fade-up rounded-card border border-border bg-surface p-5 motion-safe:[animation-delay:calc(var(--i)*60ms)]"
+            className="animate-fade-up min-w-0 rounded-card border border-border bg-surface p-4 motion-safe:[animation-delay:calc(var(--i)*60ms)] sm:p-5"
             style={{ "--i": i } as React.CSSProperties}
           >
             <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
               {card.label}
             </p>
-            <p className="mt-2 font-display text-2xl font-bold">{card.value}</p>
+            <p className="mt-2 break-words font-display text-xl font-bold sm:text-2xl">{card.value}</p>
           </div>
         ))}
       </div>
 
-      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         {cards2.map((card, i) => (
           <div
             key={card.label}
-            className="animate-fade-up rounded-card border border-border bg-surface p-5 motion-safe:[animation-delay:calc(var(--i)*60ms+120ms)]"
+            className="animate-fade-up min-w-0 rounded-card border border-border bg-surface p-4 motion-safe:[animation-delay:calc(var(--i)*60ms+120ms)] sm:p-5"
             style={{ "--i": i } as React.CSSProperties}
           >
             <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
               {card.label}
             </p>
-            <p className="mt-2 font-display text-2xl font-bold">{card.value}</p>
+            <p className="mt-2 break-words font-display text-xl font-bold sm:text-2xl">{card.value}</p>
           </div>
         ))}
       </div>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
-        <section className="rounded-card border border-border bg-surface p-6">
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold">{dict.admin.stats.last14}</h2>
           <div className="mt-6 flex h-32 items-end gap-2" aria-hidden>
             {days.map((d) => (
@@ -219,7 +219,7 @@ export default async function AdminStatsPage() {
           </p>
         </section>
 
-        <section className="rounded-card border border-border bg-surface p-6">
+        <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
           <h2 className="font-display text-xl font-bold">{dict.admin.stats.byStatus}</h2>
           <ul className="mt-4 space-y-2 text-sm">
             {[...byStatus.entries()]
@@ -229,7 +229,9 @@ export default async function AdminStatsPage() {
                 return (
                   <li key={status}>
                     <div className="flex justify-between gap-4">
-                      <span>{dict.orders.status[status as OrderStatus] ?? status}</span>
+                      <span className="min-w-0 break-words">
+                        {dict.orders.status[status as OrderStatus] ?? status}
+                      </span>
                       <span className="text-muted-foreground">×{count}</span>
                     </div>
                     <div className="mt-1 h-1.5 w-full bg-muted">
@@ -245,7 +247,7 @@ export default async function AdminStatsPage() {
         </section>
       </div>
 
-      <section className="mt-10 rounded-card border border-border bg-surface p-6">
+      <section className="mt-10 rounded-card border border-border bg-surface p-4 sm:p-6">
         <h2 className="font-display text-xl font-bold">{dict.admin.common.products}</h2>
         {topProducts.length === 0 ? (
           <p className="mt-3 text-sm text-muted-foreground">{dict.admin.common.noOrders}</p>
@@ -253,7 +255,7 @@ export default async function AdminStatsPage() {
           <ul className="mt-4 divide-y divide-border text-sm">
             {topProducts.map(([name, s]) => (
               <li key={name} className="flex justify-between gap-4 py-3">
-                <span>{name}</span>
+                <span className="min-w-0 break-words">{name}</span>
                 <span className="text-muted-foreground">
                   ×{s.count} · {formatPrice(s.cents, locale)}
                 </span>

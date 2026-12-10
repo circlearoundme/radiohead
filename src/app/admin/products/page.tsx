@@ -12,7 +12,7 @@ export default async function AdminProductsPage() {
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.products}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{dict.admin.nav.products}</h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
           {dict.admin.products.dbMissing}
         </p>
@@ -27,7 +27,7 @@ export default async function AdminProductsPage() {
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.products}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{dict.admin.nav.products}</h1>
 
       <Link
         href="/admin/products/new"
@@ -44,26 +44,26 @@ export default async function AdminProductsPage() {
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-border font-label text-xs uppercase tracking-[0.07em] text-muted-foreground">
-              <th className="p-4 text-left">{dict.admin.products.product}</th>
-              <th className="p-4 text-left">{dict.admin.products.basePrice}</th>
-              <th className="p-4 text-left">{dict.admin.products.qtyRange}</th>
-              <th className="p-4 text-left">{dict.admin.products.active}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.products.product}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.products.basePrice}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.products.qtyRange}</th>
+              <th className="p-3 text-left sm:p-4">{dict.admin.products.active}</th>
             </tr>
           </thead>
           <tbody>
             {(products ?? []).map((p) => (
               <tr key={p.slug} className="border-b border-border last:border-b-0">
-                <td className="p-4">
+                <td className="p-3 sm:p-4">
                   <Link href={`/admin/products/${p.slug}`} className="font-medium text-accent-ink">
                     {p.name}
                   </Link>
                   <span className="ml-2 font-label text-xs text-muted-foreground">{p.slug}</span>
                 </td>
-                <td className="p-4">{formatPrice(p.base_price_cents, locale)}</td>
-                <td className="p-4 font-label text-xs">
+                <td className="p-3 sm:p-4">{formatPrice(p.base_price_cents, locale)}</td>
+                <td className="p-3 font-label text-xs sm:p-4">
                   {p.default_quantity}–{p.max_quantity}
                 </td>
-                <td className="p-4">
+                <td className="p-3 sm:p-4">
                   {p.active ? dict.admin.products.yes : dict.admin.products.hidden}
                 </td>
               </tr>

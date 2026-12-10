@@ -39,7 +39,7 @@ function Queue({
   locale: Locale;
 }) {
   return (
-    <section className="rounded-card border border-border bg-surface p-6">
+    <section className="rounded-card border border-border bg-surface p-4 sm:p-6">
       <h2 className="flex items-baseline gap-3 font-display text-xl font-bold">
         {title}
         <span className={`font-label text-sm ${tone}`}>{rows.length}</span>
@@ -54,7 +54,7 @@ function Queue({
                 {o.id.slice(0, 8)}
               </Link>
               <StatusChip status={o.status} />
-              <span className="font-medium">
+              <span className="min-w-0 break-words font-medium">
                 {o.order_items?.[0]?.quantity ?? "?"} × {embedName(o.order_items?.[0]?.products) ?? "?"}
               </span>
               <span className="text-muted-foreground">{formatPrice(o.total_cents, locale)}</span>
@@ -98,7 +98,7 @@ export default async function AdminCapacityPage() {
   if (!supabase) {
     return (
       <main className="py-16">
-        <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.capacity}</h1>
+        <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{dict.admin.nav.capacity}</h1>
         <p className="mt-3 max-w-[52ch] text-muted-foreground">
           {dict.admin.capacity.dbMissing}
         </p>
@@ -124,7 +124,7 @@ export default async function AdminCapacityPage() {
 
   return (
     <main className="py-16">
-      <h1 className="font-display text-4xl font-bold tracking-tight">{dict.admin.nav.capacity}</h1>
+      <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">{dict.admin.nav.capacity}</h1>
       <p className="mt-3 max-w-[60ch] text-muted-foreground">
         {dict.admin.capacity.intro}
       </p>
