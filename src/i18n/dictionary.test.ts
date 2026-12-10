@@ -147,7 +147,7 @@ describe("formatting follows the locale", () => {
     expect(enPrice).toContain("€");
   });
 
-  it("defaults to English so admin screens and emails do not drift", () => {
+  it("defaults to English where no visitor is asking, so emails do not drift", () => {
     expect(formatPrice(1000)).toBe(formatPrice(1000, "en"));
   });
 

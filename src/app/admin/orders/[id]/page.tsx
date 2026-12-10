@@ -8,10 +8,12 @@ import {
   ManualStatusForm,
   TrackingForm,
 } from "@/components/admin-forms";
-import { ORDER_STATUS_LABELS, type OrderStatus } from "@/modules/orders/status";
+import type { OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/i18n/format";
 import { requireAdmin } from "@/modules/auth/require-admin";
 import { formatDate, formatDateTime } from "@/i18n/format";
+import { getServerDict } from "@/i18n/server";
+import { interpolate } from "@/i18n/format";
 
 // Mirrors DELETABLE_ORDER_STATUSES in modules/admin/actions.ts.
 const DELETABLE_STATUSES = new Set([
@@ -45,13 +47,12 @@ async function Detail({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
+  const { locale, dict } = await getServerDict();
   const supabase = await serviceClient();
   if (!supabase) {
     return (
       <main className="py-8">
-        <p className="max-w-[52ch] text-muted-foreground">
-          The database is not configured; order details are unavailable.
-        </p>
+        <p className="max-w-[52ch] text-muted-foreground">{dict.admin.order.dbMissing}</p>
       </main>
     );
   }
@@ -70,6 +71,7 @@ async function Detail({
     .eq("order_id", id)
     .order("created_at", { ascending: true })
     .limit(50);
+
   if (!order) notFound();
 
   const { data: item } = await supabase
@@ -116,27 +118,30 @@ async function Detail({
   return (
     <main className="py-8">
       <h1 className="font-display text-4xl font-bold tracking-tight">
-        Order {order.id.slice(0, 8)}
+        {interpolate(dict.admin.order.title, { id: order.id.slice(0, 8) })}
         <span className="text-accent-ink">.</span>
       </h1>
       <p className="mt-2 text-muted-foreground">
-        {ORDER_STATUS_LABELS[order.status as OrderStatus]} ·{" "}
-        {formatPrice(order.total_cents)} · placed{" "}
-        {formatDate(order.created_at, "en")}
+        {interpolate(dict.admin.order.meta, {
+          status: dict.orders.status[order.status as OrderStatus],
+          total: formatPrice(order.total_cents, locale),
+          date: formatDate(order.created_at, locale),
+        })}
       </p>
 
       <div className="mt-10 grid gap-6 lg:grid-cols-2">
         <section className="rounded-card border border-border bg-surface p-6">
-          <h2 className="font-display text-xl font-bold">Customer</h2>
-          <p className="mt-2 text-sm">{buyerEmail ?? "Guest order"}</p>
-          <h2 className="mt-6 font-display text-xl font-bold">Configuration</h2>
+          <h2 className="font-display text-xl font-bold">{dict.admin.order.customer}</h2>
+          <p className="mt-2 text-sm">{buyerEmail ?? dict.admin.order.guestOrder}</p>
+
+          <h2 className="mt-6 font-display text-xl font-bold">{dict.admin.order.configuration}</h2>
           <dl className="mt-2 space-y-1 text-sm">
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Product</dt>
+              <dt className="text-muted-foreground">{dict.admin.order.product}</dt>
               <dd>{(item?.products as unknown as { name: string } | null)?.name ?? "—"}</dd>
             </div>
             <div className="flex justify-between">
-              <dt className="text-muted-foreground">Quantity</dt>
+              <dt className="text-muted-foreground">{dict.admin.order.quantity}</dt>
               <dd>{item?.quantity ?? "—"}</dd>
             </div>
             {Object.entries(specs).map(([k, v]) => (
@@ -149,10 +154,10 @@ async function Detail({
         </section>
 
         <section className="rounded-card border border-border bg-surface p-6">
-          <h2 className="font-display text-xl font-bold">Files</h2>
+          <h2 className="font-display text-xl font-bold">{dict.admin.order.files}</h2>
           <ul className="mt-2 space-y-2 text-sm">
             {artworkLinks.length === 0 && (
-              <li className="text-muted-foreground">No files linked yet.</li>
+              <li className="text-muted-foreground">{dict.admin.order.noFiles}</li>
             )}
             {((files ?? []) as FileRow[]).map((f, i) => (
               <li
@@ -169,41 +174,42 @@ async function Detail({
                   {formatBytes(f.size_bytes)}
                 </span>
                 <span className="font-label text-xs text-muted-foreground">
-                  {formatDateTime(f.created_at, "en")}
+                  {formatDateTime(f.created_at, locale)}
                 </span>
                 {artworkLinks[i]?.url ? (
                   <a
                     href={artworkLinks[i].url!}
                     className="shrink-0 font-label text-xs text-accent-ink underline"
                   >
-                    download (5 min)
+                    {dict.admin.order.download}
                   </a>
                 ) : (
                   <span className="shrink-0 text-xs text-muted-foreground">
-                    unavailable
+                    {dict.admin.order.unavailable}
                   </span>
                 )}
               </li>
             ))}
           </ul>
-          <h2 className="mt-6 font-display text-xl font-bold">Due date</h2>
+
+          <h2 className="mt-6 font-display text-xl font-bold">{dict.admin.order.dueDate}</h2>
           <div className="mt-2">
             <DueDateForm orderId={order.id} dueDate={order.due_date ?? null} />
           </div>
-          <h2 className="mt-6 font-display text-xl font-bold">Tracking</h2>
+
+          <h2 className="mt-6 font-display text-xl font-bold">{dict.admin.order.tracking}</h2>
           <div className="mt-2">
             <TrackingForm
               orderId={order.id}
               trackingNumber={order.tracking_number ?? null}
             />
           </div>
+
           {order.status === "awaiting_payment" && (
             <section className="mt-6 border-t border-border pt-6">
-              <h2 className="font-display text-xl font-bold">Invoice instead</h2>
+              <h2 className="font-display text-xl font-bold">{dict.admin.order.invoice}</h2>
               <p className="mt-1 max-w-[52ch] text-xs text-muted-foreground">
-                For B2B customers: email a Stripe invoice with 14-day terms.
-                They pay on Stripe&apos;s page (card or SEPA); reminders are
-                automatic. Card checkout is disabled for the order afterwards.
+                {dict.admin.order.invoiceNote}
               </p>
               <div className="mt-3">
                 <InvoiceForm orderId={order.id} />
@@ -211,23 +217,22 @@ async function Detail({
             </section>
           )}
 
-          <h2 className="mt-6 font-display text-xl font-bold">Set status</h2>
+          <h2 className="mt-6 font-display text-xl font-bold">{dict.admin.order.setStatus}</h2>
           <p className="mt-1 text-xs text-muted-foreground">
-            Manual override — any status, any direction. The change and the actor
-            are logged in the history below.
+            {dict.admin.order.setStatusNote}
           </p>
           <div className="mt-2">
             <ManualStatusForm orderId={order.id} status={order.status as string} />
           </div>
-          <h2 className="mt-6 font-display text-xl font-bold">Proof</h2>
+
+          <h2 className="mt-6 font-display text-xl font-bold">{dict.admin.order.proof}</h2>
           <AdminOrderControls orderId={order.id} status={order.status} />
 
           {DELETABLE_STATUSES.has(order.status as string) && (
             <section className="mt-8 border-t border-border pt-6">
-              <h2 className="font-display text-xl font-bold">Danger zone</h2>
+              <h2 className="font-display text-xl font-bold">{dict.admin.order.dangerZone}</h2>
               <p className="mt-1 max-w-[52ch] text-xs text-muted-foreground">
-                Canceled or never-paid order: it can be deleted together with
-                its uploaded files. Paid orders are kept for accounting.
+                {dict.admin.order.dangerNote}
               </p>
               <div className="mt-3">
                 <DeleteOrderForm orderId={order.id} />
@@ -235,7 +240,7 @@ async function Detail({
             </section>
           )}
 
-          <h2 className="mt-8 font-display text-xl font-bold">History</h2>
+          <h2 className="mt-8 font-display text-xl font-bold">{dict.admin.order.history}</h2>
           <ol className="mt-3 space-y-2">
             {((events ?? []) as {
               created_at: string;
@@ -245,13 +250,13 @@ async function Detail({
             }[]).map((e) => (
               <li key={e.created_at} className="flex flex-wrap items-baseline gap-x-3 text-sm">
                 <span className="font-label text-xs text-muted-foreground">
-                  {formatDateTime(e.created_at, "en")}
+                  {formatDateTime(e.created_at, locale)}
                 </span>
                 <StatusChip status={e.status} />
                 {e.note && <span className="text-muted-foreground">{e.note}</span>}
                 {e.actor && (
                   <span className="font-label text-[11px] text-muted-foreground">
-                    actor {e.actor.slice(0, 8)}
+                    {interpolate(dict.admin.order.actor, { id: e.actor.slice(0, 8) })}
                   </span>
                 )}
               </li>
@@ -261,6 +266,12 @@ async function Detail({
       </div>
     </main>
   );
+}
+
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const { dict } = await getServerDict();
+  return { title: interpolate(dict.admin.order.title, { id: id.slice(0, 8) }) };
 }
 
 export default async function AdminOrderPage({

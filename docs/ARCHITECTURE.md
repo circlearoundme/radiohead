@@ -141,8 +141,11 @@ file each:
 - Catalog product names translate via `dict.products[slug]`; taglines,
   descriptions and option labels are Lithuanian columns in the database
   (`0026`), picked per request by `getProducts(locale)` with the English as the
-  per-field fallback (see [I18N.md](I18N.md#catalog-copy)). Admin panel and transactional emails stay
-  English (staff-facing).
+  per-field fallback (see [I18N.md](I18N.md#catalog-copy)). The admin panel
+  (`dict.admin`) follows the same cookie as the storefront, so a Lithuanian
+  operator reads Lithuanian tables; transactional emails still render English
+  until an order carries its locale (see
+  [I18N.md](I18N.md#known-gaps-and-how-to-close-them)).
 - Interpolated strings (upload errors) use `{name}`-style patterns instead
   of functions, because functions cannot cross the server/client boundary. They are
   substituted with `interpolate()` from `src/i18n/format.ts`, never by hand, and the
