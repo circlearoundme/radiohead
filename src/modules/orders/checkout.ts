@@ -6,7 +6,7 @@ import { getProductBySlug } from "@/modules/catalog/repo";
 import { createCheckoutSession } from "@/modules/payments/gateway";
 import { siteUrl } from "@/lib/site-url";
 import { secretMatches } from "@/lib/secret-compare";
-import { setOrderTokenCookie } from "./order-token";
+import { resolveOrderToken, setOrderTokenCookie } from "./order-token";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
 export async function startCheckout(
@@ -30,21 +30,22 @@ export async function startCheckout(
   }
 
   // Explicit authorization: the signed-in buyer, or the per-order access
-  // token from the guest tracking link. The service client below bypasses
-  // RLS, so this check is the gate.
+  // token from the guest tracking link -- in the URL for an email link opened
+  // on another device, in the httpOnly cookie otherwise. The service client
+  // below bypasses RLS, so this check is the gate.
   const {
     data: { user },
   } = await supabase.auth.getUser();
+  const guestToken = await resolveOrderToken(orderId, token);
   const authorized =
-    (token && secretMatches(token, order.access_token)) ||
+    (guestToken && secretMatches(guestToken, order.access_token)) ||
     (user && order.buyer_id && user.id === order.buyer_id);
   if (!authorized) return { error: "Order not found." };
 
-  // A guest who arrived from an email link holds the token in the URL. Stamping
-  // it into the cookie here is what lets the Stripe return URL and the success
-  // page work without a token in the address bar.
-  if (token && secretMatches(token, order.access_token)) {
-    await setOrderTokenCookie(orderId, token);
+  // Refreshing the cookie keeps the capability alive for the Stripe return URL
+  // and the success page, neither of which carries a token any more.
+  if (guestToken && secretMatches(guestToken, order.access_token)) {
+    await setOrderTokenCookie(orderId, guestToken);
   }
 
   // An invoice already exists for this order: card checkout would double-bill.

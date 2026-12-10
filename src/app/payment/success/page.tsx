@@ -4,7 +4,7 @@ import { getServerDict } from "@/i18n/server";
 import { formatPrice } from "@/i18n/format";
 import { OrderTimeline } from "@/components/order-timeline";
 import { secretMatches } from "@/lib/secret-compare";
-import { readOrderTokenCookie } from "@/modules/orders/order-token";
+import { resolveOrderToken } from "@/modules/orders/order-token";
 import { StripTokenParam } from "@/components/strip-token-param";
 import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { OrderStatus } from "@/modules/orders/status";
@@ -19,7 +19,7 @@ async function loadOrder(orderId: string, urlToken: string | undefined) {
   if (!supabase) return null;
   // Stripe's return URL no longer carries `?t=`: this browser started the
   // checkout, so the httpOnly order cookie is already here.
-  const token = urlToken || (await readOrderTokenCookie(orderId));
+  const token = await resolveOrderToken(orderId, urlToken);
 
   const { data: order } = await supabase
     .from("orders")

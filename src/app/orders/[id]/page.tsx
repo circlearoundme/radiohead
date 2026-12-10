@@ -6,7 +6,7 @@ import type { OrderStatus } from "@/modules/orders/status";
 import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { readOrderTokenCookie } from "@/modules/orders/order-token";
+import { resolveOrderToken } from "@/modules/orders/order-token";
 import { StripTokenParam } from "@/components/strip-token-param";
 import { secretMatches } from "@/lib/secret-compare";
 import { supabaseServiceClient } from "@/lib/supabase/service";
@@ -94,8 +94,9 @@ async function OrderContent({
   const { id } = await params;
   const { paid, t } = await searchParams;
   // Prefer the URL token (an email link, possibly on another device) and fall
-  // back to the httpOnly cookie the browser that placed the order carries.
-  const token = t || (await readOrderTokenCookie(id));
+  // back to the httpOnly cookie: the middleware stamps it from a link before
+  // redirecting, and the order action sets it when the order is placed.
+  const token = await resolveOrderToken(id, t);
   const loaded = await loadOrder(id);
   // Unauthorized visitors get the same "not found" as a missing order --
   // no signal that the id exists.
