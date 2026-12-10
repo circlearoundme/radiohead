@@ -78,8 +78,9 @@ code cannot enforce.
    `ARTWORK_RETENTION_DAYS` and `ORPHAN_UPLOAD_DAYS` at the values promised on
    `/legal/privacy`. It deletes unattached uploads older than 7 days and artwork
    of completed orders older than 90 days (`ARTWORK_RETENTION_DAYS`,
-   `ORPHAN_UPLOAD_DAYS`). Run it to honour the retention policy stated on
-   `/legal/privacy`.
+   `ORPHAN_UPLOAD_DAYS`), and prunes the webhook's `processed_events` claims
+   (`EVENT_RETENTION_DAYS`, 90 by default). Run it to honour the retention policy
+   stated on `/legal/privacy`.
 8. Verify: place an order → pay with the test card → order status shows
    "Paid, on hold"; an admin-uploaded proof moves it to `proof_sent`;
    approving captures.

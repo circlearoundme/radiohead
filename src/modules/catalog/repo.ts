@@ -186,10 +186,16 @@ export async function getProductBySlug(
       .eq("active", true)
       .maybeSingle<ProductRow>();
 
-    // One fallback for both failure shapes: `getProducts` already knows which
-    // products are bundled and how to degrade, so a read error or a slug that is
-    // not there (removed, or inactive and filtered) both end here.
-    if (error || !productRow) return (await getProducts(locale)).find((p) => p.slug === slug);
+    // Two different questions with two different answers. "The catalog has no
+    // such product" is the bundled-catalog case, where `getProducts` knows what
+    // to serve. "The read failed" is not: falling back there would quote the
+    // hardcoded price of a bundled product for a database product, and that
+    // number is what the customer is charged. So a failure fails closed.
+    if (error) {
+      console.error("getProductBySlug: products read failed", error);
+      return undefined;
+    }
+    if (!productRow) return (await getProducts(locale)).find((p) => p.slug === slug);
 
     const [
       { data: optionRows, error: optionError },
@@ -216,7 +222,10 @@ export async function getProductBySlug(
       locale,
     );
     return mapped.find((p) => p.sizes.length > 0 && p.tiers.length > 0);
-  } catch {
-    return staticProducts.find((p) => p.slug === slug);
+  } catch (e) {
+    // Same rule as the read error above: an unreachable database is not a licence
+    // to charge a price from the source file.
+    console.error("getProductBySlug: catalog unreachable", e);
+    return undefined;
   }
 }

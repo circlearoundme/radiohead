@@ -50,7 +50,7 @@ project or cloning to a new one.
 | `SUPABASE_SERVICE_ROLE_KEY` | every service-role read, `place_order` | Supabase → Settings → API, then redeploy |
 | `STRIPE_SECRET_KEY` | checkout, capture, invoice | Stripe → Developers → API keys |
 | `STRIPE_WEBHOOK_SECRET` | `/api/webhooks/stripe` | re-create the endpoint secret, update, replay missed events |
-| `CRON_SECRET` | all three cron routes | Vercel Cron or the scheduler config |
+| `CRON_SECRET` | both cron routes | Vercel Cron or the scheduler config |
 | `ADMIN_API_TOKEN` | cron fallback only (no longer accepted by the proof route) | scheduler config |
 | `RESEND_API_KEY` | transactional email | Resend dashboard |
 | `SENTRY_AUTH_TOKEN` | source-map upload at build | Sentry → Settings → Auth tokens |
@@ -187,8 +187,17 @@ launch.
 Current limits: `/api/price` 30/min, `/api/orders/files` 30/min per IP and per
 user, `/api/files/signed-url` 40/min, `placeOrder` 10/min per connection,
 `/api/locale` 20/min. The
-client key comes from `x-vercel-forwarded-for`, then `x-real-ip`, then the last
-`x-forwarded-for` hop — never the client-supplied first entry.
+client key is the address a proxy appended:
+
+| Header | Read when | Why |
+| --- | --- | --- |
+| `x-vercel-forwarded-for` | `VERCEL=1` | the platform overwrites it on every request; anywhere else the client sets it and one forged value per request would be a fresh bucket |
+| `x-real-ip` | `VERCEL=1` | same |
+| last hop of `x-forwarded-for` | always | the entry our own proxy appended; everything left of it is the caller's |
+
+The first two used to be read unconditionally, which is the same defect the second
+audit fixed in H5 in the other direction. The code cannot tell where it runs, so it
+asks: off the platform it uses the right-most forwarded hop only.
 
 ## Order capability tokens
 
@@ -314,7 +323,9 @@ moved this order".
    authorized amount (`modules/orders/capture.ts`), so a wrong capture cannot
    exceed the hold.
 4. **Storage abuse**: list the `artwork` bucket by prefix; `guest/` objects older
-   than `ORPHAN_UPLOAD_DAYS` are removed by `/api/cron/cleanup`.
+   than `ORPHAN_UPLOAD_DAYS` are removed by `/api/cron/cleanup`, which also drops
+   `processed_events` claims older than `EVENT_RETENTION_DAYS` (90 by default;
+   Stripe stops retrying an event after three days).
 5. **Junk orders**: they are visible to staff only, cost nothing until a proof
    is sent, and the cleanup cron never deletes them — delete unpaid ones from
    the admin order page (paid orders must be kept for accounting).

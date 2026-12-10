@@ -8,6 +8,13 @@ function retentionDays(): number {
   return Number.isFinite(raw) && raw > 0 ? raw : 90;
 }
 
+// Stripe gives up retrying an event after three days, so nothing reads a claim
+// older than that. 90 days is generous room for replaying a bad afternoon.
+function eventRetentionDays(): number {
+  const raw = Number(process.env.EVENT_RETENTION_DAYS);
+  return Number.isFinite(raw) && raw > 0 ? raw : 90;
+}
+
 function orphanDays(): number {
   const raw = Number(process.env.ORPHAN_UPLOAD_DAYS);
   return Number.isFinite(raw) && raw > 0 ? raw : 7;
@@ -138,6 +145,29 @@ export async function POST(req: NextRequest) {
     }
   }
 
+  // 4. The webhook's idempotency table is append-only: one row per Stripe event,
+  //    never read after the retry window closes, and nothing used to delete them.
+  const eventCutoff = new Date(
+    Date.now() - eventRetentionDays() * 86400_000,
+  ).toISOString();
+  let eventsDeleted = 0;
+  const { data: staleEvents } = await supabase
+    .from("processed_events")
+    .select("event_id")
+    .lt("processed_at", eventCutoff)
+    .limit(BATCH);
+  if (staleEvents?.length) {
+    const { error: pruneError } = await supabase
+      .from("processed_events")
+      .delete()
+      .in(
+        "event_id",
+        staleEvents.map((row) => (row as { event_id: string }).event_id),
+      );
+    if (pruneError) console.error("cleanup: could not prune processed_events", pruneError);
+    else eventsDeleted = staleEvents.length;
+  }
+
   return NextResponse.json({
     artworkRetentionDays: retentionDays(),
     abandonedOrderArtworkDays: orphanDays(),
@@ -146,5 +176,7 @@ export async function POST(req: NextRequest) {
     batches,
     objectsDeleted,
     rowsDeleted,
+    eventRetentionDays: eventRetentionDays(),
+    eventsDeleted,
   });
 }
