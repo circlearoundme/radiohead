@@ -29,7 +29,7 @@ import { useDict } from "@/i18n/context";
 import { interpolate } from "@/i18n/format";
 
 const input =
-  "w-full border border-border bg-background px-3 py-2 text-sm outline-none focus:border-accent";
+  "w-full border border-border bg-background px-3 py-2 text-sm focus-visible:border-accent";
 const label = "font-label text-[11px] uppercase tracking-[0.07em] text-muted-foreground";
 const saveBtn =
   "mt-4 border border-transparent bg-foreground px-5 py-2 text-sm font-semibold text-background transition-colors duration-300 hover:border-accent hover:bg-accent hover:text-accent-on disabled:opacity-50";

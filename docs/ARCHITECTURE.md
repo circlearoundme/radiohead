@@ -164,6 +164,32 @@ brighten in dark mode, and `--accent` never moves at all. Text on those reads
 `text-background` (which flips with the fill) or `text-accent-on` (for the orange,
 which does not flip). White on `#ff6a00` was 2.9:1 in either theme.
 
+### What the tokens and the base layer guarantee
+
+Four rules live in `globals.css` rather than in components, because breaking any
+of them is invisible in one component and everywhere at once:
+
+- **The accent's ink is `--accent-on`.** Every orange fill uses it, including
+  `::selection`: white on `#ff6a00` is 2.87:1, `--accent-on` is 6.45:1.
+- **Transitions belong to controls, not to `body *`.** A universal 300ms
+  transition on background, border, colour, translate, rotate, scale and
+  transform animated every element in the app, so reflow cross-faded and "calm"
+  read as mushy. Links, buttons, fields, summaries and `[role="button"]` get a
+  200ms colour transition; geometry animates only where a component asks.
+- **Fields are 16px below `sm`.** iOS zooms the viewport when a focused field's
+  text is under 16px, and that zoom lands on the checkout form. The rule is
+  unlayered so it wins over a `text-sm` utility without `!important`; a field may
+  opt down to 14px above the breakpoint.
+- **One focus indicator.** The global `:focus-visible` outline (2px accent, 3px
+  offset) is the indicator everywhere, plus an accent border on fields. No
+  component sets `outline: none`, so no control can end up with a 1px border swap
+  as its only focus cue.
+
+Tables in the admin panel use sentence-case heads (`text-xs font-medium`) rather
+than the tracked-caps label system: a table head is scanned, and letter-spaced
+uppercase costs reading speed for no identity gain. The label system still marks
+form labels and kickers, where it is a label over a control rather than a column.
+
 ### The admin panel on a phone
 
 The shop is run from a phone as often as from a desk, and the panel is the densest

@@ -219,7 +219,7 @@ export function AdminOrderControls({
                   type="text"
                   value={reason}
                   onChange={(e) => setReason(e.target.value)}
-                  className="mt-1 w-full max-w-md border border-border bg-surface px-3 py-2 text-sm text-foreground focus-visible:border-accent focus-visible:outline-none"
+                  className="mt-1 w-full max-w-md border border-border bg-surface px-3 py-2 text-foreground focus-visible:border-accent"
                 />
               </label>
               <div className="flex gap-2">

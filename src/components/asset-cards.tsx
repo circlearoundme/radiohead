@@ -42,7 +42,7 @@ export function AssetCards({
             key={a.id}
             type="button"
             onClick={() => setSelected(a)}
-            className="group rounded-card border border-border bg-surface p-5 text-left transition-[border-color,background-color] duration-300 hover:border-accent hover:bg-accent-soft/40 focus-visible:outline-none focus-visible:border-accent"
+            className="group rounded-card border border-border bg-surface p-5 text-left transition-[border-color,background-color] duration-300 hover:border-accent hover:bg-accent-soft/40 focus-visible:border-accent"
           >
             <span className="flex items-baseline justify-between gap-3">
               <span className="font-display text-base font-bold tracking-tight transition-colors duration-300 group-hover:text-accent-ink">

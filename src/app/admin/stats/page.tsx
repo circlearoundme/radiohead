@@ -172,7 +172,7 @@ export default async function AdminStatsPage() {
             className="animate-fade-up min-w-0 rounded-card border border-border bg-surface p-4 motion-safe:[animation-delay:calc(var(--i)*60ms)] sm:p-5"
             style={{ "--i": i } as React.CSSProperties}
           >
-            <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               {card.label}
             </p>
             <p className="mt-2 break-words font-display text-xl font-bold sm:text-2xl">{card.value}</p>
@@ -187,7 +187,7 @@ export default async function AdminStatsPage() {
             className="animate-fade-up min-w-0 rounded-card border border-border bg-surface p-4 motion-safe:[animation-delay:calc(var(--i)*60ms+120ms)] sm:p-5"
             style={{ "--i": i } as React.CSSProperties}
           >
-            <p className="font-label text-xs uppercase tracking-[0.06em] text-muted-foreground">
+            <p className="text-xs font-medium text-muted-foreground">
               {card.label}
             </p>
             <p className="mt-2 break-words font-display text-xl font-bold sm:text-2xl">{card.value}</p>
