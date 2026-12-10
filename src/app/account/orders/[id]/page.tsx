@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { OrderTimeline } from "@/components/order-timeline";
 import { OrderActions } from "@/components/order-actions";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { OrderStatus } from "@/modules/orders/status";
 import { formatPrice } from "@/i18n/format";
 import { getServerDict } from "@/i18n/server";
@@ -43,11 +44,8 @@ async function loadOrder(id: string): Promise<OrderData | null> {
     .maybeSingle();
 
   let proofUrl: string | null = null;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (url && serviceKey) {
-    const { createClient } = await import("@supabase/supabase-js");
-    const service = createClient(url, serviceKey);
+  const service = await supabaseServiceClient();
+  if (service) {
     const { data: proof } = await service
       .from("order_files")
       .select("storage_key, original_filename")

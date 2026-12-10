@@ -2,7 +2,6 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 import { isSignedInAdmin } from "@/modules/auth/admin";
 import { canTransition, type OrderStatus } from "@/modules/orders/status";
-import { currentAdminId } from "@/modules/admin/actor";
 import { approveAndCapture } from "@/modules/orders/approve";
 import { supabaseServiceClient as serviceClient } from "@/lib/supabase/service";
 
@@ -27,7 +26,8 @@ export async function POST(
   req: NextRequest,
   { params }: { params: Promise<{ id: string }> },
 ) {
-  if (!(await isSignedInAdmin())) {
+  const admin = await isSignedInAdmin(true);
+  if (!admin) {
     return NextResponse.json({ error: "Not authorized." }, { status: 401 });
   }
 
@@ -61,15 +61,13 @@ export async function POST(
     );
   }
 
-  const actor = await currentAdminId();
-
   // proof_approved means "paid and cleared for production" everywhere else in
   // the codebase (approveProof, the auto-approve cron, the capture route) --
   // so it must capture here too. This route used to write the status only,
   // leaving the authorization uncaptured for good, because the capture path
   // then refused an order that was no longer proof_sent.
   if (parsed.data.to === "proof_approved") {
-    const result = await approveAndCapture(id, { actor, manualByStaff: true });
+    const result = await approveAndCapture(id, { actor: admin.id, manualByStaff: true });
     if (!result.ok) {
       console.error("approveAndCapture failed", result.error);
       return NextResponse.json(
@@ -87,7 +85,7 @@ export async function POST(
   await supabase.from("order_events").insert({
     order_id: id,
     status: parsed.data.to,
-    actor,
+    actor: admin.id,
     note:
       parsed.data.to === "canceled"
         ? `Canceled by staff${parsed.data.reason ? `: ${parsed.data.reason}` : ""}`

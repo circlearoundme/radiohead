@@ -7,6 +7,7 @@ import { getServerDict } from "@/i18n/server";
 import { LocalOrderDetail } from "@/components/local-orders";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { secretMatches } from "@/lib/secret-compare";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import type { Dict } from "@/i18n/en";
 import type { Locale } from "@/i18n";
 import { formatPrice } from "@/i18n/format";
@@ -30,12 +31,8 @@ type OrderData = {
 };
 
 async function loadOrder(id: string): Promise<OrderData | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
+  const supabase = await supabaseServiceClient();
+  if (!supabase) return null;
 
   const { data: order } = await supabase
     .from("orders")

@@ -1,5 +1,7 @@
 import type { Turnaround } from "@/modules/pricing/engine";
 import type { Locale } from "@/i18n";
+import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { supabaseAnonClient } from "@/lib/supabase/anon";
 import { products as staticProducts, type Product } from "./products";
 
 type ProductRow = {
@@ -131,13 +133,11 @@ export function mapCatalog(rows: CatalogRows, locale: Locale = "en"): Product[] 
 }
 
 export async function getProducts(locale: Locale = "en"): Promise<Product[]> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anonKey) return staticProducts;
+  if (!isSupabaseConfigured()) return staticProducts;
 
   try {
-    const { createClient } = await import("@supabase/supabase-js");
-    const supabase = createClient(url, anonKey);
+    const supabase = await supabaseAnonClient();
+    if (!supabase) return staticProducts;
 
     const [{ data: productRows, error: productError }, { data: optionRows, error: optionError }, { data: ruleRows, error: ruleError }] =
       await Promise.all([

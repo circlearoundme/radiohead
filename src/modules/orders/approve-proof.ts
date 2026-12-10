@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getSupabaseServerClient } from "@/lib/supabase/server";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 import { secretMatches } from "@/lib/secret-compare";
 import { approveAndCapture } from "./approve";
 
@@ -17,10 +18,10 @@ export async function approveProof(
     return { error: "Accounts are not configured in this environment." };
   }
 
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY!;
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabaseService = createClient(url, key);
+  const supabaseService = await supabaseServiceClient();
+  if (!supabaseService) {
+    return { error: "Accounts are not configured in this environment." };
+  }
 
   const { data: order } = await supabaseService
     .from("orders")

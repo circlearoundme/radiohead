@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import type { ReactElement } from "react";
+import { supabaseServiceClient } from "@/lib/supabase/service";
 
 let resend: Resend | null = null;
 
@@ -32,12 +33,8 @@ export async function sendTransactionalEmail(input: {
 }
 
 export async function buyerEmail(orderId: string): Promise<string | null> {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  if (!url || !key) return null;
-
-  const { createClient } = await import("@supabase/supabase-js");
-  const supabase = createClient(url, key);
+  const supabase = await supabaseServiceClient();
+  if (!supabase) return null;
 
   const { data: order } = await supabase
     .from("orders")

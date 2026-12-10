@@ -1,4 +1,5 @@
 import { isSupabaseConfigured } from "@/lib/supabase/config";
+import { supabaseAnonClient } from "@/lib/supabase/anon";
 
 export type AssetKind = "sample" | "template";
 
@@ -47,19 +48,12 @@ function mapAsset(r: AssetRow): Asset {
 }
 
 // Anon-key client: RLS allows anyone to read active assets.
-async function publicClient() {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-  if (!url || !anon) return null;
-  const { createClient } = await import("@supabase/supabase-js");
-  return createClient(url, anon);
-}
-
 export async function listAssets(kind: AssetKind): Promise<Asset[]> {
   if (!isSupabaseConfigured()) return [];
   try {
-    const supabase = await publicClient();
-    const { data, error } = await supabase!
+    const supabase = await supabaseAnonClient();
+    if (!supabase) return [];
+    const { data, error } = await supabase
       .from("assets")
       .select(
         "id, kind, title, description, category, file_key, file_name, file_size, sort_order, active, updated_at",
