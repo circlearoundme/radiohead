@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildOrderLines } from "./gateway";
+import { buildOrderLines, sessionSettled } from "./gateway";
 import { products } from "@/modules/catalog/products";
 import type { PriceBreakdown } from "@/modules/pricing/engine";
 
@@ -65,5 +65,19 @@ describe("buildOrderLines", () => {
     const price: PriceBreakdown = { ...base, deliveryCents: 900, totalCents: 3400 };
     expect(lineTotal(price)).toBe(3400);
     expect(lineNames(price)).toContain("Courier delivery");
+  });
+});
+
+describe("sessionSettled", () => {
+  it("is not settled while the money is still in flight", () => {
+    // `unpaid` is what a delayed-notification method reports on
+    // `checkout.session.completed`; the funds arrive days later.
+    expect(sessionSettled({ payment_status: "unpaid" })).toBe(false);
+    expect(sessionSettled({ payment_status: null })).toBe(false);
+    expect(sessionSettled({})).toBe(false);
+  });
+
+  it("is settled only when Stripe says the payment is paid", () => {
+    expect(sessionSettled({ payment_status: "paid" })).toBe(true);
   });
 });

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { siteUrl } from "@/lib/site-url";
-import { getStripe } from "@/modules/payments/gateway";
+import { getStripe, sessionSettled } from "@/modules/payments/gateway";
 import {
   buyerEmail,
   sendTransactionalEmail,
@@ -141,7 +141,7 @@ export async function POST(req: Request) {
       // left a proof flow that could only fail its capture. A session that is not
       // paid yet is recorded and left in `awaiting_payment`; the settlement event
       // is what moves it.
-      if (order && session.payment_status !== "paid") {
+      if (order && !sessionSettled(session)) {
         await db.write(
           "order_events.awaiting_settlement",
           supabase.from("order_events").insert({

@@ -126,6 +126,16 @@ export async function createCheckoutSession(
   return session.url;
 }
 
+// A Checkout session completes when the customer confirms, which is not when the
+// money arrives: Stripe sends `checkout.session.completed` with
+// `payment_status = 'unpaid'` for the delayed-notification methods (SEPA, bank
+// transfer, vouchers) and confirms the money later with
+// `checkout.session.async_payment_succeeded`. One predicate, so the webhook cannot
+// answer the question two ways.
+export function sessionSettled(session: { payment_status?: string | null }): boolean {
+  return session.payment_status === "paid";
+}
+
 export async function capturePaymentIntent(
   intentId: string,
   amountCents?: number,
