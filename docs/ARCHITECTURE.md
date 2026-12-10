@@ -149,6 +149,14 @@ block, and the corner system: buttons, chips and inputs are square, cards use
 16px radius. Motion stays calm: staggered fade-up entrances and framer-motion
 transitions, no looping animations.
 
+**Dials: ENERGY 2 / RHYTHM 2 / MOTION 1.** A print shop is a calm counter, not a
+launch: the type is large and confident (ENERGY 2), sections alternate between a
+numbered rail, a card grid and a dark contact band instead of repeating one
+composition (RHYTHM 2), and nothing moves on its own once the page is still
+(MOTION 1). Every animation on the site is either an entrance that plays once or a
+transition the pointer asked for, which is why the marquee, the scroll choreography
+and the universal `body *` transition are all gone.
+
 Every colour in the UI comes from a token in `src/app/globals.css`, because the
 palette has a second ground: `.dark` swaps `--background` and `--foreground`, so
 anything drawn as `bg-foreground text-background` — the footer, the closing call
