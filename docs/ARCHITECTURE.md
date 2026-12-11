@@ -246,14 +246,35 @@ The catalog cards no longer lift and shadow on hover either. A card that rises
 default; the border darkening to `--foreground` is a hover state that says the
 card is a link without pretending it is a physical object.
 
-### Navigation lives in the bar
+### One button, two exceptions
 
-The header carried a logo, the account link and a three-bar icon at every width,
-with all destinations plus the theme toggle and the language switcher inside the
-drawer: two settings behind a hamburger on a 27-inch screen. Products, track an
-order, the language switcher, the theme toggle and the account link are now in the
-bar from `lg` up, and the drawer is the small-screen pattern it is good at. Every
-item is a real route; the account and admin links still come from the
+The header has now been through all three shapes, and the third one is the owner's
+decision rather than a default:
+
+1. A logo, the account link and a three-bar icon at every width, with everything
+   else inside the drawer. On a 27-inch screen that hid two settings behind a
+   hamburger.
+2. The same bar with products, track an order, the account link, the language
+   switcher and the theme toggle in it from `lg` up, and the drawer kept for phones.
+3. This one, and the one we keep: **Products and Track an order in the bar from
+   `sm` up, and everything else inside the drawer at every width** -- start an
+   order, the account and admin links, the language switcher and the theme toggle.
+
+Why two exceptions and not five: the bar is the calm first surface of a print shop,
+and the two things a returning customer wants are the catalog and the state of an
+order. The language switcher and the theme toggle are chosen once and then never
+touched, so they do not earn permanent space; the account link follows them because
+signed-in navigation is not a thing a visitor does twice a minute. Putting all five
+in the bar also meant two copies of the settings, one in the bar and one in the
+drawer, and two copies drift.
+
+What the drawer owes the keyboard, at every breakpoint now that it is the only
+navigation a phone has and the main one on a desktop: `aria-expanded` and
+`aria-controls` on the button, `inert` and `aria-hidden` while closed so the
+preloaded panel is not tabbable, Escape to close, focus returned to the button, an
+accessible name on the toggle (`Menu`), 44px targets, and the panel content
+rendered with the page rather than on first open, so a tap is a slide and not a
+pop-in. Every item is a real route, and the account and admin links come from the
 server-rendered session state, so they are correct on the first paint.
 
 ### What the reveals guarantee

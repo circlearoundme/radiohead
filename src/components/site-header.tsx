@@ -1,9 +1,6 @@
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { AccountLink } from "@/components/account-link";
 import { NavDrawer } from "@/components/nav-drawer";
-import { ThemeToggle } from "@/components/theme-toggle";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { isSupabaseConfigured } from "@/lib/supabase/config";
 import { getServerDict } from "@/i18n/server";
 import type { Locale } from "@/i18n/index";
@@ -62,13 +59,16 @@ export async function SiteHeader({
         >
           Print<span className="text-accent-ink">Hub</span>
         </Link>
-        {/* Navigation belongs in the bar. It used to live in the drawer at every
-            breakpoint, so on a wide screen the header was a logo, an account link
-            and a three-bar icon, and the theme toggle and language switcher were
-            two settings behind a hamburger. The drawer keeps the small screens,
-            where it is the right pattern. */}
-        <nav aria-label={dict.header.menu} className="flex items-center gap-3 lg:gap-6">
-          <div className="hidden items-center gap-5 lg:flex">
+        {/* Two destinations live in the bar and everything else lives behind the
+            button: start an order, the account links, the theme toggle and the
+            language switcher. The bar's job on a shop this narrow is to offer the
+            two things a customer comes back for (the catalog and the state of an
+            order) and then stay quiet, and the settings are chosen once. This is
+            one component with one set of behaviours -- Escape, focus returned to
+            the button, `inert` while closed -- instead of a second copy of the
+            settings in the bar. */}
+        <nav aria-label={dict.header.menu} className="flex items-center gap-3 sm:gap-5">
+          <div className="hidden items-center gap-5 sm:flex">
             <Link
               href="/order"
               className="inline-flex min-h-11 items-center text-sm font-medium hover:text-accent-ink"
@@ -82,21 +82,10 @@ export async function SiteHeader({
               {dict.header.trackAnOrder}
             </Link>
           </div>
-          {/* Both are settings, and settings do not belong behind a menu on a
-              screen with room for them. On a phone they stay in the drawer. */}
-          <div className="hidden items-center gap-2 lg:flex">
-            <LanguageSwitcher locale={locale} />
-            <ThemeToggle />
-          </div>
-          <span className="hidden items-center gap-5 sm:flex">
-            <AccountLink initialSignedIn={signedIn} initialIsAdmin={isAdmin} />
-          </span>
-          <span className="lg:hidden">
-            <NavDrawer
-              locale={locale}
-              accountProps={{ initialSignedIn: signedIn, initialIsAdmin: isAdmin }}
-            />
-          </span>
+          <NavDrawer
+            locale={locale}
+            accountProps={{ initialSignedIn: signedIn, initialIsAdmin: isAdmin }}
+          />
         </nav>
       </div>
     </header>
