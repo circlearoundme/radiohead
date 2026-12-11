@@ -3,8 +3,8 @@ import { test, expect } from "playwright/test";
 test("language switcher switches the site to Lithuanian", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText(/print/i);
-  // The switcher is in the header from `lg` up (the default viewport is 1280),
-  // and in the drawer below it. It used to be the drawer at every width.
+  // The switcher lives in the drawer at every width, so open it first.
+  await page.getByRole("button", { name: "Menu" }).click();
   await page.getByRole("button", { name: "LT" }).click();
   // Wait for the navigation itself rather than a fixed delay: if the router
   // does not move, the failure should say so instead of "wrong heading".
